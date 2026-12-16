@@ -24,7 +24,7 @@
 - 额外内置负控：非法迁移不落库且不写事件；ready 缺版本/审校 blocker 拒绝（含 findings）；空正文/失败 refresh 不覆盖 current 与 last_synced_at；回滚只写 1 条 rollback 事件；DB `tasks.idempotency_key` 唯一索引兜底。
 
 ## 说明/偏差
-- `articleToDto`/`versionToDto` 同时提供 camelCase 主字段与 snake_case 别名（兼容契约 §3.1 与 QA 验收文本中的字段引用；响应仍以 camelCase 为主）。
+- DTO 裁定（sa/CEO 定稿）：`articleToDto`/`versionToDto` 等内部 DTO 可保留 snake_case 别名；但 `/content-api/*` 响应必须仅输出 camelCase（T5 路由/序列化负责剥离 snake 别名并加契约测试，T5 不得直接返回双字段 DTO；请求别名仅接受契约明确列出的如 `channelTitleOverrides`）。详见 `docs/t2-t4-final-report.md`。
 - 回滚到历史 hash 时返回 `version:null, changed:false, rollback:true`（与 QA AC-2 一致）；不变 refresh 返回 `version:null`。
 - 本地 `createVersion` 不触发 stale/revise（stale 仅按契约 refresh 算法触发）。
-- ready 默认 review provider 读取 events 表最近 `review.completed`/`preflight.completed`；T5 审校/预检路由将写这两类事件；单元测试通过注入 `reviewProvider` 测规则。
+- ready 默认 review provider 读取 events 表最近 `review.completed`/`preflight.completed`；P2 修复后强制校验该事件必须属于当前版本（`payload.versionId === currentVersion.id` 或 `payload.contentHash === currentVersion.contentHash`；缺失按 `review.missing`、不匹配按 `review.stale_version` 阻断，若两者同时存在须一致）；T5 写这两类事件必须同时带 `versionId` 与 `contentHash`（登记在 `docs/t2-t4-final-report.md`）。P2 回归：`test/unit/review-version.test.mjs`。

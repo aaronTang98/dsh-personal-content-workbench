@@ -1,0 +1,81 @@
+# T2–T4 最终集成分支与 P2 修复报告
+
+> 分支：`m1/t1-foundation`（唯一最终分支；本地未 push/未合并 main `13db977`）
+> Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
+> 日期：2026-12-17
+> 说明：T1 隔离硬防护（§13.3 + OBS-01 + OBS-03）已获 sa 复核通过；本报告记录 T2–T4 保留提交、T1 修复 commit 叠加位置、P2 审校版本盲区修复、DTO 裁定登记及最终全量验证。
+
+## 1. 最终分支与新旧 commit 对照
+
+最终分支 `m1/t1-foundation` 历史（**未改写/未重排任何已有提交**）：
+
+| 顺序 | Commit | 内容 |
+|---|---|---|
+| 1 | `afb0487` | T1 可测性基座与数据层 |
+| 2 | `8797f79` | T1 渠道种子 capabilities 小修（sa 复核通过） |
+| 3 | `ea4a56f` | T2 领域核心（状态机/hash/选题文章/链接/版本 refresh/stale/revise/回滚） |
+| 4 | `2275f76` | T3 确认门与审计（actors/events/confirm） |
+| 5 | `4be0efb` | T4 队列/jobs/日志脱敏/产物与导出存储 |
+| 6 | `b966d84` | T1 测试隔离硬防护 + OBS-01 + OBS-03（叠加在 `4be0efb` 之上） |
+| 7 | **P2 修复 commit（本报告提交；最终 SHA 见交付消息）** | 修复 `evaluateReview` 审校版本盲区 + 回归测试 + DTO 裁定登记/报告 |
+
+新旧 SHA 对照：
+- T1 隔离修复旧 SHA：`2287ecd`（在临时 T1-only 分支 `m1/t1-foundation` 上获 sa 复核通过的等价修复）；按 CEO 要求把该修复以 `b966d84` 叠加在保留 T2–T4 提交的最终分支 `4be0efb` 之上（内容为同一份 §13.3/§13.2 修复；相对 `2287ecd` 仅额外并入 T2–T4 `queue.test.mjs` restart 用例 fake-home 适配与 `docs/t1-report.md` 分支历史说明）。旧分支 `m1/t2-t4-draft @4be0efb`、临时 `m1/t1-fix-2287ecd @2287ecd` 仅作本地引用保留，不是最终分支、未 push。
+- T2/T3/T4 提交保持 `ea4a56f` / `2275f76` / `4be0efb` 原 SHA 未变。
+- 最终 HEAD 同时包含：T1 修复（§13.3 + OBS-01 + OBS-03）+ T2–T4（`4be0efb` 三提交）+ P2 修复。
+
+## 2. P2 修复：审校/预检版本盲区
+
+**缺陷（sa 独立复现）**：`src/host/domain/articles.js` 的 `evaluateReview` 默认按 article 取最近 `review.completed`/`preflight.completed`；v1 审校 `pass` → ready → v1 manual_done publication → refresh v2（stale、`needs_revision`）后，`updateStatus(needs_revision→ready)` 被旧 v1 审校放行（current=v2 从未审校）。
+
+**修复**：
+- 默认事件路径现在要求最新 `review.completed`/`preflight.completed` 事件必须属于当前版本：
+  - `payload.versionId === currentVersion.id` 或 `payload.contentHash === currentVersion.contentHash` 才视为当前版本审校；若两者同时存在则必须一致；
+  - 事件缺失版本标识（两者均无）→ `review_blocked(409)`，finding `review.missing`（视为无审校）；
+  - 事件版本标识缺失/不匹配/相互矛盾 → `review_blocked(409)`，finding `review.stale_version`；
+  - 匹配后继续走原审校结论/preflight checks/blockers 判定（匹配版本但存在 blocker 仍阻断）。
+- 检查其它按事件判断审校/预检的位置：仅 `articles.js:evaluateReview` 一处读取 `review.completed`/`preflight.completed`（`events.js` 仅白名单登记；无其它同类判定处）。
+- **T5 约定（本轮不实现 T5）**：T5 写 `review.completed`/`preflight.completed` 必须同时带 `versionId` 与 `contentHash`；`/articles/:id/review` 与 `/articles/:id/preflight` 路由按当前版本填写；T5 契约测试须覆盖。
+
+**回归测试**（`test/unit/review-version.test.mjs`，2 条）：
+1. 无审校 → `review_blocked`；v1 pass（带 versionId+contentHash）→ ready；v1 `manual_done` publication；refresh 生成 v2（stale=1、`needs_revision`）；用旧 v1 pass 执行 `updateStatus(needs_revision→ready)` **必须 409 `review_blocked` 且 finding `review.stale_version`**，状态保持 `needs_revision`；再写 v2 pass（versionId=v2.id + contentHash=v2.contentHash）→ ready 成功。
+2. `preflight.completed`/`review.completed` 同规则：缺失版本标识 → `review.missing`；错误 versionId/contentHash 或两者矛盾 → `review.stale_version`；匹配 versionId+contentHash 且无 blocker → ready 成功；仅 contentHash 匹配也放行；匹配版本但 preflight 有 blocker → 仍阻断。
+- 红证：修复前运行 `review-version.test.mjs` → 2/2 fail（`Missing expected exception`，`/tmp/pcw-t2-p2-red.log`）。
+- 变异负控：禁用 P2 版本标识判断后运行回归 → 2/2 fail（`/tmp/pcw-t2-p2-negative-controls.log`）；还原后 2/2 pass。
+
+## 3. DTO 裁定登记（T5 执行）
+
+- 契约 §3.1 裁定：`/content-api/*` 响应 JSON **只输出 camelCase**；T2–T4 内部 DTO 的 snake_case 别名仅作内部/兼容保留，**不得**出现在 API 响应。
+- T5 路由/序列化必须剥离 snake 别名并新增契约测试断言响应中无 snake_case 字段（如 `content_hash`/`yuque_doc_id`/`stale_to_version_id` 等）；请求别名仅接受契约明确列出的如 `channelTitleOverrides`。
+- 本轮（T2–T4）不实现 T5、不改 T2–T4 内部 DTO；已同步 `docs/t2-report.md` 说明。
+
+## 4. sa 已接受的偏差（不改）
+
+- `confirm_tokens.gate` 存 `'A'|'B'`；`confirm_tokens.actor` 存 `${type}:${id}`。
+- T4 取消写 `job.failed`（payload `cancelled:true`、status `cancelled`），不新增 `job.cancelled` 事件。
+- 启动恢复将 queued+running 都置 `interrupted`（保守、不自动重跑）。
+- `jobs` 表无 `channel_id`，同 `(articleId,channelId)` 串行锁为进程内；restart 不续跑故无需恢复锁。
+- refresh 不变/回滚返回 `version:null`，回滚只写 `version.rollback_detected`；本地 `createVersion` 不触发 stale（仅 refresh 算法触发）。
+- ready 默认读事件审校（修完版本过滤后即可）。
+
+## 5. 最终全量验证（最终 HEAD）
+
+- `npm test`（`scripts/run-tests.mjs` 包装 + suite guard）exit 0：
+  - unit **89/89**（T1 45 + T2 20 + P2 2 + T3 9 + T4 13 = 89）；contract 1/1；integration 1/1；security 4/4（共 **95**）。
+  - `[suite-guard] {"ok":true,"realProdPath":"/Users/tanglei/.dsh/personal-content-workbench","existsBefore":false,"existsAfter":false,"unchanged":true,"layers":[...all exitCode:0]}`。
+  - 日志：`/tmp/pcw-t2-t4-final-npmtest.log`。
+- 嵌入 Node 24.22.3：`test/unit` 89/89（exit 0）。
+- `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard/packageName/bundlePatch/cordisPatchName` 全 true；`dist/client.js` sha256 `620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea`；两合成目录 `checkout-alpha-dir` / `completely-different-dir-beta` 构建哈希均等于 dist 且不泄漏目录名；日志 `/tmp/pcw-t2-t4-final-probe.log`、`/tmp/pcw-t1-build-independence.log`。
+- `node scripts/check-independence.mjs`：0 违规（`/tmp/pcw-t2-t4-final-indep.json`）。
+- `node scripts/secret-scan.mjs`：34 files，0 hits。
+- 负控红证：
+  - T1 隔离变异（最终分支 `b966d84`，`/tmp/pcw-t1-isolation-mutation.log`）：guard red；fake prod 仅 `/tmp/pcw-fake-home-mutation-*` 创建并清理；真实 `~/.dsh/personal-content-workbench` 前/中/后 `exists:false`；还原 guard 7/7 绿。
+  - T2 `/tmp/pcw-t2-negative-controls.log`（4 项）、T3 `/tmp/pcw-t3-negative-controls.log`（5 项）、T4 `/tmp/pcw-t4-negative-controls.log`（6 项）此前均红后还原；P2 `/tmp/pcw-t2-p2-negative-controls.log`（2 项 red）。
+- 边界：`~/.dsh/personal-content-workbench` 不存在；main 仍 `13db977` 未改、分支未 push/未合并、worktree 干净；`cordis.patch.yml` 未改；desktop `package.json`/`.dsh-market` 的 mtime/size 更新与运行中的 DSH/Orca 宿主自身活动一致（本仓库无 profile 写入代码；所有测试用 `/tmp` fake home；观察 `/tmp/pcw-t1-profile-guard.log`）；无 `/tmp/pcw-test-*` 残留。
+- 证据：T1 报告 `docs/t1-report.md`；T2/T3/T4 报告 `docs/t2-report.md`、`docs/t3-report.md`、`docs/t4-report.md`；本报告 `docs/t2-t4-final-report.md`。
+
+## 6. T5 前置登记（不实现）
+
+- `/content-api/*` serializer 仅 camelCase + 契约测试（剥离内部 snake 别名）。
+- `POST /articles/:id/review` 与 `POST /articles/:id/preflight` 写 `review.completed`/`preflight.completed` 事件必须带 `versionId` 与 `contentHash`（当前版本）；测试覆盖 v1 pass 不放行 v2、v2 pass 可放行。
+- T5 复用 T2–T4 的 `articles.updateStatus` 版本过滤；不绕过 `review_blocked`/`preflight_failed` 门禁。

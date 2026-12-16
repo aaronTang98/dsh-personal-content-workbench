@@ -234,7 +234,24 @@ export function createArticlesService({ db, events = null, clock, ids, resolveAc
         result = { findings: [{ id: 'review.missing', severity: 'block', blocks: ['site', 'export', 'manual'], message: '尚无审校或预检记录' }] }
       } else {
         const payload = parseJson(eventRow.payload_json, {}) ?? {}
-        if (eventRow.action === 'review.completed') {
+        // P2 (contract §2.3): the latest review/preflight event must belong to the CURRENT version.
+        // T5 routes must write both versionId and contentHash on review.completed/preflight.completed.
+        // Missing version identity is treated as no review; any stale/contradictory identity blocks.
+        const currentId = currentVersion?.id ?? currentVersion?.versionId ?? null
+        const currentHash = currentVersion?.contentHash ?? currentVersion?.content_hash ?? null
+        const payloadVersionId = payload.versionId ?? payload.version_id
+        const payloadContentHash = payload.contentHash ?? payload.content_hash
+        const hasVersionId = typeof payloadVersionId === 'string' && payloadVersionId.length > 0
+        const hasContentHash = typeof payloadContentHash === 'string' && payloadContentHash.length > 0
+        const idMatches = hasVersionId && currentId !== null && payloadVersionId === currentId
+        const hashMatches = hasContentHash && currentHash !== null && payloadContentHash === currentHash
+        const idMismatch = hasVersionId && !idMatches
+        const hashMismatch = hasContentHash && !hashMatches
+        if (!hasVersionId && !hasContentHash) {
+          result = { findings: [{ id: 'review.missing', severity: 'block', blocks: ['site', 'export', 'manual'], message: '最近审校/预检缺少版本标识，视为无审校' }] }
+        } else if (idMismatch || hashMismatch || (!idMatches && !hashMatches)) {
+          result = { findings: [{ id: 'review.stale_version', severity: 'block', blocks: ['site', 'export', 'manual'], message: '最近审校/预检属于旧版本，当前版本尚未审校' }] }
+        } else if (eventRow.action === 'review.completed') {
           if (payload.conclusion === 'pass') result = { findings: [] }
           else result = { findings: [{ id: 'review.changes_requested', severity: 'block', blocks: ['site', 'export', 'manual'], message: '最近一次审校未通过' }] }
         } else {
