@@ -5,6 +5,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createT5Host } from '../helpers/t5-fixtures.mjs'
 import { createExec } from '../../src/host/domain/exec.js'
+import { createSiteVitepressAdapter } from '../../src/host/channels/site-vitepress/adapter.js'
 
 const REAL_BLOG = process.env.PCW_REAL_BLOG_REPO ?? '/Users/tanglei/github-blog-workspace/vitepress-blog'
 const TOKEN = 'SENTINEL_T10_YUQUE_TOKEN'
@@ -51,7 +52,7 @@ function makeFakeExec({ failGateA = false, failDeploy = false, timeoutDeploy = f
     async run(command, args, opts = {}) {
       const argsList = Array.isArray(args) ? args : []
       calls.push({ command, args: argsList, cwd: opts.cwd, env: opts.env ? { ...opts.env } : null })
-      if (command === 'npm' && argsList[0] === 'run' && argsList[1] === 'deploy') {
+      if (argsList[0] === 'run' && argsList[1] === 'deploy') {
         deployCalls += 1
         if (timeoutDeploy) return { exitCode: null, stdout: '', stderr: '', timedOut: true }
         if (failDeploy) return { exitCode: 1, stdout: '', stderr: 'deploy boom', timedOut: false }
@@ -96,6 +97,9 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
   const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t10-site-'))
   const { repo, git } = makeRepo(root)
   const realHead = git('rev-parse', 'HEAD').trim()
+  const fakeNpm = path.join(root, 'fake-npm')
+  fs.writeFileSync(fakeNpm, '#!/bin/sh\necho 10.0.0\n')
+  fs.chmodSync(fakeNpm, 0o755)
   const fake = makeFakeExec()
   process.env.PCW_T10_EXTRA_SECRET = 'SHOULD_NOT_LEAK'
   const fetchCalls = []
@@ -103,7 +107,7 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     useDefaultSiteAdapter: true,
     deps: { exec: fake },
     fetch: async (url) => { fetchCalls.push(String(url)); return new Response('ok', { status: 200 }) },
-    config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test', pagesRepoUrl: 'https://example.com/pages.git', previewTimeoutMs: 15000, deployTimeoutMs: 15000 },
+    config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test', pagesRepoUrl: 'https://example.com/pages.git', previewTimeoutMs: 15000, deployTimeoutMs: 15000, npmPath: fakeNpm },
     yuqueSource: sourceFor(BODY),
   })
   const { host, api, env } = ctx
@@ -136,11 +140,36 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.equal(previewSync.env.PCW_T10_EXTRA_SECRET, undefined)
     assert.deepEqual(previewSync.args, ['scripts/sync_yuque.mjs', '--doc', '295429587', '--strict', '--review', '--write', '--force', '--build'])
 
+    // preview repo-state binding: untracked/tracked changes or new commit make preview stale -> 409 preview_required
+    assert.equal(previewJob.result.summary.repoHeadBefore, realHead)
+    assert.equal(previewJob.result.summary.repoDirtyBefore, false)
+    assert.deepEqual(previewJob.result.summary.repoStatusBefore, [])
+    fs.writeFileSync(path.join(repo, 'dirty.tmp'), 'x')
+    const staleReqDirty = await api('POST', '/publications/request', { articleId, channelId: 'site-vitepress' })
+    assert.equal(staleReqDirty.status, 409, staleReqDirty.text)
+    assert.equal(staleReqDirty.json.code, 'preview_required')
+    fs.rmSync(path.join(repo, 'dirty.tmp'))
+    git('commit', '--allow-empty', '-m', 'repo drift commit')
+    const staleReqCommit = await api('POST', '/publications/request', { articleId, channelId: 'site-vitepress' })
+    assert.equal(staleReqCommit.status, 409, staleReqCommit.text)
+    assert.equal(staleReqCommit.json.code, 'preview_required')
+    git('reset', '--hard', realHead)
+    assert.equal(git('status', '--porcelain'), '')
     // request publication -> preview evidence matches; Gate A runs real sync/build in configured repo
     const requested = await api('POST', '/publications/request', { articleId, channelId: 'site-vitepress' })
     assert.equal(requested.status, 200, requested.text)
     const pubId = requested.json.data.publication.id
     const tokenA = requested.json.data.gateA.token
+    // publish pending but repo changes before challenge/confirm -> 409 preview_required, no sync job, token not consumed
+    fs.writeFileSync(path.join(repo, 'dirty2.tmp'), 'y')
+    const staleChallenge = await api('POST', `/publications/${pubId}/gate-a-challenge`, {})
+    assert.equal(staleChallenge.status, 409, staleChallenge.text)
+    assert.equal(staleChallenge.json.code, 'preview_required')
+    const staleConfirm = await api('POST', `/publications/${pubId}/confirm`, { gate: 'A', token: tokenA })
+    assert.equal(staleConfirm.status, 409, staleConfirm.text)
+    assert.equal(staleConfirm.json.code, 'preview_required')
+    assert.equal(host.services.db.get("SELECT COUNT(*) AS n FROM jobs WHERE type = 'site.sync_build'").n, 0)
+    fs.rmSync(path.join(repo, 'dirty2.tmp'))
     const confirmA = await api('POST', `/publications/${pubId}/confirm`, { gate: 'A', token: tokenA })
     assert.equal(confirmA.status, 200, confirmA.text)
     assert.equal(confirmA.json.data.job.type, 'site.sync_build')
@@ -176,7 +205,8 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.equal(afterB.json.data.targetUrl, 'https://example.test/ai/2026-12-16-demo.html')
     assert.equal(afterB.json.data.deploySha, 'deadbeef1234')
     assert.equal(fake.deployCalls, 1)
-    const deployCall = fake.calls.find((c) => c.command === 'npm' && c.args?.[0] === 'run' && c.args?.[1] === 'deploy')
+    const deployCall = fake.calls.find((c) => c.args?.[0] === 'run' && c.args?.[1] === 'deploy')
+    assert.equal(deployCall.command, fakeNpm, 'default deploy command uses npmPath')
     assert.ok(deployCall)
     assert.equal(deployCall.cwd, repo)
     assert.deepEqual(deployCall.args, ['run', 'deploy'])
@@ -199,6 +229,8 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.equal(health.json.data.healthy, true)
     assert.ok(health.json.data.checks.some((c) => c.id === 'site.repo.exists' || c.id === 'site.repo.dirty' || c.id === 'site.repo.clean'))
     assert.ok(health.json.data.checks.some((c) => c.id === 'site.remote.reachable'))
+    assert.equal(health.json.data.checks.some((c) => c.id === 'site.node.unavailable'), false)
+    assert.equal(health.json.data.checks.some((c) => c.id === 'site.npm.unavailable'), false)
     assert.equal(fake.calls.some((c) => c.command === 'git' && ['push', 'fetch', 'pull'].includes(c.args?.[0])), false)
   } finally {
     delete process.env.PCW_T10_EXTRA_SECRET
@@ -241,6 +273,7 @@ test('T10 negatives: yuque_sync:false blocks preflight/prepare/request; preview 
       yuqueSource: sourceFor(BODY),
     })
     try {
+      await ctxFail.api('POST', '/credentials', { key: 'yuque.token', value: TOKEN })
       const { articleId } = await createSiteArticle(ctxFail)
       const prep = await ctxFail.api('POST', `/articles/${articleId}/prepare`, { channelId: 'site-vitepress' })
       assert.equal(prep.status, 200, prep.text)
@@ -331,4 +364,72 @@ test('T10 negatives: yuque_sync:false blocks preflight/prepare/request; preview 
     fs.rmSync(root, { recursive: true, force: true })
     if (fs.existsSync(REAL_BLOG)) assert.equal(execFileSync('git', ['-C', REAL_BLOG, 'status', '--porcelain'], { encoding: 'utf8' }).trim(), '', 'real vitepress-blog must remain clean')
   }
+})
+
+test('T10 review fixes: missing/read-error yuque.token fail-closed before sync/build (preview job failed no sync/artifact/repo clean; Gate A credential_missing no child); reference-style missing image preflight block', async () => {
+  const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t10-cred-'))
+  const { repo, git } = makeRepo(root)
+  const realHead = git('rev-parse', 'HEAD').trim()
+  const fake = makeFakeExec()
+  process.env.PCW_T10_EXTRA_SECRET = 'SHOULD_NOT_LEAK'
+  const ctx = await createT5Host({
+    useDefaultSiteAdapter: true,
+    deps: { exec: fake },
+    config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test', previewTimeoutMs: 15000, deployTimeoutMs: 15000 },
+    yuqueSource: sourceFor(BODY),
+  })
+  try {
+    const { articleId, version } = await createSiteArticle(ctx, { ready: true })
+    // no credential configured: preview job fails fail-closed with credential_missing, no sync child, no artifact, repo clean
+    const prep = await ctx.api('POST', `/articles/${articleId}/prepare`, { channelId: 'site-vitepress' })
+    assert.equal(prep.status, 200, prep.text)
+    const job = await ctx.host.services.queue.waitForJob(prep.json.data.jobId, { timeoutMs: 15000 })
+    assert.equal(job.status, 'failed')
+    assert.match(String(job.error), /credential_missing/)
+    assert.equal(fake.calls.some((c) => c.args?.[0] === 'scripts/sync_yuque.mjs'), false, 'no sync child without token')
+    assert.equal(ctx.host.services.artifacts.list({ articleId, channelId: 'site-vitepress' }).length, 0)
+    assert.equal(git('status', '--porcelain'), '')
+    assert.equal(git('rev-parse', 'HEAD').trim(), realHead)
+    assert.equal(fs.readdirSync(path.join(ctx.env.dataDir, 'tmp')).filter((n) => n.startsWith('site-preview-')).length, 0)
+    // direct Gate A fail-closed (missing and read-error credential): no sync child
+    const fake2 = makeFakeExec()
+    const article = { id: 'a1', title: '站点测试文章', slug: 'demo', yuqueDocId: '295429587' }
+    const ver = { id: version.id, contentHash: version.contentHash, canonicalJson: JSON.stringify({ title: '站点测试文章', body: BODY, meta: { date: '2026-12-16', slug: 'demo' } }) }
+    for (const credentials of [{ get: async () => null }, { get: async () => { throw new Error('vault down') } }]) {
+      const adapter = createSiteVitepressAdapter({ config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test' }, exec: fake2, credentials, secretsRegistry: null, dirs: { tmpDir: path.join(root, 'tmp'), artifactsDir: path.join(root, 'artifacts') } })
+      await assert.rejects(() => adapter.gateA({ article, version: ver, options: {}, job: { id: 'j1' }, log: null }), (error) => {
+        assert.equal(error.code, 'credential_missing')
+        return true
+      })
+      assert.equal(fake2.calls.some((c) => c.args?.[0] === 'scripts/sync_yuque.mjs'), false)
+    }
+    assert.equal(git('status', '--porcelain'), '')
+  } finally {
+    delete process.env.PCW_T10_EXTRA_SECRET
+    await ctx.host.close()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+  // reference-style missing local image blocks preflight/prepare; path traversal also missing
+  const root2 = fs.mkdtempSync(path.join('/tmp', 'pcw-t10-refimg-'))
+  try {
+    const r2 = makeRepo(root2)
+    const ctx2 = await createT5Host({
+      useDefaultSiteAdapter: true,
+      deps: { exec: makeFakeExec() },
+      config: { blogRepoDir: r2.repo, siteBaseUrl: 'https://example.test' },
+      yuqueSource: sourceFor('---\nblog: true\nstatus: ready\ntopic: Agent 工程\ndate: 2026-12-16\n---\n\n# 参考图\n\n![参考图][img]\n\n[img]: /images/missing-ref.png\n'),
+    })
+    try {
+      const { articleId } = await createSiteArticle(ctx2)
+      const pf = await ctx2.api('POST', `/articles/${articleId}/preflight`, { channelIds: ['site-vitepress'] })
+      assert.equal(pf.status, 200, pf.text)
+      const check = pf.json.data.results[0].checks.find((c) => c.id === 'site.assets.missing')
+      assert.ok(check, 'reference-style missing image must be flagged')
+      assert.ok(check.blocks.includes('site'))
+      assert.ok(check.detail.missing.includes('/images/missing-ref.png'))
+      const prep = await ctx2.api('POST', `/articles/${articleId}/prepare`, { channelId: 'site-vitepress' })
+      assert.equal(prep.status, 422)
+      assert.equal(prep.json.code, 'preflight_failed')
+    } finally { await ctx2.host.close() }
+  } finally { fs.rmSync(root2, { recursive: true, force: true }) }
 })

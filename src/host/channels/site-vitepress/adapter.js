@@ -8,6 +8,7 @@ import { createError } from '../../shared/errors.js'
 import { buildGateStatus, createBaseAdapter, contentChecks, makeCheck } from '../shared.js'
 import { createExec } from '../../domain/exec.js'
 import { redactText } from '../../domain/redact.js'
+import MarkdownIt from 'markdown-it'
 import { parseGateMeta } from '../../domain/hash.js'
 
 const DEFAULT_SYNC_SCRIPT = 'scripts/sync_yuque.mjs'
@@ -120,11 +121,16 @@ export function createSiteVitepressAdapter(deps = {}) {
   }
 
   async function resolveToken() {
+    let value = null
     try {
-      const value = await deps.credentials?.get?.('yuque.token')
-      if (typeof value === 'string' && value.length > 0) return value
-    } catch { /* ignore token read errors for env minimality */ }
-    return null
+      value = await deps.credentials?.get?.('yuque.token')
+    } catch (error) {
+      throw createError('credential_missing', '无法读取语雀凭证 yuque.token', { key: 'yuque.token', cause: String(error?.message ?? error) })
+    }
+    if (typeof value !== 'string' || value.length === 0) {
+      throw createError('credential_missing', '缺少语雀凭证 yuque.token，无法执行站点同步/构建', { key: 'yuque.token' })
+    }
+    return value
   }
 
   function minimalEnv(token, { withToken = false } = {}) {
@@ -163,14 +169,28 @@ export function createSiteVitepressAdapter(deps = {}) {
 
   async function gitState(dir, log, token) {
     try {
-      const head = await exec.run('git', ['rev-parse', 'HEAD'], { cwd: dir, env: minimalEnv(token), timeoutMs: 15000 })
-      const status = await exec.run('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, env: minimalEnv(token), timeoutMs: 15000 })
+      const env = minimalEnv(null)
+      const head = await exec.run('git', ['rev-parse', 'HEAD'], { cwd: dir, env, timeoutMs: 15000 })
+      const status = await exec.run('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, env, timeoutMs: 15000 })
       const commit = (head.exitCode ?? 0) === 0 ? String(head.stdout ?? '').trim() || null : null
       const changed = (status.exitCode ?? 0) === 0 ? parseGitStatusPaths(status.stdout ?? '') : []
       return { commit, changed }
     } catch {
       return { commit: null, changed: [] }
     }
+  }
+
+  async function repoSnapshot(dir) {
+    try {
+      const env = minimalEnv(null)
+      const headRes = await exec.run('git', ['rev-parse', 'HEAD'], { cwd: dir, env, timeoutMs: 15000 })
+      const statusRes = await exec.run('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: dir, env, timeoutMs: 15000 })
+      const head = (headRes.exitCode ?? 0) === 0 ? String(headRes.stdout ?? '').trim() : null
+      const status = (statusRes.exitCode ?? 0) === 0
+        ? String(statusRes.stdout ?? '').split('\n').map((line) => line.trimEnd()).filter((line) => line.trim().length > 0).filter((line) => !/^(.{2} )?(?:\.\/)?node_modules(?:\/|$)/.test(line.slice(3))).sort()
+        : []
+      return { head, dirty: status.length > 0, status }
+    } catch { return { head: null, dirty: false, status: [] } }
   }
 
   async function runSyncBuild({ dir, article, version, log, options = {}, timeoutMs }) {
@@ -213,8 +233,7 @@ export function createSiteVitepressAdapter(deps = {}) {
   }
 
   async function clonePreview(repo, tempDir, log) {
-    const token = await resolveToken()
-    const env = minimalEnv(token)
+    const env = minimalEnv(null)
     logLine(log, `[site] cloning ${repo} -> ${tempDir}`)
     const clone = await exec.run('git', ['clone', '--quiet', '--local', repo, tempDir], { cwd: path.dirname(tempDir), env, timeoutMs: 60000 })
     if ((clone.exitCode ?? 0) !== 0) {
@@ -242,16 +261,24 @@ export function createSiteVitepressAdapter(deps = {}) {
       if (typeof body === 'string' && /(^|\n)\s*yuque_sync\s*:\s*false\s*(\n|$)/i.test(body)) {
         checks.push(makeCheck('site.meta.yuque_sync_false', 'block', ['site'], 'frontmatter yuque_sync:false，拒绝强制覆盖'))
       }
-      // Local image existence check for blog-root / relative images.
+      // Local image existence check (inline + reference-style via markdown-it), confined to blogRepoDir/public.
       const repo = repoDir()
-      if (repo && typeof body === 'string') {
-        const refs = [...body.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^)]*["'])?\s*\)/g)].map((m) => m[1])
+      if (repo && typeof body === 'string' && body.trim() !== '') {
+        const md = new MarkdownIt({ html: false, linkify: false, breaks: false })
+        const tokens = md.parse(body, {})
+        const refs = []
+        const walk = (list) => { for (const t of list ?? []) { if (t.type === 'image' && t.attrGet) refs.push(String(t.attrGet('src') ?? '').trim()); if (Array.isArray(t.children)) walk(t.children) } }
+        walk(tokens)
         const missing = []
+        const inside = (root, candidate) => { const rel = path.relative(root, candidate); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)) }
         for (const url of refs) {
-          if (/^(?:https?:|data:|javascript:)/i.test(url)) continue
-          const rel = url.replace(/^\/+/, '')
-          const candidates = url.startsWith('/images/') || url.startsWith('/') ? [path.join(repo, 'public', rel), path.join(repo, rel)] : [path.join(repo, rel), path.join(repo, 'public', rel)]
-          if (!candidates.some((candidate) => fs.existsSync(candidate))) missing.push(url)
+          if (url === '' || /^(?:https?:|data:|javascript:|mailto:)/i.test(url)) continue
+          const clean = url.split(/[?#]/)[0]
+          const rel = clean.replace(/^\/+/, '')
+          if (rel.split('/').some((seg) => seg === '..')) { missing.push(url); continue }
+          const roots = clean.startsWith('/') ? [path.join(repo, 'public')] : [repo, path.join(repo, 'public')]
+          const candidates = roots.map((root) => path.resolve(root, rel)).filter((candidate) => roots.some((root) => inside(root, candidate)))
+          if (!candidates.some((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile())) missing.push(url)
         }
         if (missing.length > 0) {
           checks.push(makeCheck('site.assets.missing', 'block', ['site'], `站点图片不存在或无法读取（${missing.length}）`, { missing }))
@@ -262,6 +289,8 @@ export function createSiteVitepressAdapter(deps = {}) {
     async prepare({ article, version, options = {}, job, log } = {}) {
       const repo = repoDir(options)
       if (!repo || !fs.existsSync(repo)) throw createError('config_invalid', 'blogRepoDir 不存在或未配置', { blogRepoDir: repo || null })
+      await resolveToken() // fail-closed before any preview child process/clone
+      const repoSnapBefore = await repoSnapshot(repo)
       const tempDir = await makeTempPreview(log)
       try {
         await clonePreview(repo, tempDir, log)
@@ -277,6 +306,7 @@ export function createSiteVitepressAdapter(deps = {}) {
           channelId: 'site-vitepress', preview: true, versionId: version.id, contentHash: version.contentHash,
           commitBefore: summary.commitBefore, commitAfter: summary.commitAfter, changedFiles: summary.changedFiles,
           artifactPaths: summary.artifactPaths, review: summary.review,
+          repoHeadBefore: repoSnapBefore.head, repoDirtyBefore: repoSnapBefore.dirty, repoStatusBefore: repoSnapBefore.status,
         }
         fs.writeFileSync(summaryFile, JSON.stringify(artifactMeta, null, 2) + '\n', 'utf8')
         const relativeSummary = toPosix(path.relative(dataRoot(), summaryFile))
@@ -292,6 +322,7 @@ export function createSiteVitepressAdapter(deps = {}) {
             channelId: 'site-vitepress', preview: true, versionId: version.id, contentHash: version.contentHash,
             commitBefore: summary.commitBefore, commitAfter: summary.commitAfter,
             changedFiles: summary.changedFiles, artifactPaths: summary.artifactPaths, review: summary.review,
+            repoHeadBefore: repoSnapBefore.head, repoDirtyBefore: repoSnapBefore.dirty, repoStatusBefore: repoSnapBefore.status,
             logPath: job?.logPath ?? null,
           },
         }
@@ -302,6 +333,7 @@ export function createSiteVitepressAdapter(deps = {}) {
     async gateA({ article, version, options = {}, job, log } = {}) {
       const repo = repoDir(options)
       if (!repo || !fs.existsSync(repo)) throw createError('config_invalid', 'blogRepoDir 不存在或未配置', { blogRepoDir: repo || null })
+      await resolveToken() // fail-closed before Gate A child process
       const summary = await runSyncBuild({
         dir: repo, article, version, log, options,
         timeoutMs: Number(options.previewTimeoutMs ?? cfg().previewTimeoutMs ?? DEFAULT_PREVIEW_TIMEOUT),
@@ -312,9 +344,9 @@ export function createSiteVitepressAdapter(deps = {}) {
       const repo = repoDir(options)
       if (!repo || !fs.existsSync(repo)) throw createError('config_invalid', 'blogRepoDir 不存在或未配置', { blogRepoDir: repo || null })
       const target = deriveTarget(article, version, config)
-      const token = await resolveToken()
-      const env = minimalEnv(token)
-      const deployCommand = Array.isArray(cfg().deployCommand) && cfg().deployCommand.length >= 1 ? cfg().deployCommand : ['npm', ['run', 'deploy']]
+      const token = null
+      const env = minimalEnv(null)
+      const deployCommand = Array.isArray(cfg().deployCommand) && cfg().deployCommand.length >= 1 ? cfg().deployCommand : [npmPath(), ['run', 'deploy']]
       const command = options.deployCommand ? options.deployCommand[0] : deployCommand[0]
       const args = options.deployCommand ? options.deployCommand[1] : deployCommand[1]
       const timeoutMs = Number(options.deployTimeoutMs ?? cfg().deployTimeoutMs ?? DEFAULT_DEPLOY_TIMEOUT)
@@ -326,7 +358,7 @@ export function createSiteVitepressAdapter(deps = {}) {
       const remote = pagesRepoUrl(options)
       if (remote) {
         try {
-          const ls = await exec.run('git', ['ls-remote', remote, 'refs/heads/master'], { cwd: repo, env: minimalEnv(token), timeoutMs: 30000 })
+          const ls = await exec.run('git', ['ls-remote', remote, 'refs/heads/master'], { cwd: repo, env: minimalEnv(null), timeoutMs: 30000 })
           if ((ls.exitCode ?? 0) === 0) {
             const line = String(ls.stdout ?? '').split('\n').map((x) => x.trim()).find(Boolean)
             const sha = line ? line.split(/\s+/)[0] : ''
@@ -344,6 +376,12 @@ export function createSiteVitepressAdapter(deps = {}) {
         meta: { logPath: job?.logPath ?? null, deployShaSource, articleId: article?.id ?? null, publicationId: publication?.id ?? null },
       }
     },
+    async repoState({ options = {} } = {}) {
+      const repo = repoDir(options)
+      if (!repo || !fs.existsSync(repo)) return null
+      const snap = await repoSnapshot(repo)
+      return { repoHead: snap.head, repoDirty: snap.dirty, repoStatus: snap.status }
+    },
     async healthCheck({ remote = false } = {}) {
       const checks = []
       let fatal = false
@@ -357,8 +395,12 @@ export function createSiteVitepressAdapter(deps = {}) {
         const reviewFile = path.join(repo, reviewScript())
         if (!fs.existsSync(syncFile)) { fatal = true; checks.push(makeCheck('site.sync_script.missing', 'block', ['site'], `缺少同步脚本：${syncScript()}`)) }
         if (!fs.existsSync(reviewFile)) { fatal = true; checks.push(makeCheck('site.review_script.missing', 'block', ['site'], `缺少审校脚本：${reviewScript()}`)) }
-        const nodeOk = (() => { try { return fs.existsSync(nodePath()) } catch { return false } })()
-        if (!nodeOk) checks.push(makeCheck('site.node.unavailable', 'warn', [], 'nodePath 找不到可执行文件'))
+        let nodeOk = false
+        try {
+          const nodeV = await exec.run(nodePath(), ['--version'], { cwd: repo, env: minimalEnv(null), timeoutMs: 5000 })
+          nodeOk = (nodeV.exitCode ?? 1) === 0
+        } catch { nodeOk = false }
+        if (!nodeOk) checks.push(makeCheck('site.node.unavailable', 'warn', [], 'nodePath 不可执行'))
         try {
           const gitV = await exec.run('git', ['--version'], { cwd: repo, env: minimalEnv(null), timeoutMs: 5000 })
           if ((gitV.exitCode ?? 0) !== 0) checks.push(makeCheck('site.git.unavailable', 'warn', [], 'git 命令不可用'))

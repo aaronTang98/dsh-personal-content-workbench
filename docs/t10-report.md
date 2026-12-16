@@ -37,3 +37,14 @@
 - 子进程最小 env：sync/review 子进程 `PATH/HOME/+YUQUE_TOKEN`；git/npm/deploy 子进程 `PATH/HOME`（不发送 token，不传播其它 env）；适配器不直接 import child_process/fetch/定时器。
 - 嵌入式宿主（Node24 测试）process.execPath 为 DSH 应用时默认使用 PATH 中 `node`；正常 Node 环境默认 process.execPath，或由 config.nodePath 覆盖。
 - T10 未做：真实 deploy/push、运维看板、定时巡检、AI、docx、公众号 API；T11/T12 按 DAG 等 CEO 放行。
+
+## 5. T10 评审修复（2026-12-17；最终以本节为准；修复 commit 见交付消息）
+
+sa 对 `d9e1015` 评审发现 P2/P3，已修复：
+1. **预览绑定真实仓库状态（P2）**：adapter `prepare` 在 clone 前读取真实 `blogRepoDir` 的 `git rev-parse HEAD` + `git status --porcelain --untracked-files=all`（过滤 node_modules、排序归一化），存入 preview job summary/artifact：`repoHeadBefore`/`repoDirtyBefore`/`repoStatusBefore`；新增 `repoState()` 只读快照；`publications.js` 新增 `previewMatchesCurrentRepo`（真实 adapter 下比较当前 HEAD/dirty/status 与预览记录；stub adapter 保留旧逻辑兼容 T5），在 `POST /publications/request`、`POST /publications/:id/gate-a-challenge`、Gate A `confirm` 均校验，不一致返回 409 `preview_required`，不 enqueue `site.sync_build`、不消费 token；预览时若本身 dirty 按同一 dirty 摘要比较。回归：preview 后新增 untracked/新 commit → request 409；request 后新增 untracked → gate-a-challenge/confirm 409 且无 sync job；恢复一致后同一 token 确认 Gate A 成功。
+2. **yuque.token fail-closed（P2/P3）**：`resolveToken` 缺失/读取异常抛 `credential_missing`（409）；`prepare` 在任何 clone/sync 子进程前、`gateA` 在 git/sync 子进程前先解析 token；缺失时 preview job failed、无 sync 子进程/无 artifact/临时目录清理/真实仓库不变；Gate A job failed → publication failed、文章回 ready、无写仓；deploy/git 子进程仍仅 PATH/HOME 无 token。回归：无凭证 preview job 失败 `credential_missing` 且 fake exec 无 sync；direct `gateA` 缺失/读取异常均 `credential_missing` 无子进程。
+3. **health node 检查（P3）**：改用 `exec.run(nodePath(), ['--version'])` 判可用，不再对 `nodePath='node'` 误报 `site.node.unavailable`；主流程 health 断言无 node/npm unavailable。
+4. **默认 deploy 使用 npmPath（P3）**：未显式配置 `deployCommand` 时默认 `[npmPath(), ['run','deploy']]`；主流程以 fake-npm 验证 deploy 调用命令为配置 npmPath。
+5. **preflight reference-style 图片 + 路径边界（P3 建议）**：`site.assets.missing` 改用 markdown-it 解析（含 reference/collapsed/shortcut），候选限制在 `blogRepoDir` 或 `blogRepoDir/public` 内且拒绝 `..` 段；reference 缺图 preflight block + prepare 422。
+- 新增 T10 评审修复回归测试 1 条（T10 集成测试第 3 条）；负控 `/tmp/pcw-t10fix-negative-controls.log`（4 项均红后还原，T10 4/4 绿）：去掉仓库状态比较→红 fail1；去掉凭证 fail-closed→红 fail1；默认 deploy 忽略 npmPath→红 fail1；禁用 reference 图片解析→红 fail1；原 5 项负控 `/tmp/pcw-t10-negative-controls.log` 保持。
+- 全量（干净新 HEAD）：T10 测试累计 4 条（integration 3 + contract 1）；`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10fix-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10fix-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B；`/tmp/pcw-t10fix-probe.log`）；independence 67/0（`/tmp/pcw-t10fix-indep.json`）；secret-scan 67/0（`/tmp/pcw-t10fix-secret-scan.log`）；T5/T7/T9 回归保持；真实 vitepress-blog 干净；真实环境零触碰。

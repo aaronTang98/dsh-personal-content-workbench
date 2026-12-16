@@ -127,6 +127,32 @@ function hasRecentSitePreview(services, articleId, version) {
   })
 }
 
+async function previewMatchesCurrentRepo(services, { articleId, version, channel, options }) {
+  const adapter = resolveAdapter(services, channel)
+  if (typeof adapter.repoState !== 'function') return hasRecentSitePreview(services, articleId, version)
+  const rows = services.db.query("SELECT * FROM jobs WHERE article_id = ? AND type = 'site.preview_build' AND status = 'succeeded' ORDER BY created_at DESC, rowid DESC LIMIT 20", articleId)
+  const matching = rows.filter((row) => {
+    const payload = parseJson(row.payload_json, {}) ?? {}
+    const result = parseJson(row.result_json, {}) ?? {}
+    const payloadMatch = (payload.versionId && payload.versionId === version.id) || (payload.contentHash && payload.contentHash === version.contentHash)
+    const resultMatch = (result.versionId && result.versionId === version.id) || (result.contentHash && result.contentHash === version.contentHash)
+    return payloadMatch || resultMatch
+  })
+  if (matching.length === 0) return false
+  const current = await adapter.repoState({ options })
+  if (!current || !current.repoHead) return false
+  return matching.some((row) => {
+    const result = parseJson(row.result_json, {}) ?? {}
+    const summary = result.summary && typeof result.summary === 'object' ? result.summary : result
+    if (typeof summary.repoHeadBefore !== 'string' || summary.repoHeadBefore.length === 0) return false
+    const previewStatus = Array.isArray(summary.repoStatusBefore) ? summary.repoStatusBefore : []
+    const currentStatus = Array.isArray(current.repoStatus) ? current.repoStatus : []
+    return summary.repoHeadBefore === current.repoHead &&
+      Boolean(summary.repoDirtyBefore) === Boolean(current.repoDirty) &&
+      JSON.stringify(previewStatus) === JSON.stringify(currentStatus)
+  })
+}
+
 function normalizeGateResult(result, version, job) {
   const src = result && typeof result === 'object' ? (result.gateResult && typeof result.gateResult === 'object' ? result.gateResult : result) : {}
   return {
@@ -316,14 +342,14 @@ export function createPublicationRouteHandlers({ services, config }) {
       version = services.versions.get(article.currentVersionId)
     }
     if (!version) throw createError('preview_required', '发布请求需要当前版本与站点预览', { articleId: article.id })
-    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: 'site' }, options: body.options })
+    const options = body.options && typeof body.options === 'object' ? body.options : {}
+    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: 'site' }, options })
     if (!preflight.gateStatus.site) {
       throw createError('preflight_failed', '站点预检存在阻断项', { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: 'site' })
     }
-    if (!hasRecentSitePreview(services, article.id, version)) {
-      throw createError('preview_required', '需要先完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
+    if (!(await previewMatchesCurrentRepo(services, { articleId: article.id, version, channel, options }))) {
+      throw createError('preview_required', '需要先完成当前版本的站点预览且真实仓库状态未变化（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
     }
-    const options = body.options && typeof body.options === 'object' ? body.options : {}
     const idempotencyKey = `${article.id}:${version.contentHash}:${channel.id}`
     const existing = services.db.get('SELECT * FROM publications WHERE idempotency_key = ?', idempotencyKey)
     const activeStatuses = ['pending', 'queued', 'published', 'draft_pushed', 'manual_done', 'stale']
@@ -383,6 +409,9 @@ export function createPublicationRouteHandlers({ services, config }) {
       throw createError('confirm_digest_mismatch', '发布版本已变化，令牌已作废，请重新发起发布请求', { publicationId: row.id })
     }
     if (gate === 'A') {
+      if (!(await previewMatchesCurrentRepo(services, { articleId: article.id, version, channel, options }))) {
+        throw createError('preview_required', '真实仓库状态已变化，请重新完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
+      }
       const digest = makeDigest({ article, version, channel, adapter, publicationId: row.id, gate: 'A', options })
       services.confirm.verifyAndConsume({ token: body.token, publicationId: row.id, gate: 'A', digest })
       if (row.status !== 'pending' || row.gate_a_confirmed_at) {
@@ -443,13 +472,13 @@ export function createPublicationRouteHandlers({ services, config }) {
       throw createError('confirm_digest_mismatch', '发布版本已变化，无法签发 Gate A challenge', { publicationId: row.id })
     }
     const version = versionToDto(services.versions.get(row.version_id))
-    if (!hasRecentSitePreview(services, article.id, version)) {
-      throw createError('preview_required', '需要先完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
-    }
     const channel = findChannel(services, row.channel_id)
     const adapter = resolveAdapter(services, channel)
     const pubMeta = parseJson(row.meta_json, {}) ?? {}
     const options = pubMeta.options ?? {}
+    if (!(await previewMatchesCurrentRepo(services, { articleId: article.id, version, channel, options }))) {
+      throw createError('preview_required', '真实仓库状态已变化，请重新完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
+    }
     const digest = makeDigest({ article, version, channel, adapter, publicationId: row.id, gate: 'A', options })
     const actor = ctx.actor
     const issued = services.db.transaction(() => {
