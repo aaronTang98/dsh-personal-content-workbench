@@ -215,3 +215,16 @@ test('T8 preflight security: malicious fontFamily token falls back with tokenWar
   assert.equal(/onmouseover/i.test(onmouseover.html), false)
   assert.deepEqual(onmouseover.gateStatus, { export: true, manual: true, draft_push: true })
 })
+
+
+test('T8 preflight security: malicious inline style injection HTML is rejected by HTML gate -> baseline gates false', () => {
+  const evilHtml = '<section style=\'font-family:x" onmouseover="alert(1)\'>正文</section>'
+  const r = preflightWechat(baseInput({ markdown: '正文', html: evilHtml, sourceCounts: { headings: 0, sections: 0, links: 0, images: 0 }, cover: { ok: true } }))
+  assert.ok(r.checks.some((c) => c.id === 'wechat.html.gate' && c.blocks.includes('export')))
+  assert.equal(r.gateStatus.export, false)
+  assert.equal(r.gateStatus.manual, false)
+  assert.equal(r.gateStatus.draft_push, false)
+  const dup = preflightWechat(baseInput({ markdown: '正文', html: '<section style="color:red" style="background:url(javascript:alert(1))">正文</section>', sourceCounts: { headings: 0, sections: 0, links: 0, images: 0 }, cover: { ok: true } }))
+  assert.equal(dup.gateStatus.export, false)
+  assert.ok(dup.checks.some((c) => c.id === 'wechat.html.gate'))
+})

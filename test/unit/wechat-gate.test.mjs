@@ -36,6 +36,7 @@ test('T8 gate: positive fixture passes (with source counts); every bad fixture t
     ['bad-empty.html', 'empty_output'],
     ['bad-internal.html', 'internal_content'],
     ['bad-duplicate-style.html', 'duplicate_style_attr'],
+    ['bad-style-injection.html', 'forbidden_style_attr'],
   ]
   for (const [file, ruleId] of cases) {
     const result = checkHtml(readFixture(file))
@@ -77,6 +78,17 @@ test('T8 gate: UTF-8 risk detection, styles safe/unsafe, fixed px only on flow e
   assert.ok(dup.violations.some((v) => v.id === 'duplicate_style_attr'))
   assert.ok(dup.violations.some((v) => v.id === 'forbidden_style_attr'))
   assert.ok(checkHtml(readFixture('bad-duplicate-style.html')).violations.some((v) => v.id === 'duplicate_style_attr'))
+  // malicious fontFamily rendered/hand-written result: raw quote injection in single-quoted style, encoded quote, duplicate style + url(javascript)
+  const rawQuote = checkHtml('<section style=\'font-family:x" onmouseover="alert(1)\'>正文</section>')
+  assert.equal(rawQuote.ok, false)
+  assert.ok(rawQuote.violations.some((v) => v.id === 'forbidden_style_attr'))
+  const encodedQuote = checkHtml('<section style="font-family:x&quot; onmouseover=&quot;alert(1)">正文</section>')
+  assert.equal(encodedQuote.ok, false)
+  assert.ok(encodedQuote.violations.some((v) => v.id === 'forbidden_style_attr'))
+  const oldVulnRendered = '<section data-pcw-root="1" style="font-family:x" style="background:url(javascript:alert(1));font-size:16px;color:#222222;">正文</section>'
+  const oldVulnGate = checkHtml(oldVulnRendered)
+  assert.equal(oldVulnGate.ok, false)
+  assert.ok(oldVulnGate.violations.some((v) => ['duplicate_style_attr', 'forbidden_style_attr'].includes(v.id)))
   const secondStyle = checkHtml('<section><p style="color:#222">甲</p><p style="background:url(https://evil.test/x.png)">乙</p></section>')
   assert.ok(secondStyle.violations.some((v) => v.id === 'forbidden_style_attr'))
   assert.equal(checkHtml('<section style="color:#222222;font-size:16px;"><p style="line-height:1.75;">正文</p></section>').ok, true)

@@ -53,9 +53,9 @@
 
 ## 3. 验证（T8 实现 commit 之上）
 
-- 新增测试 14 条：unit 12（tokens 2 + renderer 4 + gate 2 + preflight 4）、contract 2（`t8-wechat-contract.test.mjs`）。
-- 全量 `npm test` exit 0：unit **109/109** + contract **11/11** + integration **21/21** + security **4/4** = **145/145**；suite-guard `{"ok":true,"existsBefore":false,"existsAfter":false,"unchanged":true,...}`；日志 `/tmp/pcw-t8-final-npmtest.log`。
-- 嵌入 Node 24.22.3 全量 **145/145** exit 0；日志 `/tmp/pcw-t8-final-node24.log`。
+- 新增测试 12 条：unit 10（tokens 2 + renderer 3 + gate 2 + preflight 3）、contract 2（`t8-wechat-contract.test.mjs`）。（安全修复后累计 T8 测试 15 条：unit 13 + contract 2，见 §5。）
+- 全量 `npm test` exit 0：unit **107/107** + contract **11/11** + integration **21/21** + security **4/4** = **143/143**（T8 首次交付；安全修复后最终 146/146 见 §5）；suite-guard 通过；日志 `/tmp/pcw-t8-final-npmtest.log`。
+- 嵌入 Node 24.22.3 全量 **143/143** exit 0；日志 `/tmp/pcw-t8-final-node24.log`。
 - `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent=true`；dist 仍 `9b4225ab9f5a08b4c98afbb619de6bafc5d679be06379f69e904f20cc9059774`（T8 未改 client）；日志 `/tmp/pcw-t8-final-probe.log`。
 - `node scripts/check-independence.mjs`：62 files，0 违规（`/tmp/pcw-t8-final-indep.json`）；`node scripts/secret-scan.mjs`：62 files，0 hits（`/tmp/pcw-t8-final-secret-scan.log`）。
 - CLI：`npm run check:wechat-html -- test/fixtures/wechat/article-positive.html` exit 0（`/tmp/pcw-t8-final-cli-positive.log`）；bad-div exit 1（`/tmp/pcw-t8-final-cli-bad.log`）；unit gate 测试覆盖 usage/missing exit 2、非法 UTF-8 exit 1、`--source` 数量减少 exit 1。
@@ -78,7 +78,8 @@
   1) `design-tokens.js` `SAFE_FONT_FAMILY = /^[\p{L}\p{N} ,'_.-]{1,300}$/u`（拒绝双引号、反斜杠、控制符/换行、冒号、分号、括号、等号、尖括号、反引号；空白串拒绝）；非法值 → `tokens.font_family.invalid` warning + 回退 default；默认字体族与合法自定义字体族通过；其它 token 只有 hex/数字/受控字符串，不可注入。
   2) `renderer.js` 对全部 29 处动态 style 属性值统一 `style="${escapeAttr(...)}"`（root/heading/p/list/table/code/img/footnote/link/strong/em/del/hr/sup 等），默认 tokens 输出与 `test/fixtures/wechat/article-positive.html` 逐字节一致。
   3) `gate.js` 遍历每个元素的每一个 style 属性执行 `hasUnsafeStyle`、流元素 px 固定宽高、根居中检查；新增 `duplicate_style_attr`（加入 `GATE_RULES`）；手写重复 style 属性/第二 style 属性注入均红，正常单一安全内联 style 仍通过。
-  4) 回归测试：新增 renderer security 与 preflight security 两条顶层测试并追加 tokens/gate 断言（恶意 fontFamily 变体 `" style="...url(javascript...)`、`" onmouseover=...`、反斜杠/换行/分号/括号/冒号/等号/尖括号/反引号/空白 → warning + default 回退；渲染/预检 HTML 无 on*/重复 style/url(javascript)；preflight `tokenWarnings` 含 invalid 且三 gate 均 true；fixture `bad-duplicate-style.html`；renderer 静态断言所有动态 style 均 escapeAttr；正例 fixture 字节一致）。
-  5) 负控 `/tmp/pcw-t8fix-negative-controls.log`（均红后还原）：恢复旧宽松 fontFamily regex → tokens/renderer/preflight 安全测试红（fail 3）；去掉 renderer style 转义 → renderer 安全测试红（fail 1）；gate 只查首个 style 属性 → gate 测试红（fail 2）；还原后 T8 14/14 绿。
-  6) 修复后全量：`npm test` **145/145**（unit 109 + contract 11 + integration 21 + security 4；suite-guard false/false/unchanged；`/tmp/pcw-t8fix2-npmtest.log`）；Node24 **145/145**（`/tmp/pcw-t8fix2-node24.log`）；probe 全 true（dist 仍 `9b4225ab…`；`/tmp/pcw-t8fix-probe.log`）；independence 62/0（`/tmp/pcw-t8fix-indep.json`）；secret-scan 62/0（`/tmp/pcw-t8fix-secret-scan.log`）；CLI 正例 exit 0（`/tmp/pcw-t8fix-cli-positive.log`）、bad-duplicate-style exit 1（`/tmp/pcw-t8fix-cli-bad.log`）。T8 安全修复 commit 见交付消息。
+  4) 回归测试：新增 renderer security、preflight security、preflight HTML injection 三条顶层测试并追加 tokens/gate 断言（恶意 fontFamily 变体 `" style="...url(javascript...)`、`" onmouseover=...`、反斜杠/换行/分号/括号/冒号/等号/尖括号/反引号/空白 → warning + default 回退；渲染/预检 HTML 无 on*/重复 style/url(javascript)；preflight `tokenWarnings` 含 invalid 且三 gate 均 true；fixture `bad-duplicate-style.html`/`bad-style-injection.html`；renderer 静态断言所有动态 style 均 escapeAttr；正例 fixture 字节一致）。
+  5) gate 额外加固：style 值内原始/实体解码后的引号、尖括号、控制符或 on*= 文本也判 `forbidden_style_attr`（`bad-style-injection.html` 与手写单引号 style 注入样例必红）；覆盖旧漏洞渲染串（重复 style + url(javascript)）与 preflight 恶意 HTML 基线 gate false。
+  6) 负控 `/tmp/pcw-t8fix-negative-controls.log`（均红后还原）：恢复旧宽松 fontFamily regex → tokens/renderer/preflight 安全测试红（fail 3）；去掉 renderer style 转义 → renderer 安全测试红（fail 1）；gate 只查首个 style 属性 → gate 测试红（fail 2）；gate 不判重复 style 属性 → gate 测试红（fail 2）；还原后 T8 15/15 绿。
+  7) 修复后全量：`npm test` **146/146**（unit 110 + contract 11 + integration 21 + security 4；suite-guard false/false/unchanged；`/tmp/pcw-t8fix3-npmtest.log`）；Node24 **146/146**（`/tmp/pcw-t8fix3-node24.log`）；probe 全 true（dist 仍 `9b4225ab…`；`/tmp/pcw-t8fix3-probe.log`）；independence 62/0（`/tmp/pcw-t8fix3-indep.json`）；secret-scan 62/0（`/tmp/pcw-t8fix3-secret-scan.log`）；CLI 正例 exit 0（`/tmp/pcw-t8fix3-cli-positive.log`）、bad-duplicate-style exit 1（`/tmp/pcw-t8fix3-cli-bad-duplicate.log`）、bad-style-injection exit 1（`/tmp/pcw-t8fix3-cli-bad-injection.log`）。T8 安全修复/加固 commit 见交付消息。
 - 残留 P3（不阻塞，按 sa 备注后续处理）：gate 对正文自然出现 mermaid/echarts 单词会误报 residual_fence，后续可限定为围栏/占位上下文。

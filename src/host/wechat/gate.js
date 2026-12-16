@@ -55,6 +55,9 @@ function hasFixedPxSize(styleText) {
 
 function hasUnsafeStyle(styleText) {
   const text = String(styleText ?? '')
+  // Raw quotes/angle brackets/control chars or event-like text inside a style value (decoded entities included) are unsafe.
+  if (/[\u0000-\u001F\u007F"<>]/.test(text)) return 'forbidden_style_attr'
+  if (/\bon[a-z]+\s*=/i.test(text)) return 'forbidden_style_attr'
   if (/@import/i.test(text)) return 'external_stylesheet'
   if (/(?:url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:|-moz-binding)/i.test(text)) return 'forbidden_style_attr'
   for (const decl of parseStyle(text)) {
