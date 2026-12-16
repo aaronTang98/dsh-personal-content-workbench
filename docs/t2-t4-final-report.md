@@ -88,3 +88,7 @@
 - T5 已在 `b45fb9d` 之上新增实现/测试 `e7d887d` + 评审阻塞修复 `c477c6a` + docs 同步提交（未改写 T1–T4 历史、未 push/未合并 main，main 仍 `b45fb9d`）。
 - T5 已落实本报告 §6 的 T5 前置：`/content-api/*` camelCase-only serialization + 契约测试；`review.completed`/`preflight.completed` 事件必带 `versionId`+`contentHash`（当前/指定版本）并复用 P2 版本绑定；确认门版本变化/digest/过期/重放/取消/预览/预检错误码与 stub 适配器流程；18 个 `content_*` 工具。
 - 测试数更新：T5 新增 16 条 + 评审修复新增 6 条 + OBS-05 契约补强 1 条，全量 **118/118**（unit 91 + contract 7 + integration 16 + security 4）；嵌入 Node 24.22.3 118/118；`probe:dsh` 全 true（dist 未变 `620352b3…`）；independence 45 files 0 违规；secret-scan 45 files 0 hits；suite guard `existsBefore/After:false, unchanged:true`；OBS-02 真宿主冒烟见 `/tmp/pcw-t5-smoke/host.log`；OBS-05 契约测试补强提交 `3a125bb`（禁用 stripSnakeKeys 时契约测试本体红 `/tmp/pcw-t5-obs05-negative.log`）。评审修复：新增 `POST /publications/:id/gate-a-challenge`（工具 pending 取 Gate A token、重签作废旧 token、当前版本/预览校验）、preflight 强制评估/事件携带 site-vitepress 结果防部分预检绕过、拒绝非当前 versionId 请求；详见 `docs/t5-report.md` §2/§4/§6/§8。
+
+## T6 后续状态（2026-12-17）
+
+- T6 在 T5 最终 HEAD `526b1d5` 之上完成并单独提交：`src/client/api.js`、6 视图、PreflightList/ConfirmDialog/JobLog/ChannelSettings、`dist/client.js` 重建；真实 DSH+Chrome 面板访问 `/state` 通过；全量 **125/125**（unit 94 + contract 9 + integration 18 + security 4），Node24 125/125，probe 全 true（dist sha `f2e7b26b…`），independence 56/0、secret-scan 56/0；负控与证据见 `docs/t6-report.md`。

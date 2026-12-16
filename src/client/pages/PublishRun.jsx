@@ -1,0 +1,121 @@
+import * as React from 'react'
+import { PreflightList } from '../components/PreflightList.jsx'
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx'
+import { JobLog } from '../components/JobLog.jsx'
+
+export function PublishRun({ api, state, articleId, publicationId, onSelectPublication, onRefreshState }) {
+  const [channelId, setChannelId] = React.useState('site-vitepress')
+  const [preflight, setPreflight] = React.useState(null)
+  const [error, setError] = React.useState(null)
+  const [dialogGate, setDialogGate] = React.useState(null)
+  const [activeJobId, setActiveJobId] = React.useState(null)
+  const [busy, setBusy] = React.useState(false)
+
+  const article = (state?.data?.articles ?? []).find((item) => item.id === articleId) ?? null
+  const publications = (article?.publications ?? [])
+  const selectedPublication = publications.find((item) => item.id === publicationId) ?? publications[0] ?? null
+
+  const runPreflight = async (advance = false) => {
+    if (!api || !articleId) return
+    setBusy(true)
+    setError(null)
+    const response = await api.preflightArticle(articleId, { channelIds: [channelId], advance })
+    if (!response.ok) setError(response)
+    else setPreflight(response.data)
+    setBusy(false)
+  }
+
+  const requestPublish = async () => {
+    if (!api || !articleId) return
+    setBusy(true)
+    setError(null)
+    const response = await api.requestPublication({ articleId, channelId })
+    if (!response.ok) setError(response)
+    else {
+      onSelectPublication?.(response.data.publication.id)
+      setActiveJobId(null)
+      onRefreshState?.()
+    }
+    setBusy(false)
+  }
+
+  const cancelPublication = async () => {
+    if (!api || !selectedPublication) return
+    setBusy(true)
+    setError(null)
+    const response = await api.cancelPublication(selectedPublication.id)
+    if (!response.ok) setError(response)
+    else onRefreshState?.()
+    setBusy(false)
+  }
+
+  return (
+    <div data-pcw-view="publish" style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 12 }}>
+      <strong style={{ fontSize: 15 }}>发布执行</strong>
+      {!articleId && <div style={{ opacity: 0.8 }}>请先在文章流水线或总览选择文章。</div>}
+      {article && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>文章：{article.title}（{article.status}）</span>
+          <label>
+            渠道：
+            <select value={channelId} onChange={(event) => setChannelId(event.target.value)} data-pcw-publish-channel="">
+              {(state?.data?.channels ?? []).map((channel) => (
+                <option key={channel.id} value={channel.id}>{channel.id}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" disabled={busy} onClick={() => runPreflight(false)}>运行预检</button>
+          <button type="button" disabled={busy} onClick={() => runPreflight(true)}>预检并尝试推进就绪</button>
+          {channelId === 'site-vitepress' && <button type="button" disabled={busy} onClick={requestPublish}>发起发布请求</button>}
+        </div>
+      )}
+      {channelId === 'wechat' && (
+        <div data-pcw-publish-wechat-note="" style={{ opacity: 0.85 }}>公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。</div>
+      )}
+      {error && <div role="alert" data-pcw-error={error.code || ''}>{error.message || '操作失败'}</div>}
+      {preflight && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <strong>预检结果（版本 {preflight.versionId || '无'}）</strong>
+          <PreflightList results={preflight.results ?? []} />
+        </div>
+      )}
+      {article && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <strong>发布单（{publications.length}）</strong>
+          {publications.map((publication) => (
+            <div key={publication.id} data-pcw-publication={publication.id} style={{ border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <strong>{publication.channelId} · {publication.status}</strong>
+                <span>Gate A：{publication.gateAConfirmedAt ? '已确认' : '待确认'}</span>
+                <span>Gate B：{publication.gateBConfirmedAt ? '已确认' : '待确认'}</span>
+                {publication.gateAChallengeAvailable && <button type="button" onClick={() => { onSelectPublication?.(publication.id); setDialogGate('A') }}>Gate A 确认</button>}
+                {publication.gateBChallengeAvailable && <button type="button" onClick={() => { onSelectPublication?.(publication.id); setDialogGate('B') }}>Gate B 确认</button>}
+                {['pending', 'failed'].includes(publication.status) && <button type="button" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); cancelPublication() }}>取消发布</button>}
+                <button type="button" onClick={() => onSelectPublication?.(publication.id)}>选择</button>
+              </div>
+              <div>
+                当前版本 {publication.versionId} · 尝试 #{publication.attemptNo} · 部署 sha：{publication.deploySha || '—'} · 目标：{publication.targetUrl || '—'}
+                {publication.error ? ` · 错误：${publication.error}` : ''}
+                {publication.outcomeUnknown ? ' · 结果不明（outcome_unknown）' : ''}
+              </div>
+              {publication.gateAResult && <pre style={{ margin: 0, fontSize: 11, whiteSpace: 'pre-wrap' }}>{JSON.stringify(publication.gateAResult, null, 2)}</pre>}
+              {publication.latestJobId && <JobLog api={api} jobId={publication.latestJobId} />}
+            </div>
+          ))}
+          {publications.length === 0 && <div style={{ opacity: 0.75 }}>暂无发布记录；站点渠道需先完成预览并发起发布请求。</div>}
+        </div>
+      )}
+      {activeJobId && <JobLog api={api} jobId={activeJobId} />}
+      {dialogGate && selectedPublication && (
+        <ConfirmDialog
+          api={api}
+          publicationId={selectedPublication.id}
+          gate={dialogGate}
+          open
+          onClose={() => { setDialogGate(null); onRefreshState?.() }}
+          onComplete={({ job }) => { setActiveJobId(job?.id ?? null); onRefreshState?.() }}
+        />
+      )}
+    </div>
+  )
+}

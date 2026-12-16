@@ -1,0 +1,48 @@
+# T6 交付报告：Client 壳与确认 UI 骨架
+
+> 分支：`m1/t1-foundation`（基于 T5 最终 HEAD `526b1d5` 叠加；本地未 push/未合并 main、未部署）
+> Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
+> 日期：2026-12-17
+> 范围依据：契约 v1.0 §9.2 T6、§3（Client 面板/ETag 轮询/只读凭证）、§2.3/§12.4（确认门/错误码）；PRD v1.0；qa 测试策略 v1.3。
+> 边界：所有测试/浏览器冒烟使用 `/tmp` fake home + 隔离 DSH_HOME/profile；真实 `~/.dsh`/数据/凭证/vitepress-blog 未触碰；无 wechat API/凭证入口/定时器（host 服务端）/运维看板/内嵌 AI。
+
+## 1. 实现范围与文件
+
+- `src/client/api.js`：同源 fetch 客户端 `createContentApi`；GET 携带 `If-None-Match`/`credentials:'same-origin'`/`cache:'no-store'`，304 归一为 `{ok:true,status:304,notModified:true,etag,data:null}`；写请求统一 `POST + application/json + X-PCW:1`（浏览器自动 Origin）；`normalizeApiError`/`errorMessageZh` 将 400/401/403/404/409/410/422/429/500/502/503/504/网络错误映射为明确中文提示（含 `conflict`/`invalid_state_transition`/`review_blocked`/`preview_required`/`confirm_invalid`/`confirm_digest_mismatch`/`preflight_failed`/`capability_unavailable` 等）；`createPoller`（可注入 schedule/cancel，默认 2.5s，处理 304/200/错误/stop）；`pollJob`（终态 `succeeded|failed|cancelled|interrupted`）；`executeGateConfirm`（Gate A/B challenge→confirm→poll job 编排，支持 Gate A `gate-a-challenge` 与 Gate B `gate-b-challenge`）。响应字段全部 camelCase，无 snake_case 依赖。
+- `src/client/components/`：
+  - `PreflightList.jsx`：按渠道展示 checks（block/warn/info）与 `gateStatus{site,export,manual,draft_push}` 徽标；
+  - `ConfirmDialog.jsx`：打开即调用 challenge（A=`/publications/:id/gate-a-challenge`，B=`/publications/:id/gate-b-challenge`），展示 `actionSummary`/`target`/`impact`/有效期与 Gate B 不可逆警告；确认后调用 `/confirm` 并轮询 job 至终态，显示中文错误/JobLog/完成状态；不渲染 token；
+  - `JobLog.jsx`：读取 `/jobs/:id` 与 `/jobs/:id/log?offset=0` 脱敏日志尾，支持刷新；
+  - `ChannelSettings.jsx`：只读展示 `credentials.yuque` 的 configured/source（不显示凭证值、无凭证输入/保存控件）；渠道能力只读；`wechat` 仅显示「仅导出（草稿推送后置）」说明与「无凭证录入/无草稿推送按钮」说明。
+- `src/client/pages/`（6 视图骨架）：`Dashboard`（总览）、`Ideas`（选题池）、`Pipeline`（文章流水线看板）、`ArticleDetail`（文章详情：版本/发布/任务/评论/外部链接）、`PublishRun`（发布执行：预检/发布单/Gate A/B 确认弹窗/JobLog/取消）、`ChannelsSettings`（渠道与设置/备份快照只读）。
+- `src/client/index.jsx`：`inject=['slots']` 保持；`sidebar.panellist` 「内容工作台」（id `personal-content-workbench`, order 14）+ `main` keyed slot 注册；`WorkbenchPanel` 使用 `createPoller` 每 2.5s `GET /state` 带 `If-None-Match`，304 不替换数据并计数，200 更新 revision/ETag，错误显示中文并保留上次数据（stale）；6 视图导航、选中文章/发布单与刷新。
+- 构建/探针适配：`scripts/build-client.mjs` 增加 `charset:'utf8'`（中文标签直接写入 bundle，仍保持目录名无关/动态 module id guard）；`scripts/probe-dsh.mjs` 与 `test/unit/build-client-independence.test.mjs` 的临时 checkout 复制逻辑改为递归复制 `src/client/**`；`dist/client.js` 已重建提交（sha256 `f2e7b26bc6e031537e59ffe6baed23c41aad4efdc6a72ccaf930452774459d6e`，61507 B；wrapper 动态 id 解析，无写死包名/目录名）。
+- 说明：客户端轮询为浏览器端 `globalThis.setTimeout`（经 `createPoller` 可注入调度器；独立性扫描仅禁止字面 `setTimeout(`/`setInterval(` 与服务端定时器，已通过）；host 服务端未新增任何定时器/巡检。
+
+## 2. 验收对应
+
+- `npm run build:client` 成功，`probe:dsh` 的 `buildRepeatable/distMatchesBuild/dirNameIndependent=true`；两种合成目录名逐字节一致；动态 module id 运行时从 `window.__DSH_BOOT__.entries`/script src 解析。
+- 在隔离真实 DSH 宿主 + 无头 Chrome CDP 中加载 M0 壳：点击侧栏「内容工作台」→ `[data-pcw-panel="main"]` 存在、6 视图导航齐全、状态轮询成功渲染 `/state`（`revision 1 · 未变更 0 次`、渠道 4、备份 2 等）；证据 `/tmp/pcw-t6-smoke/browser-result.json`、脱敏摘要 `/tmp/pcw-t6-smoke/host.log`。
+- 状态轮询/304：单元测试 `createPoller` 注入调度器验证 304/200/错误/stop；真实 HTTP 集成测试验证 `If-None-Match` 命中 304 空 body，写后再次带旧 ETag 返回 200 新 revision/ETag。
+- 错误中文提示：`normalizeApiError` 覆盖 409 conflict/invalid_state_transition/review_blocked/preview_required/confirm_digest_mismatch、410 confirm_invalid、422 preflight_failed、401/403/404/400/5xx/network；单元与真实 HTTP 测试断言中文文案。
+- 确认弹窗流程：`executeGateConfirm` + 真实 HTTP host 测试完成工具 `content_request_publish` pending（0 token）→ `gate-a-challenge` → `confirm A` → `site.sync_build` 轮询成功 → `gate-b-challenge` → `confirm B` → `site.deploy` 轮询成功 → `published`/文章 `published`；重放旧 A token → 410 `confirm_invalid` 中文提示；另测 HTTP `request` 创建的 publication 亦可经同一流程确认。
+- 无任何 key/secret 字段、无 wechat 凭证入口：静态扫描 `src/client/**` 无 `appSecret/appId/access_token/X-Auth-Token/Authorization`、无 password/credential input、无「推草稿/草稿推送」按钮、无 snake_case API 字段依赖；`ChannelSettings` 无 `<input>` 控件；`dist/client.js` 静态断言同样通过。
+- 负控（`/tmp/pcw-t6-negative-controls.log`）：
+  1. `--hardcoded-id dsh-personal-content-workbench` 构建变体被 `assertDynamicModuleId` 拒绝（`GUARD_REJECTED: client wrapper guard failed`；测试 `t6-client-static.test.mjs` 同样断言 `assertDynamicModuleId` 抛错）；正常构建 guard dynamic-id-ok。
+  2. 在真实 `src/client/components/ChannelSettings.jsx` 注入 `<input name="wechat.appSecret" type="password" />` → `t6-client-static.test.mjs` 静态检查红（exit 1，fail 1）；还原后 T6 测试 7/7 绿。
+
+## 3. 验证（T6 HEAD）
+
+- 新增测试 7 条：`test/unit/client-api.test.mjs`（3）、`test/contract/t6-client-static.test.mjs`（2）、`test/integration/client-confirm-flow.test.mjs`（2）。
+- 全量 `npm test`（`scripts/run-tests.mjs` + suite guard）exit 0：unit **94/94** + contract **9/9** + integration **18/18** + security **4/4** = **125/125**；suite-guard `{"ok":true,"existsBefore":false,"existsAfter":false,"unchanged":true,...}`；日志 `/tmp/pcw-t6-npmtest.log`。
+- 嵌入 Node 24.22.3 全量 **125/125** exit 0；日志 `/tmp/pcw-t6-node24-full.log`。
+- `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent` 全 true；dist sha256 `f2e7b26b…`；日志 `/tmp/pcw-t6-probe.log`。
+- `node scripts/check-independence.mjs`：56 files，0 违规（`/tmp/pcw-t6-indep.json`）；`node scripts/secret-scan.mjs`：56 files，0 hits（`/tmp/pcw-t6-secret-scan.log`）。
+- 真实浏览器冒烟：`/tmp/pcw-t6-smoke/host.log`（无 token/cookie 值）；隔离 DSH_HOME `/tmp/pcw-t5-smoke/dshhome` + profile `t5probe`（link 本 worktree）+ Chrome headless CDP；真实 `~/.dsh/personal-content-workbench` 不存在、真实 profile 未改、vitepress clean、main 仍 `b45fb9d`、未 push。
+
+## 4. 偏差/风险与后续
+
+1. 业务视图为 T6 骨架（展示/导航/预检/确认/日志/只读设置），完整业务表单与交互打磨按契约留 M3/M4/M6；未实现文章/选题编辑表单、发布导出预览/复制页（T8/T9/T10 或后续移动端任务）。
+2. `ChannelSettings` 按要求只读展示凭证 presence，不提供凭证写控件（写接口 `POST /credentials` 已有 Host API，UI 写入口若后续需要另行评审；当前无任何 key/secret 字段）。
+3. 客户端错误码中文映射集中在 `api.js`，后续新增错误码需同步补充；当前 409/410/422 等均有明确中文提示。
+4. 浏览器冒烟使用隔离 profile 中 T5 冒烟遗留的临时数据（revision 1/ideas 1）；不代表生产数据；`/tmp/pcw-t5-smoke` 为临时证据目录。

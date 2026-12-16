@@ -138,3 +138,8 @@
 8. **OBS-05（QA P3 测试盲区，已在 `3a125bb` 关闭）**：T5 契约测试原来只断言空库 `/state`，禁用 `stripSnakeKeys` 时契约层仍绿；已改为通过真实流程创建 article/version/preview/publication 后断言非空 state 与详情响应递归 camelCase-only，并用禁用 `stripSnakeKeys` 变异负控证明契约测试本身能红（`/tmp/pcw-t5-obs05-negative.log`）。
 9. **评审修复项（c477c6a）**：① 新增 `POST /publications/:id/gate-a-challenge` 补齐 Agent/工具创建 pending 的 Gate A 确认链（重签作废旧 token、校验当前版本/预览、事件无明文 token、`gateAChallengeAvailable` 与实际一致）；② 修复 preflight `advance`/site 门禁被 channelIds 子集/空集绕过的问题与 `evaluateReview` 默认 gate 完整性；③ P3：request/mark-published 显式非当前 versionId 分别以 409 `preview_required` / 400 `bad_request(field=versionId)` 拒绝（工具 helper 同步校验）；详见 §6 回归测试与负控。
 10. **未实现/禁止项**：无 `/wechat*` 路由/凭证/工具、无微信 API 客户端文件（静态扫描通过）、无定时器/定时巡检/`ctx.schedule`、无运维看板/`ops` 任务、无备份恢复/删除/凭证写工具、无内嵌 AI、无外部写调用；真实 `deploy` 路径由 T10 用 `deps.exec`/临时 clone 验证，本 T5 未执行真实部署。
+
+## T6 后续状态（2026-12-17）
+
+- T6 已在 T5 最终 HEAD `526b1d5` 之上完成并单独提交；Client 壳/6 视图/ETag 轮询/ConfirmDialog（Gate A/B + gate-a-challenge）/PreflightList/JobLog/ChannelSettings（只读凭证、wechat 仅导出说明）与 `dist/client.js` 已交付；报告 `docs/t6-report.md`。
+- T6 新增 7 条测试；全量 `npm test` **125/125**（unit 94 + contract 9 + integration 18 + security 4）；Node24 全量 125/125；probe 全 true（dist sha `f2e7b26b…`）；independence 56/0；secret-scan 56/0；负控 `/tmp/pcw-t6-negative-controls.log`；隔离真宿主+Chrome 面板冒烟 `/tmp/pcw-t6-smoke/host.log`。

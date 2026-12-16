@@ -119,6 +119,7 @@ async function main() {
     platform: 'browser',
     target: ['es2020'],
     jsx: 'automatic',
+    charset: 'utf8',
     external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'],
     logLevel: 'warning',
   })

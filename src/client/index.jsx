@@ -1,9 +1,25 @@
 import * as React from 'react'
+import { createContentApi, createPoller } from './api.js'
+import { Dashboard } from './pages/Dashboard.jsx'
+import { Ideas } from './pages/Ideas.jsx'
+import { Pipeline } from './pages/Pipeline.jsx'
+import { ArticleDetail } from './pages/ArticleDetail.jsx'
+import { PublishRun } from './pages/PublishRun.jsx'
+import { ChannelsSettings } from './pages/ChannelsSettings.jsx'
 
 // DSH web client plugin: export inject=['slots'] + apply(ctx).
 export const inject = ['slots']
 
 export const PANEL_ID = 'personal-content-workbench'
+
+export const VIEWS = [
+  { id: 'dashboard', label: '总览', Component: Dashboard },
+  { id: 'ideas', label: '选题池', Component: Ideas },
+  { id: 'pipeline', label: '文章流水线', Component: Pipeline },
+  { id: 'article', label: '文章详情', Component: ArticleDetail },
+  { id: 'publish', label: '发布执行', Component: PublishRun },
+  { id: 'channels', label: '渠道与设置', Component: ChannelsSettings },
+]
 
 export function PcwIcon() {
   return (
@@ -24,73 +40,119 @@ export function PcwIcon() {
   )
 }
 
-export function WorkbenchPanel() {
-  const [state, setState] = React.useState({ phase: 'loading', status: 0, json: null, error: '' })
+export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 2500, fetchImpl } = {}) {
+  const api = React.useMemo(() => createContentApi({ fetchImpl }), [fetchImpl])
+  const [view, setView] = React.useState(initialView)
+  const [selectedArticleId, setSelectedArticleId] = React.useState(null)
+  const [selectedPublicationId, setSelectedPublicationId] = React.useState(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [state, setState] = React.useState({ phase: 'loading', data: null, etag: null, error: null, notModifiedCount: 0 })
 
   React.useEffect(() => {
     let alive = true
-    fetch('/content-api/ping', {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      credentials: 'same-origin',
-      cache: 'no-store',
+    let currentEtag = null
+    let hasData = false
+    const poller = createPoller({
+      intervalMs: pollIntervalMs,
+      poll: () => api.getState({ ifNoneMatch: currentEtag }),
+      onResult: (response) => {
+        if (!alive) return
+        if (response.ok && response.notModified) {
+          setState((previous) => ({ ...previous, phase: 'ready', notModifiedCount: previous.notModifiedCount + 1 }))
+          return
+        }
+        if (response.ok) {
+          if (response.etag) currentEtag = response.etag
+          hasData = true
+          setState({ phase: 'ready', data: response.data, etag: response.etag, error: null, notModifiedCount: 0 })
+          return
+        }
+        setState((previous) => ({
+          ...previous,
+          phase: hasData || previous.data ? 'stale' : 'error',
+          error: response,
+        }))
+      },
+      onError: (error) => {
+        if (!alive) return
+        setState((previous) => ({
+          ...previous,
+          phase: hasData || previous.data ? 'stale' : 'error',
+          error: { code: 'network_error', message: '网络请求失败，请确认本地宿主正在运行。', details: { cause: String(error?.message ?? error) } },
+        }))
+      },
     })
-      .then(async (response) => {
-        const json = await response.json().catch(() => null)
-        if (!alive) return
-        setState({
-          phase: response.ok && json && json.ok === true ? 'ok' : 'error',
-          status: response.status,
-          json,
-          error: '',
-        })
-      })
-      .catch((error) => {
-        if (!alive) return
-        setState({ phase: 'error', status: 0, json: null, error: String(error?.message ?? error) })
-      })
+    poller.start()
     return () => {
       alive = false
+      poller.stop()
     }
-  }, [])
+  }, [api, pollIntervalMs, reloadKey])
 
-  const pong = state.json?.data?.pong === true
-  const summary =
-    state.phase === 'loading'
-      ? '正在连接 /content-api/ping …'
-      : state.phase === 'ok'
-        ? `ping 成功（HTTP ${state.status}）：${pong ? 'pong: true' : 'pong 缺失'}`
-        : `ping 失败（HTTP ${state.status || 'ERR'}）：${state.error || state.json?.message || '未知错误'}`
+  const refresh = () => setReloadKey((value) => value + 1)
+  const openArticle = (articleId, nextView = 'article') => {
+    setSelectedArticleId(articleId)
+    setView(nextView)
+  }
+  const openPublish = (articleId) => {
+    if (articleId) setSelectedArticleId(articleId)
+    setView('publish')
+  }
+  const ActiveComponent = VIEWS.find((item) => item.id === view)?.Component ?? Dashboard
+  const error = state.error
 
   return (
     <div
       data-pcw-panel="main"
       style={{
-        padding: '20px 24px',
+        padding: '16px 20px',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
         color: 'var(--dsw-alias-label-primary, inherit)',
+        minHeight: 0,
       }}
     >
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>内容工作台</h2>
-      <div data-pcw-ping-status={state.phase} style={{ fontSize: 13, opacity: 0.85 }}>
-        {summary}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>内容工作台</h2>
+        <span data-pcw-state-phase={state.phase} style={{ fontSize: 11, opacity: 0.75 }}>
+          {state.phase === 'loading' ? '正在加载状态…' : state.phase === 'error' ? '状态加载失败' : state.phase === 'stale' ? '状态刷新失败（展示上次数据）' : `revision ${state.data?.revision ?? '—'} · 未变更 ${state.notModifiedCount} 次`}
+        </span>
+        <button type="button" data-pcw-refresh="" onClick={refresh}>刷新状态</button>
       </div>
-      <pre
-        data-pcw-ping-body=""
-        style={{
-          margin: 0,
-          padding: 12,
-          borderRadius: 8,
-          border: '1px solid var(--dsw-alias-border-secondary, rgba(128, 128, 128, 0.3))',
-          fontSize: 12,
-          whiteSpace: 'pre-wrap',
-          overflow: 'auto',
-        }}
-      >
-        {JSON.stringify(state.json, null, 2)}
-      </pre>
+      {error && (
+        <div role="alert" data-pcw-error={error.code || ''} style={{ fontSize: 12, color: 'var(--dsw-alias-label-danger, #c44)' }}>
+          {error.message || '状态加载失败'}
+        </div>
+      )}
+      <nav aria-label="内容工作台视图" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {VIEWS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-pcw-nav={item.id}
+            aria-current={view === item.id ? 'page' : undefined}
+            onClick={() => setView(item.id)}
+            style={{ fontWeight: view === item.id ? 700 : 400 }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      <div data-pcw-view-container="" style={{ minHeight: 0 }}>
+        <ActiveComponent
+          api={api}
+          state={state}
+          onRefresh={refresh}
+          onOpenArticle={openArticle}
+          onOpenPublish={openPublish}
+          articleId={selectedArticleId}
+          publicationId={selectedPublicationId}
+          onSelectPublication={setSelectedPublicationId}
+          onRefreshState={refresh}
+          onBack={() => setView('pipeline')}
+        />
+      </div>
     </div>
   )
 }

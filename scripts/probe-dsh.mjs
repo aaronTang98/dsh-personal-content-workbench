@@ -18,15 +18,24 @@ function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
+function copyDirRecursive(from, to) {
+  fs.mkdirSync(to, { recursive: true })
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name)
+    const target = path.join(to, entry.name)
+    if (entry.isDirectory()) copyDirRecursive(source, target)
+    else if (entry.isFile()) fs.copyFileSync(source, target)
+  }
+}
+
 function prepareSyntheticCheckout(dirName) {
   const parent = path.join('/tmp', `pcw-probe-checkout-${process.pid}-${dirName}`)
   const root = path.join(parent, dirName)
   fs.rmSync(parent, { recursive: true, force: true })
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true })
-  fs.mkdirSync(path.join(root, 'src', 'client'), { recursive: true })
   fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(root, 'package.json'))
   fs.copyFileSync(path.join(ROOT, 'scripts/build-client.mjs'), path.join(root, 'scripts/build-client.mjs'))
-  fs.copyFileSync(path.join(ROOT, 'src/client/index.jsx'), path.join(root, 'src/client/index.jsx'))
+  copyDirRecursive(path.join(ROOT, 'src', 'client'), path.join(root, 'src', 'client'))
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir')
   return { parent, root }
 }
