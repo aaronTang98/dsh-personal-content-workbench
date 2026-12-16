@@ -91,7 +91,7 @@ __export(index_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(index_exports);
-var React11 = __toESM(require("react"), 1);
+var React12 = __toESM(require("react"), 1);
 
 // src/client/api.js
 var API_BASE = "/content-api";
@@ -630,7 +630,7 @@ function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) {
 }
 
 // src/client/pages/PublishRun.jsx
-var React8 = __toESM(require("react"), 1);
+var React9 = __toESM(require("react"), 1);
 
 // src/client/components/PreflightList.jsx
 var React5 = __toESM(require("react"), 1);
@@ -806,15 +806,113 @@ function ConfirmDialog({ api, publicationId, gate = "A", open, onClose, onComple
   ] });
 }
 
-// src/client/pages/PublishRun.jsx
+// src/client/components/WechatCopyPage.jsx
+var React8 = __toESM(require("react"), 1);
 var import_jsx_runtime8 = require("react/jsx-runtime");
+function fallbackCopy(text) {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(String(text ?? ""));
+    }
+  } catch {
+  }
+  return Promise.resolve(false);
+}
+async function copyRichHtml(html, plainText) {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof ClipboardItem !== "undefined") {
+      const item = new ClipboardItem({
+        "text/html": new Blob([html || ""], { type: "text/html" }),
+        "text/plain": new Blob([plainText || ""], { type: "text/plain" })
+      });
+      await navigator.clipboard.write([item]);
+      return true;
+    }
+  } catch {
+  }
+  await fallbackCopy(plainText || "");
+  return false;
+}
+function WechatCopyPage({ data }) {
+  const [useShort, setUseShort] = React8.useState(false);
+  const [notice, setNotice] = React8.useState("");
+  const page = data || null;
+  if (!page) {
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-pcw-wechat-copy": "", style: { fontSize: 12, opacity: 0.8 }, children: "公众号复制页：在“发布执行”选择微信公众号并生成导出包后，可在此预览/复制。" });
+  }
+  const hasShort = Boolean(page.shortTitle);
+  const title = useShort && hasShort ? page.shortTitle : page.effectiveTitle;
+  const onCopyHtml = async () => {
+    const ok = await copyRichHtml(page.html, page.plainText);
+    setNotice(ok ? "已复制富文本内容" : "已复制纯文本内容（浏览器不支持富文本剪贴板时回退）");
+  };
+  const onCopyMarkdown = async () => {
+    await fallbackCopy(page.markdown);
+    setNotice("已复制 Markdown 内容");
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { "data-pcw-wechat-copy": "", style: { display: "flex", flexDirection: "column", gap: 8, fontSize: 12 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: "公众号复制页（仅本地导出/人工粘贴）" }),
+      hasShort && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", "data-pcw-copy-toggle": "", onClick: () => setUseShort((value) => !value), children: useShort ? "当前使用短标题（点击切回原题）" : "当前使用原题（点击切换短标题）" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", "data-pcw-copy-rich": "", onClick: onCopyHtml, children: "复制富文本" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", "data-pcw-copy-md": "", onClick: onCopyMarkdown, children: "复制 Markdown" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+      "标题：",
+      title
+    ] }),
+    page.shortTitle && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { opacity: 0.75 }, children: [
+      "已保存短标题：",
+      page.shortTitle,
+      "（默认不替换原题）"
+    ] }),
+    page.warnings && page.warnings.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { opacity: 0.75 }, children: [
+      "预检提示：",
+      page.warnings.join("、")
+    ] }),
+    notice && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-pcw-copy-notice": "", children: notice }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { width: 375, maxWidth: "100%", border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 12, padding: 12, background: "#FFFFFF" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { fontSize: 15, fontWeight: 700, marginBottom: 8 }, children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-pcw-copy-preview": "", dangerouslySetInnerHTML: { __html: page.html || "" } })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 6 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          "图片包装（",
+          page.images?.length ?? 0,
+          " 张，内联 dataURL）："
+        ] }),
+        (page.images ?? []).map((image) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { fontSize: 11, opacity: 0.8 }, children: [
+          image.order,
+          ". ",
+          image.localName,
+          " · ",
+          image.width || "?",
+          "x",
+          image.height || "?"
+        ] }, image.index)),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          "纯文本长度：",
+          (page.plainText || "").length,
+          " 字 · Markdown 长度：",
+          (page.markdown || "").length,
+          " 字"
+        ] })
+      ] })
+    ] })
+  ] });
+}
+
+// src/client/pages/PublishRun.jsx
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function PublishRun({ api, state, articleId, publicationId, onSelectPublication, onRefreshState }) {
-  const [channelId, setChannelId] = React8.useState("site-vitepress");
-  const [preflight, setPreflight] = React8.useState(null);
-  const [error, setError] = React8.useState(null);
-  const [dialogGate, setDialogGate] = React8.useState(null);
-  const [activeJobId, setActiveJobId] = React8.useState(null);
-  const [busy, setBusy] = React8.useState(false);
+  const [channelId, setChannelId] = React9.useState("site-vitepress");
+  const [preflight, setPreflight] = React9.useState(null);
+  const [error, setError] = React9.useState(null);
+  const [dialogGate, setDialogGate] = React9.useState(null);
+  const [activeJobId, setActiveJobId] = React9.useState(null);
+  const [busy, setBusy] = React9.useState(false);
+  const [wechatCopyPage, setWechatCopyPage] = React9.useState(null);
   const article = (state?.data?.articles ?? []).find((item) => item.id === articleId) ?? null;
   const publications = article?.publications ?? [];
   const selectedPublication = publications.find((item) => item.id === publicationId) ?? publications[0] ?? null;
@@ -840,6 +938,29 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
     }
     setBusy(false);
   };
+  const prepareWechat = async () => {
+    if (!api || !articleId) return;
+    setBusy(true);
+    setError(null);
+    const prepared = await api.prepareArticle(articleId, { channelId: "wechat" });
+    if (!prepared.ok) {
+      setError(prepared);
+      setBusy(false);
+      return;
+    }
+    setActiveJobId(prepared.data?.jobId ?? null);
+    const polled = await pollJob(prepared.data.jobId, { api, intervalMs: 300 });
+    if (polled.status === "succeeded") {
+      const result = polled.job?.result ?? null;
+      setWechatCopyPage(result?.summary?.copyPage ?? null);
+      onRefreshState?.();
+    } else if (polled.status === "failed") {
+      setError({ code: "wechat_prepare_failed", message: polled.job?.error || "公众号导出生成失败" });
+    } else {
+      setError({ code: "wechat_prepare_timeout", message: "公众号导出仍在生成，请稍后刷新任务日志" });
+    }
+    setBusy(false);
+  };
   const cancelPublication = async (publicationIdToCancel) => {
     if (!api || !publicationIdToCancel) return;
     setBusy(true);
@@ -849,71 +970,75 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
     else onRefreshState?.();
     setBusy(false);
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { "data-pcw-view": "publish", style: { display: "flex", flexDirection: "column", gap: 12, fontSize: 12 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { style: { fontSize: 15 }, children: "发布执行" }),
-    !articleId && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { opacity: 0.8 }, children: "请先在文章流水线或总览选择文章。" }),
-    article && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-pcw-view": "publish", style: { display: "flex", flexDirection: "column", gap: 12, fontSize: 12 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { style: { fontSize: 15 }, children: "发布执行" }),
+    !articleId && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { opacity: 0.8 }, children: "请先在文章流水线或总览选择文章。" }),
+    article && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
         "文章：",
         article.title,
         "（",
         article.status,
         "）"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { children: [
         "渠道：",
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("select", { value: channelId, onChange: (event) => setChannelId(event.target.value), "data-pcw-publish-channel": "", children: (state?.data?.channels ?? []).map((channel) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: channel.id, children: channel.id }, channel.id)) })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("select", { value: channelId, onChange: (event) => setChannelId(event.target.value), "data-pcw-publish-channel": "", children: (state?.data?.channels ?? []).map((channel) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: channel.id, children: channel.id }, channel.id)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => runPreflight(false), children: "运行预检" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => runPreflight(true), children: "预检并尝试推进就绪" }),
-      channelId === "site-vitepress" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: requestPublish, children: "发起发布请求" })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy, onClick: () => runPreflight(false), children: "运行预检" }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy, onClick: () => runPreflight(true), children: "预检并尝试推进就绪" }),
+      channelId === "site-vitepress" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy, onClick: requestPublish, children: "发起发布请求" })
     ] }),
-    channelId === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-pcw-publish-wechat-note": "", style: { opacity: 0.85 }, children: "公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。" }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { role: "alert", "data-pcw-error": error.code || "", children: error.message || "操作失败" }),
-    preflight && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("strong", { children: [
+    channelId === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-pcw-publish-wechat-note": "", style: { opacity: 0.85 }, children: "公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。" }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy || !articleId, onClick: prepareWechat, "data-pcw-wechat-prepare": "", children: "生成公众号导出包" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(WechatCopyPage, { data: wechatCopyPage })
+    ] }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { role: "alert", "data-pcw-error": error.code || "", children: error.message || "操作失败" }),
+    preflight && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("strong", { children: [
         "预检结果（版本 ",
         preflight.versionId || "无",
         "）"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PreflightList, { results: preflight.results ?? [] })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PreflightList, { results: preflight.results ?? [] })
     ] }),
-    article && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("strong", { children: [
+    article && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("strong", { children: [
         "发布单（",
         publications.length,
         "）"
       ] }),
-      publications.map((publication) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { "data-pcw-publication": publication.id, style: { border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("strong", { children: [
+      publications.map((publication) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-pcw-publication": publication.id, style: { border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("strong", { children: [
             publication.channelId,
             " · ",
             publication.status
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
             "Gate A：",
             publication.gateAConfirmedAt ? "已确认" : "待确认"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
             "Gate B：",
             publication.gateBConfirmedAt ? "已确认" : "待确认"
           ] }),
-          publication.gateAChallengeAvailable && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => {
+          publication.gateAChallengeAvailable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", onClick: () => {
             onSelectPublication?.(publication.id);
             setDialogGate("A");
           }, children: "Gate A 确认" }),
-          publication.gateBChallengeAvailable && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => {
+          publication.gateBChallengeAvailable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", onClick: () => {
             onSelectPublication?.(publication.id);
             setDialogGate("B");
           }, children: "Gate B 确认" }),
-          ["pending", "failed"].includes(publication.status) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => {
+          ["pending", "failed"].includes(publication.status) && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy, onClick: () => {
             onSelectPublication?.(publication.id);
             cancelPublication(publication.id);
           }, children: "取消发布" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => onSelectPublication?.(publication.id), children: "选择" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", onClick: () => onSelectPublication?.(publication.id), children: "选择" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
           "当前版本 ",
           publication.versionId,
           " · 尝试 #",
@@ -925,13 +1050,13 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
           publication.error ? ` · 错误：${publication.error}` : "",
           publication.outcomeUnknown ? " · 结果不明（outcome_unknown）" : ""
         ] }),
-        publication.gateAResult && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("pre", { style: { margin: 0, fontSize: 11, whiteSpace: "pre-wrap" }, children: JSON.stringify(publication.gateAResult, null, 2) }),
-        publication.latestJobId && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(JobLog, { api, jobId: publication.latestJobId })
+        publication.gateAResult && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("pre", { style: { margin: 0, fontSize: 11, whiteSpace: "pre-wrap" }, children: JSON.stringify(publication.gateAResult, null, 2) }),
+        publication.latestJobId && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(JobLog, { api, jobId: publication.latestJobId })
       ] }, publication.id)),
-      publications.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { opacity: 0.75 }, children: "暂无发布记录；站点渠道需先完成预览并发起发布请求。" })
+      publications.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { opacity: 0.75 }, children: "暂无发布记录；站点渠道需先完成预览并发起发布请求。" })
     ] }),
-    activeJobId && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(JobLog, { api, jobId: activeJobId }),
-    dialogGate && selectedPublication && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    activeJobId && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(JobLog, { api, jobId: activeJobId }),
+    dialogGate && selectedPublication && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
       ConfirmDialog,
       {
         api,
@@ -952,13 +1077,13 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
 }
 
 // src/client/pages/ChannelsSettings.jsx
-var React10 = __toESM(require("react"), 1);
+var React11 = __toESM(require("react"), 1);
 
 // src/client/components/ChannelSettings.jsx
-var React9 = __toESM(require("react"), 1);
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var React10 = __toESM(require("react"), 1);
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function PresenceBadge({ configured, source }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { "data-pcw-credential-presence": configured ? "configured" : "missing", style: { fontSize: 11, padding: "2px 8px", borderRadius: 10, background: configured ? "rgba(40,160,90,0.15)" : "rgba(200,140,40,0.18)" }, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { "data-pcw-credential-presence": configured ? "configured" : "missing", style: { fontSize: 11, padding: "2px 8px", borderRadius: 10, background: configured ? "rgba(40,160,90,0.15)" : "rgba(200,140,40,0.18)" }, children: [
     "语雀凭证：",
     configured ? "已配置" : "未配置",
     source && source !== "none" ? `（来源：${source}）` : ""
@@ -966,24 +1091,24 @@ function PresenceBadge({ configured, source }) {
 }
 function ChannelSettings({ channels = [], credentials = {} }) {
   const yuque = credentials?.yuque ?? { configured: false, source: "none" };
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-pcw-channel-settings": "", style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { style: { fontSize: 14 }, children: "渠道与设置" }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PresenceBadge, { configured: Boolean(yuque.configured), source: yuque.source }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: 12, opacity: 0.75 }, children: "凭证只显示已配置/未配置与来源，不显示凭证值；界面不提供凭证明文读取。" })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-pcw-channel-settings": "", style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { style: { fontSize: 14 }, children: "渠道与设置" }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PresenceBadge, { configured: Boolean(yuque.configured), source: yuque.source }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { fontSize: 12, opacity: 0.75 }, children: "凭证只显示已配置/未配置与来源，不显示凭证值；界面不提供凭证明文读取。" })
     ] }),
-    channels.map((channel) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-pcw-channel": channel.id, style: { border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 8, padding: 10 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { style: { fontSize: 13 }, children: channel.name || channel.id }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { style: { fontSize: 12, opacity: 0.75 }, children: [
+    channels.map((channel) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-pcw-channel": channel.id, style: { border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 8, padding: 10 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { style: { fontSize: 13 }, children: channel.name || channel.id }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { style: { fontSize: 12, opacity: 0.75 }, children: [
           channel.id,
           " · tier: ",
           channel.tier || channel.capabilities?.tier || "—"
         ] }),
-        channel.id === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-pcw-wechat-note": "", style: { fontSize: 12, padding: "2px 8px", borderRadius: 10, background: "rgba(120,120,120,0.15)" }, children: "仅导出（草稿推送后置）" })
+        channel.id === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-pcw-wechat-note": "", style: { fontSize: 12, padding: "2px 8px", borderRadius: 10, background: "rgba(120,120,120,0.15)" }, children: "仅导出（草稿推送后置）" })
       ] }),
-      channel.id === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { marginTop: 6, fontSize: 12, opacity: 0.85 }, children: "公众号仅支持本地导出与人工粘贴发布；无凭证录入，无草稿推送按钮（草稿推送能力后置）。" }),
-      channel.id !== "wechat" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { marginTop: 6, fontSize: 12, opacity: 0.8 }, children: [
+      channel.id === "wechat" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { marginTop: 6, fontSize: 12, opacity: 0.85 }, children: "公众号仅支持本地导出与人工粘贴发布；无凭证录入，无草稿推送按钮（草稿推送能力后置）。" }),
+      channel.id !== "wechat" && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { marginTop: 6, fontSize: 12, opacity: 0.8 }, children: [
         "能力：",
         channel.capabilities?.canPublish ? "可发布" : "仅导出",
         "；配置字段：",
@@ -994,25 +1119,25 @@ function ChannelSettings({ channels = [], credentials = {} }) {
 }
 
 // src/client/pages/ChannelsSettings.jsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 function ChannelsSettings({ state, onRefresh }) {
   const channels = state?.data?.channels ?? [];
   const credentials = state?.data?.credentials ?? {};
   const backups = state?.data?.backups ?? [];
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-pcw-view": "channels", style: { display: "flex", flexDirection: "column", gap: 12 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { style: { fontSize: 15 }, children: "渠道与设置" }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", onClick: onRefresh, children: "刷新" })
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { "data-pcw-view": "channels", style: { display: "flex", flexDirection: "column", gap: 12 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { style: { fontSize: 15 }, children: "渠道与设置" }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: onRefresh, children: "刷新" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ChannelSettings, { channels, credentials }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-pcw-backups": "", style: { fontSize: 12 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("strong", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ChannelSettings, { channels, credentials }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { "data-pcw-backups": "", style: { fontSize: 12 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("strong", { children: [
         "备份快照（",
         backups.length,
         "）"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("ul", { children: [
-        backups.slice(0, 10).map((backup) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("ul", { children: [
+        backups.slice(0, 10).map((backup) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("li", { children: [
           backup.id,
           " · ",
           backup.reason,
@@ -1022,14 +1147,14 @@ function ChannelsSettings({ state, onRefresh }) {
           backup.bytes ?? "—",
           " B"
         ] }, backup.id)),
-        backups.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("li", { style: { opacity: 0.75 }, children: "暂无快照" })
+        backups.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("li", { style: { opacity: 0.75 }, children: "暂无快照" })
       ] })
     ] })
   ] });
 }
 
 // src/client/index.jsx
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 var inject = ["slots"];
 var PANEL_ID = "personal-content-workbench";
 var VIEWS = [
@@ -1041,7 +1166,7 @@ var VIEWS = [
   { id: "channels", label: "渠道与设置", Component: ChannelsSettings }
 ];
 function PcwIcon() {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
     "svg",
     {
       width: "18",
@@ -1054,20 +1179,20 @@ function PcwIcon() {
       strokeLinejoin: "round",
       "aria-hidden": "true",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("rect", { x: "3.5", y: "4", width: "17", height: "16", rx: "2.5" }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("path", { d: "M8 9h8M8 12.5h8M8 16h5" })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("rect", { x: "3.5", y: "4", width: "17", height: "16", rx: "2.5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M8 9h8M8 12.5h8M8 16h5" })
       ]
     }
   );
 }
 function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetchImpl } = {}) {
-  const api = React11.useMemo(() => createContentApi({ fetchImpl }), [fetchImpl]);
-  const [view, setView] = React11.useState(initialView);
-  const [selectedArticleId, setSelectedArticleId] = React11.useState(null);
-  const [selectedPublicationId, setSelectedPublicationId] = React11.useState(null);
-  const [reloadKey, setReloadKey] = React11.useState(0);
-  const [state, setState] = React11.useState({ phase: "loading", data: null, etag: null, error: null, notModifiedCount: 0 });
-  React11.useEffect(() => {
+  const api = React12.useMemo(() => createContentApi({ fetchImpl }), [fetchImpl]);
+  const [view, setView] = React12.useState(initialView);
+  const [selectedArticleId, setSelectedArticleId] = React12.useState(null);
+  const [selectedPublicationId, setSelectedPublicationId] = React12.useState(null);
+  const [reloadKey, setReloadKey] = React12.useState(0);
+  const [state, setState] = React12.useState({ phase: "loading", data: null, etag: null, error: null, notModifiedCount: 0 });
+  React12.useEffect(() => {
     let alive = true;
     let currentEtag = null;
     let hasData = false;
@@ -1119,7 +1244,7 @@ function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetc
   };
   const ActiveComponent = VIEWS.find((item) => item.id === view)?.Component ?? Dashboard;
   const error = state.error;
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
     "div",
     {
       "data-pcw-panel": "main",
@@ -1132,13 +1257,13 @@ function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetc
         minHeight: 0
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h2", { style: { margin: 0, fontSize: 18, fontWeight: 600 }, children: "内容工作台" }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "data-pcw-state-phase": state.phase, style: { fontSize: 11, opacity: 0.75 }, children: state.phase === "loading" ? "正在加载状态…" : state.phase === "error" ? "状态加载失败" : state.phase === "stale" ? "状态刷新失败（展示上次数据）" : `revision ${state.data?.revision ?? "—"} · 未变更 ${state.notModifiedCount} 次` }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", "data-pcw-refresh": "", onClick: refresh, children: "刷新状态" })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h2", { style: { margin: 0, fontSize: 18, fontWeight: 600 }, children: "内容工作台" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "data-pcw-state-phase": state.phase, style: { fontSize: 11, opacity: 0.75 }, children: state.phase === "loading" ? "正在加载状态…" : state.phase === "error" ? "状态加载失败" : state.phase === "stale" ? "状态刷新失败（展示上次数据）" : `revision ${state.data?.revision ?? "—"} · 未变更 ${state.notModifiedCount} 次` }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", "data-pcw-refresh": "", onClick: refresh, children: "刷新状态" })
         ] }),
-        error && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { role: "alert", "data-pcw-error": error.code || "", style: { fontSize: 12, color: "var(--dsw-alias-label-danger, #c44)" }, children: error.message || "状态加载失败" }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("nav", { "aria-label": "内容工作台视图", style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: VIEWS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        error && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { role: "alert", "data-pcw-error": error.code || "", style: { fontSize: 12, color: "var(--dsw-alias-label-danger, #c44)" }, children: error.message || "状态加载失败" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("nav", { "aria-label": "内容工作台视图", style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: VIEWS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           "button",
           {
             type: "button",
@@ -1150,7 +1275,7 @@ function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetc
           },
           item.id
         )) }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "data-pcw-view-container": "", style: { minHeight: 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { "data-pcw-view-container": "", style: { minHeight: 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           ActiveComponent,
           {
             api,

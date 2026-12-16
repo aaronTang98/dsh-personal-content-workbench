@@ -13,6 +13,7 @@ const DOC_V2 = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'doc-v2.json'), 'u
 const DOC_EMPTY = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'doc-empty-body.json'), 'utf8'))
 const SENTINEL = 'SENTINEL_T7_REFRESH_TOKEN_002'
 const REAL_BLOG = process.env.PCW_REAL_BLOG_REPO ?? '/Users/tanglei/github-blog-workspace/vitepress-blog'
+const SMALL_PNG = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'wechat', 'images', 'small.png'))
 
 function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
@@ -29,6 +30,7 @@ test('T7 refresh integration (mock fetch): changed/unchanged/stale+revise/rollba
   const fetchCalls = []
   const fetchImpl = async (url, init) => {
     fetchCalls.push({ url, method: init?.method, headers: init?.headers })
+    if (String(url).includes('cdn.nlark.com')) return new Response(SMALL_PNG, { status: 200, headers: { 'content-type': 'image/png' } })
     if (mode === '401') return fakeResponse(401, { code: 401 })
     if (mode === '403') return fakeResponse(403, { code: 403 })
     if (mode === '404') return fakeResponse(404, { code: 404 })
@@ -140,10 +142,14 @@ test('T7 refresh integration (mock fetch): changed/unchanged/stale+revise/rollba
     assert.equal(host.services.articles.get(articleId).currentVersionId, v2.id)
 
     // no POST/PUT to Yuque anywhere; only GET
-    assert.ok(fetchCalls.length > 0)
+    const yuqueCalls = fetchCalls.filter((call) => call.url.startsWith('https://yuque.mock/'))
+    const imageCalls = fetchCalls.filter((call) => call.url.includes('cdn.nlark.com'))
+    assert.ok(yuqueCalls.length > 0)
+    assert.ok(imageCalls.length >= 1, 'mark-published manual gate resolves image asset through fetch')
     assert.equal(fetchCalls.every((call) => call.method === 'GET'), true)
-    assert.equal(fetchCalls.every((call) => call.url.startsWith('https://yuque.mock/api/v2/repos/baitangcoffee/blog/docs/295429587')), true)
-    assert.equal(fetchCalls.every((call) => call.headers['X-Auth-Token'] === SENTINEL), true)
+    assert.equal(yuqueCalls.every((call) => call.url.startsWith('https://yuque.mock/api/v2/repos/baitangcoffee/blog/docs/295429587')), true)
+    assert.equal(yuqueCalls.every((call) => call.headers['X-Auth-Token'] === SENTINEL), true)
+    assert.equal(imageCalls.every((call) => call.headers['X-Auth-Token'] === undefined), true, 'yuque token must not leak to image fetch')
 
     // sentinel never in state/events/DB file
     mode = 'doc'

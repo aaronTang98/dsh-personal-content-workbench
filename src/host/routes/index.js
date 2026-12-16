@@ -303,7 +303,8 @@ function createHandlers(services, config) {
     const channel = findChannel(services, channelId)
     const version = article.currentVersionId ? services.versions.get(article.currentVersionId) : null
     const targetGate = prepareTargetGateFor(channel)
-    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: targetGate }, options: body.options })
+    const preflightOptions = channel.id === 'wechat' ? { ...(body.options && typeof body.options === 'object' ? body.options : {}), resolveAssets: true } : body.options
+    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: targetGate }, options: preflightOptions })
     if (!preflight.gateStatus[targetGate]) {
       throw createError('preflight_failed', `渠道预检存在阻断项（gate=${targetGate}）`, { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: targetGate })
     }

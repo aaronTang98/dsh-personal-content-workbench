@@ -2,6 +2,8 @@ import * as React from 'react'
 import { PreflightList } from '../components/PreflightList.jsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx'
 import { JobLog } from '../components/JobLog.jsx'
+import { WechatCopyPage } from '../components/WechatCopyPage.jsx'
+import { pollJob } from '../api.js'
 
 export function PublishRun({ api, state, articleId, publicationId, onSelectPublication, onRefreshState }) {
   const [channelId, setChannelId] = React.useState('site-vitepress')
@@ -10,6 +12,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
   const [dialogGate, setDialogGate] = React.useState(null)
   const [activeJobId, setActiveJobId] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
+  const [wechatCopyPage, setWechatCopyPage] = React.useState(null)
 
   const article = (state?.data?.articles ?? []).find((item) => item.id === articleId) ?? null
   const publications = (article?.publications ?? [])
@@ -35,6 +38,30 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
       onSelectPublication?.(response.data.publication.id)
       setActiveJobId(null)
       onRefreshState?.()
+    }
+    setBusy(false)
+  }
+
+  const prepareWechat = async () => {
+    if (!api || !articleId) return
+    setBusy(true)
+    setError(null)
+    const prepared = await api.prepareArticle(articleId, { channelId: 'wechat' })
+    if (!prepared.ok) {
+      setError(prepared)
+      setBusy(false)
+      return
+    }
+    setActiveJobId(prepared.data?.jobId ?? null)
+    const polled = await pollJob(prepared.data.jobId, { api, intervalMs: 300 })
+    if (polled.status === 'succeeded') {
+      const result = polled.job?.result ?? null
+      setWechatCopyPage(result?.summary?.copyPage ?? null)
+      onRefreshState?.()
+    } else if (polled.status === 'failed') {
+      setError({ code: 'wechat_prepare_failed', message: polled.job?.error || '公众号导出生成失败' })
+    } else {
+      setError({ code: 'wechat_prepare_timeout', message: '公众号导出仍在生成，请稍后刷新任务日志' })
     }
     setBusy(false)
   }
@@ -70,7 +97,11 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
         </div>
       )}
       {channelId === 'wechat' && (
-        <div data-pcw-publish-wechat-note="" style={{ opacity: 0.85 }}>公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div data-pcw-publish-wechat-note="" style={{ opacity: 0.85 }}>公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。</div>
+          <div><button type="button" disabled={busy || !articleId} onClick={prepareWechat} data-pcw-wechat-prepare="">生成公众号导出包</button></div>
+          <WechatCopyPage data={wechatCopyPage} />
+        </div>
       )}
       {error && <div role="alert" data-pcw-error={error.code || ''}>{error.message || '操作失败'}</div>}
       {preflight && (

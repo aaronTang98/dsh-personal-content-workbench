@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="__WIDTH__" height="__HEIGHT__" viewBox="0 0 __WIDTH__ __HEIGHT__">
+  <rect x="0" y="0" width="__WIDTH__" height="__HEIGHT__" fill="__BG__"/>
+  <rect x="__PAD__" y="__PAD__" width="__BAR_WIDTH__" height="8" rx="4" fill="__ACCENT__"/>
+  <text x="__PAD__" y="__BRAND_Y__" font-family="__FONT_FAMILY__" font-size="__BRAND_SIZE__" font-weight="600" fill="__MUTED__">__BRAND_LINE__</text>
+  <text x="__PAD__" y="__TITLE_Y1__" font-family="__FONT_FAMILY__" font-size="__TITLE_SIZE__" font-weight="700" fill="__HEADING__">__TITLE_1__</text>
+  <text x="__PAD__" y="__TITLE_Y2__" font-family="__FONT_FAMILY__" font-size="__TITLE_SIZE__" font-weight="700" fill="__HEADING__">__TITLE_2__</text>
+  <text x="__PAD__" y="__TITLE_Y3__" font-family="__FONT_FAMILY__" font-size="__TITLE_SIZE__" font-weight="700" fill="__HEADING__">__TITLE_3__</text>
+  <text x="__PAD__" y="__SUBTITLE_Y1__" font-family="__FONT_FAMILY__" font-size="__SUBTITLE_SIZE__" fill="__TEXT__">__SUBTITLE_1__</text>
+  <text x="__PAD__" y="__SUBTITLE_Y2__" font-family="__FONT_FAMILY__" font-size="__SUBTITLE_SIZE__" fill="__TEXT__">__SUBTITLE_2__</text>
+  <rect x="__PAD__" y="__FOOTER_LINE_Y__" width="__CONTENT_WIDTH__" height="2" fill="__BORDER__"/>
+  <text x="__PAD__" y="__FOOTER_Y__" font-family="__FONT_FAMILY__" font-size="__FOOTER_SIZE__" fill="__MUTED__">__FOOTER__</text>
+</svg>

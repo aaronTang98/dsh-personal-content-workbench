@@ -212,6 +212,12 @@ function countStats(html, footnotes = 0) {
   }
 }
 
+function stripLeadingFrontmatter(value) {
+  const text = String(value ?? '').replace(/\r\n?/g, '\n')
+  const match = /^---\n[\s\S]*?\n---(?:\n|$)/.exec(text)
+  return match ? text.slice(match[0].length) : text
+}
+
 export function renderWechatArticle(markdown, options = {}) {
   const tokenKeys = ['schema_version', 'schemaVersion', 'themeId', 'colors', 'fontFamily', 'fontSize', 'lineHeight', 'spacing', 'imageWidth', 'imageRadius']
   const optionsLookLikeTokens = options && typeof options === 'object' && !Array.isArray(options) && !Object.hasOwn(options, 'tokens') && tokenKeys.some((key) => Object.hasOwn(options, key))
@@ -219,7 +225,7 @@ export function renderWechatArticle(markdown, options = {}) {
   const resolved = validateTokens(validationInput, { themeId: options.themeId })
   const tokens = resolved.tokens
   const styles = buildStyles(tokens)
-  const source = typeof markdown === 'string' ? markdown.replace(/\r\n?/g, '\n') : ''
+  const source = typeof markdown === 'string' ? stripLeadingFrontmatter(markdown) : ''
   const cleaned = stripDangerousHtml(source).replace(/\]\(\s*(?:javascript|vbscript|data:text|file):[^\n]*\)/gi, ']')
   const prepared = preprocessFootnotes(cleaned)
   if (!prepared.markdown.trim()) {

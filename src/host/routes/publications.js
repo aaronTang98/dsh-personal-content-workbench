@@ -571,7 +571,8 @@ export function createPublicationRouteHandlers({ services, config }) {
       version = services.versions.get(article.currentVersionId)
     }
     if (!version) throw createError('preview_required', '人工回填需要当前版本', { articleId: article.id })
-    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: 'manual' } })
+    const manualPreflightOptions = channel.id === 'wechat' ? { resolveAssets: true } : undefined
+    const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: 'manual' }, options: manualPreflightOptions })
     if (!preflight.gateStatus.manual) {
       throw createError('preflight_failed', 'manual gate 预检存在阻断项', { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: 'manual' })
     }

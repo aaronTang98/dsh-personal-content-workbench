@@ -121,12 +121,12 @@ function collectAssetStatus(input, markdown, html) {
       return
     }
     if (typeof status !== 'object') return
-    if (Array.isArray(status.unresolved)) for (const entry of status.unresolved) { if (typeof entry === 'string') addUnresolved(entry); else visitEntry(entry) }
-    if (Array.isArray(status.failed)) for (const entry of status.failed) { if (typeof entry === 'string') addUnresolved(entry); else visitEntry(entry) }
-    if (Array.isArray(status.errors)) for (const entry of status.errors) { if (typeof entry === 'string') addUnresolved(entry); else visitEntry(entry) }
-    if (Array.isArray(status.oversized)) for (const entry of status.oversized) { if (typeof entry === 'string') addOversized(entry); else visitEntry(entry) }
-    if (Array.isArray(status.sizeErrors)) for (const entry of status.sizeErrors) { if (typeof entry === 'string') addOversized(entry); else visitEntry(entry) }
-    if (Array.isArray(status.imageSizeErrors)) for (const entry of status.imageSizeErrors) { if (typeof entry === 'string') addOversized(entry); else visitEntry(entry) }
+    if (Array.isArray(status.unresolved)) for (const entry of status.unresolved) addUnresolved(entry)
+    if (Array.isArray(status.failed)) for (const entry of status.failed) addUnresolved(entry)
+    if (Array.isArray(status.errors)) for (const entry of status.errors) addUnresolved(entry)
+    if (Array.isArray(status.oversized)) for (const entry of status.oversized) addOversized(entry)
+    if (Array.isArray(status.sizeErrors)) for (const entry of status.sizeErrors) addOversized(entry)
+    if (Array.isArray(status.imageSizeErrors)) for (const entry of status.imageSizeErrors) addOversized(entry)
     if (Array.isArray(status.images)) for (const entry of status.images) visitEntry(entry)
     if (Array.isArray(status.assets)) for (const entry of status.assets) visitEntry(entry)
     if (status.ok === false && !Array.isArray(status.unresolved) && !Array.isArray(status.errors) && !Array.isArray(status.failed) && !Array.isArray(status.images) && !Array.isArray(status.assets)) {
@@ -210,7 +210,8 @@ export function preflightWechat(input = {}, options = {}) {
   const checks = []
   const titleTrim = title.trim()
   const bodySource = markdown
-  const bodyEmpty = bodySource.trim().length === 0 && html.trim().length === 0
+  const bodyMarkdown = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.test(bodySource) ? bodySource.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '') : bodySource
+  const bodyEmpty = bodyMarkdown.trim().length === 0
   if (titleTrim.length === 0) {
     checks.push(makeCheck('meta.title.empty', 'block', [...BASELINE_BLOCKS], '标题为空'))
   }

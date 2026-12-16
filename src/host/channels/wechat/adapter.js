@@ -1,20 +1,30 @@
+// T9 WeChat local-baseline adapter: combines renderer/preflight/cover/export; no WeChat API/credentials.
+import path from 'node:path'
 import { createError } from '../../shared/errors.js'
 import { buildGateStatus, codepointLength, contentChecks, createBaseAdapter, makeCheck, validShortTitle } from '../shared.js'
+import { parseGateMeta } from '../../domain/hash.js'
+import { preflightWechat } from '../../wechat/preflight.js'
+import { inspectWechatAssets } from '../../wechat/assets.js'
+import { generateWechatCovers } from '../../wechat/cover.js'
+import { prepareWechatExport } from '../../wechat/export.js'
+
+export const WECHAT_CAPABILITIES = Object.freeze({
+  tier: 'export',
+  canDraft: false,
+  canPublish: false,
+  canUpdate: false,
+  draftPushImplemented: false,
+  verifiedAt: null,
+  note: '仅导出（草稿推送后置）',
+})
 
 export function createWechatAdapter(deps = {}) {
+  const config = deps.config ?? {}
   const base = createBaseAdapter({
     id: 'wechat',
     name: '微信公众号',
     tier: 'export',
-    capabilities: {
-      tier: 'export',
-      canDraft: false,
-      canPublish: false,
-      canUpdate: false,
-      draftPushImplemented: false,
-      verifiedAt: null,
-      note: '仅导出（草稿推送后置）',
-    },
+    capabilities: { ...WECHAT_CAPABILITIES },
     configSchema: {
       type: 'object',
       properties: {
@@ -22,46 +32,117 @@ export function createWechatAdapter(deps = {}) {
         brandName: { type: 'string' },
         brandLineTemplate: { type: 'string' },
         defaultAuthor: { type: 'string' },
+        fontPath: { type: 'string' },
+        fontPaths: { type: 'array', items: { type: 'string' } },
       },
       additionalProperties: false,
     },
   })
+
+  function resolveCoverStatus({ title, digest, subtitle, author, options }) {
+    if (options && options.cover && typeof options.cover === 'object') return options.cover
+    try {
+      const covers = generateWechatCovers({
+        title,
+        digest,
+        subtitle,
+        author,
+        brandName: config.wechat?.brandName ?? config.brandName,
+        brandLineTemplate: config.wechat?.brandLineTemplate,
+        tokens: config.wechat?.tokens,
+        config,
+        clock: deps.clock,
+        now: options?.now ?? deps.clock?.now?.(),
+        generatedAt: options?.generatedAt ?? deps.clock?.nowIso?.(),
+        fontPath: options?.fontPath ?? config.wechat?.fontPath,
+        fontPaths: options?.fontPaths ?? config.wechat?.fontPaths,
+        ResvgImpl: options?.ResvgImpl,
+      })
+      return { ok: true, width: covers.cover235.width, height: covers.cover235.height, cover11: { width: covers.cover11.width, height: covers.cover11.height } }
+    } catch (error) {
+      return { ok: false, reason: 'cover_error', message: String(error?.message ?? error) }
+    }
+  }
+
   return {
     ...base,
-    async preflight({ article, version }) {
+    secretKeys: [],
+    async preflight({ article, version, target, options } = {}) {
       if (!version) {
         const checks = [makeCheck('meta.version.missing', 'block', ['site', 'export', 'manual', 'draft_push'], '缺少当前版本')]
         return { checks, gateStatus: buildGateStatus(checks) }
       }
-      const { checks, title, body, meta } = contentChecks(article, version)
-      const short = validShortTitle(article)
-      const effective = short ?? title
-      const length = codepointLength(effective)
-      const suggested = Array.from(String(title ?? '')).slice(0, 32).join('')
-      if (length > 32) {
-        checks.push(makeCheck(
-          'wechat.title.length',
-          'block',
-          ['draft_push'],
-          `标题超 32 字（当前 ${length} 字；微信草稿 API 限制，草稿推送后置，不影响导出/人工粘贴）`,
-          { currentLength: length, limit: 32, suggestedShortTitle: suggested },
-        ))
-      }
-      if (meta?.author && codepointLength(meta.author) > 16) {
-        checks.push(makeCheck('wechat.author.length', 'block', ['draft_push'], '作者超 16 字（草稿推送后置）'))
-      }
-      if (meta?.description && codepointLength(meta.description) > 120) {
-        checks.push(makeCheck('wechat.digest.length', 'block', ['draft_push'], '摘要超 120 字（草稿推送后置）'))
-      }
-      checks.push(makeCheck('wechat.draft.capability', 'info', [], '草稿推送能力未启用（仅导出（草稿推送后置））'))
-      return { checks, gateStatus: buildGateStatus(checks) }
+      const { title, body, meta: rawMeta } = contentChecks(article, version)
+      const meta = { ...parseGateMeta(body), ...(rawMeta ?? {}) }
+      const mdAuthor = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(body ?? ''))?.[1]?.match(/^author:\s*["']?([^\n"']+)["']?\s*$/m)?.[1]?.trim()
+      const author = meta?.author ?? mdAuthor ?? config.wechat?.defaultAuthor ?? config.defaultAuthor ?? ''
+      const digest = meta?.description ?? ''
+      const channelOverrides = article?.channelOverrides ?? article?.channelTitleOverrides ?? {}
+      const resolveAssets = options?.resolveAssets === true || target?.resolveAssets === true
+      const assets = await inspectWechatAssets({
+        markdown: body,
+        blogRepoDir: config.blogRepoDir,
+        imageStoreDir: config.imageStoreDir,
+        fetchImpl: deps.fetchImpl,
+        sharpImpl: options?.sharpImpl,
+        allowNetwork: resolveAssets,
+        timeoutMs: options?.assetTimeoutMs,
+      })
+      const cover = resolveCoverStatus({ title, digest, subtitle: channelOverrides?.wechat?.subtitle, author, options })
+      const themeId = options?.themeId ?? config.wechat?.themeId ?? config.themeId ?? 'default'
+      const tokens = options?.tokens ?? config.wechat?.tokens
+      const result = preflightWechat({
+        title,
+        markdown: body,
+        author: author || undefined,
+        digest,
+        channelOverrides,
+        tokens,
+        themeId,
+        cover,
+        assets: {
+          images: assets.images,
+          unresolved: assets.unresolved,
+          oversized: assets.oversized,
+        },
+        brandName: config.wechat?.brandName ?? config.brandName,
+        config,
+      })
+      return { checks: result.checks, gateStatus: result.gateStatus }
     },
-    async prepare({ article, version, options }) {
-      // T5 stub: real wechat render/cover/export is implemented by T8/T9.
-      return { artifacts: [], summary: { stub: true, channelId: 'wechat', articleId: article?.id ?? null, versionId: version?.id ?? null, options: options ?? {} } }
+    async prepare({ article, version, options = {} } = {}) {
+      const result = await prepareWechatExport({
+        article,
+        version,
+        config: { ...config, dataDir: config.dataDir },
+        options,
+        fetchImpl: deps.fetchImpl,
+        clock: deps.clock,
+        sharpImpl: options.sharpImpl,
+        ResvgImpl: options.ResvgImpl,
+      })
+      return {
+        artifacts: result.artifacts,
+        summary: {
+          channelId: 'wechat',
+          exportDir: result.relDir,
+          files: result.files,
+          imageCount: result.imageCount,
+          preflight: {
+            blockers: result.preflight.checks.filter((c) => c.severity === 'block').map((c) => c.id),
+            warnings: result.preflight.checks.filter((c) => c.severity === 'warn').map((c) => c.id),
+            gateStatus: result.preflight.gateStatus,
+          },
+          covers: result.covers,
+          copyPage: result.copyPage,
+        },
+      }
     },
     async publish() {
-      throw createError('capability_unavailable', '微信公众号仅支持导出基线，不支持系统发布/草稿推送')
+      throw createError('capability_unavailable', '微信公众号仅支持本地导出基线，不支持系统发布/草稿推送')
+    },
+    async healthCheck() {
+      return { ok: true, checks: [], note: '仅导出（草稿推送后置）', capabilities: { ...WECHAT_CAPABILITIES } }
     },
   }
 }
