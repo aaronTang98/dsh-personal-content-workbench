@@ -27,3 +27,8 @@
 - `confirm_tokens.gate` 存储契约值 `'A'|'B'`（T1 单测 fixture 用 `gate-a` 不冲突；无迁移变更）。
 - `confirm_tokens.actor` 存储 `${type}:${id}` 字符串（如 `ui:ui:local`），保留 actor 可追溯性；未提供 actor 时为 NULL。
 - `issueToken` 除了契约要求字段外返回 `tokenId/tokenHash/digest/actionDigest/createdAt/actor` 供 T5 challenge 使用。
+
+## T5 后续状态（2026-12-17）
+
+- 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试提交 `e7d887d` + 本 docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
+- T5 新增 16 条测试后全量 `npm test`：unit 89/89 + contract 6/6 + integration 12/12 + security 4/4 = **111/111**（suite guard `existsBefore/After:false, unchanged:true`）；嵌入 Node 24.22.3 全量 111/111；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。
