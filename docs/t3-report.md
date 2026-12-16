@@ -32,3 +32,9 @@
 
 - 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试 `e7d887d` + 评审修复 `c477c6a` + OBS-05 契约测试 `3a125bb` + docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
 - T5 新增 16 条 + 评审修复新增 6 条 + OBS-05 契约补强 1 条后全量 `npm test`：unit 91/91 + contract 7/7 + integration 16/16 + security 4/4 = **118/118**（suite guard `existsBefore/After:false, unchanged:true`；日志 `/tmp/pcw-t5-obs05-npmtest.log`）；嵌入 Node 24.22.3 全量 118/118（`/tmp/pcw-t5-obs05-node24-full.log`）；OBS-05 契约层变异红证 `/tmp/pcw-t5-obs05-negative.log`；修复 TDD 红证 `/tmp/pcw-t5-fix-red-all.log`、修复负控 `/tmp/pcw-t5-fix-negative-controls.log`；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。
+
+## T6/T7 后续状态（2026-12-17；含 OBS-07 报告同步）
+
+- 分支 `m1/t1-foundation` 在 T5 最终 HEAD `526b1d5` 之上：T6 `a72846b`（Client 壳/6 视图/ConfirmDialog/ETag 轮询/只读 ChannelSettings）→ T7 `5335fc8`（语雀只读连接器/refresh 接线/importer 收口）→ T7 仅 docs `9a9ceb7` → T6 评审修复 `5108284`（/state 与 /articles/:id publications 装饰字段、PublishRun 取消显式 id、Dashboard 传 articleId+publicationId；T7 树不变）；main 仍 T5 最终 HEAD `526b1d5`（T6/T7 未合并/未 push）。
+- 最新全量（T6 修复后）：`npm test` **131/131**（unit 97 + contract 9 + integration 21 + security 4；suite-guard `existsBefore/After:false, unchanged:true`；`/tmp/pcw-t6fix-npmtest.log`）；嵌入 Node 24.22.3 全量 131/131；`probe:dsh` 全 true + dirNameIndependent（dist sha `9b4225ab…`，61633 B）；independence 57/0；secret-scan 57/0；真实 `~/.dsh/personal-content-workbench` 不存在、profile/凭证未变、`vitepress-blog` 只读干净。
+- 证据/报告：`docs/t6-report.md`（含 §5 T6 评审修复、负控 `/tmp/pcw-t6fix-negative-controls.log`、Chrome 端到端 `/tmp/pcw-t6-ui-smoke/host.log`）、`docs/t7-report.md`（§6 T6 修复后续）；T6/T7 交付时计数 125/130 为历史记录，最新统一为 131。
