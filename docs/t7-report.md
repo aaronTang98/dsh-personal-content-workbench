@@ -47,7 +47,7 @@
 - 嵌入 Node 24.22.3 全量 **130/130** exit 0；日志 `/tmp/pcw-t7-node24-full.log`。
 - `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent` 全 true（dist sha 仍 `f2e7b26b…`，T7 未改 client）；日志 `/tmp/pcw-t7-probe.log`。
 - `node scripts/check-independence.mjs`：57 files，0 违规（`/tmp/pcw-t7-indep.json`）；`node scripts/secret-scan.mjs`：57 files，0 hits（`/tmp/pcw-t7-secret-scan.log`）。
-- 探针/真实边界：未调用真实语雀 API（L4 只读真实语雀为可选项，本轮未执行；mock fetch 已覆盖全部验收错误矩阵与刷新场景）；真实 `~/.dsh/personal-content-workbench` 不存在、真实 profile/凭证未变、`vitepress-blog` 只读且 git 干净、main 仍 `b45fb9d`、分支未 push/未合并。
+- 探针/真实边界：未调用真实语雀 API（L4 只读真实语雀为可选项，本轮未执行；mock fetch 已覆盖全部验收错误矩阵与刷新场景）；真实 `~/.dsh/personal-content-workbench` 不存在、真实 profile/凭证未变、`vitepress-blog` 只读且 git 干净、main 已由 sa fast-forward 到 T5 最终 HEAD `526b1d5`（T6/T7 分支未合并 main）；分支未 push/未合并。
 
 ## 5. 偏差/风险与后续
 

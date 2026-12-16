@@ -38,7 +38,7 @@
 - 嵌入 Node 24.22.3 全量 **125/125** exit 0；日志 `/tmp/pcw-t6-node24-full.log`。
 - `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent` 全 true；dist sha256 `f2e7b26b…`；日志 `/tmp/pcw-t6-probe.log`。
 - `node scripts/check-independence.mjs`：56 files，0 违规（`/tmp/pcw-t6-indep.json`）；`node scripts/secret-scan.mjs`：56 files，0 hits（`/tmp/pcw-t6-secret-scan.log`）。
-- 真实浏览器冒烟：`/tmp/pcw-t6-smoke/host.log`（无 token/cookie 值）；隔离 DSH_HOME `/tmp/pcw-t5-smoke/dshhome` + profile `t5probe`（link 本 worktree）+ Chrome headless CDP；真实 `~/.dsh/personal-content-workbench` 不存在、真实 profile 未改、vitepress clean、main 仍 `b45fb9d`、未 push。
+- 真实浏览器冒烟：`/tmp/pcw-t6-smoke/host.log`（无 token/cookie 值）；隔离 DSH_HOME `/tmp/pcw-t5-smoke/dshhome` + profile `t5probe`（link 本 worktree）+ Chrome headless CDP；真实 `~/.dsh/personal-content-workbench` 不存在、真实 profile 未改、vitepress clean、main 已由 sa fast-forward 到 T5 最终 HEAD `526b1d5`（T6/T7 分支未合并 main）；未 push。
 
 ## 4. 偏差/风险与后续
 
