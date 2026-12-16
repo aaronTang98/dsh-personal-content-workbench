@@ -120,6 +120,17 @@ export function createSiteVitepressAdapter(deps = {}) {
     log.line(safe)
   }
 
+  const redactDeep = (value) => {
+    if (typeof value === 'string') return redactText(value, registry)
+    if (Array.isArray(value)) return value.map(redactDeep)
+    if (value && typeof value === 'object') {
+      const out = {}
+      for (const [key, item] of Object.entries(value)) out[key] = redactDeep(item)
+      return out
+    }
+    return value
+  }
+
   async function resolveToken() {
     let value = null
     try {
@@ -214,7 +225,7 @@ export function createSiteVitepressAdapter(deps = {}) {
     const syncResult = await runCommand(nodePath(), [syncScript(), '--doc', String(target.docId), '--strict', '--review', '--write', '--force', '--build'], {
       cwd: dir, env, timeoutMs, log, label: 'sync_build',
     })
-    const review = parseReviewOutput(syncResult.stdout, syncResult.exitCode)
+    const review = redactDeep(parseReviewOutput(syncResult.stdout, syncResult.exitCode))
     if (!review.ok) {
       throw createError('review_blocked', '站点审校门禁未通过', { review, channelId: 'site-vitepress' })
     }
