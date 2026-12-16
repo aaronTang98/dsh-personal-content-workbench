@@ -162,7 +162,7 @@ DSH_DESKTOP_NODE_EXECUTABLE="/Applications/DeepSeek Harness.app/Contents/MacOS/D
   4. `dsh` credentials 后端仅实现适配与单测（可选、未接入 DSH 实际 credentials 服务）；M1 生产默认 `file` 后端，符合 §13。
   5. `/tmp/pcw-t1-smoke` 证据目录未自动删除；按需清理，不影响真实 `~/.dsh`。
 
-## T5 后续状态（2026-12-17）
+## T5 后续状态（2026-12-17；含评审修复 c477c6a）
 
-- 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试提交 `e7d887d` + 本 docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
-- T5 新增 16 条测试后全量 `npm test`：unit 89/89 + contract 6/6 + integration 12/12 + security 4/4 = **111/111**（suite guard `existsBefore/After:false, unchanged:true`）；嵌入 Node 24.22.3 全量 111/111；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。
+- 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试 `e7d887d` + 评审修复 `c477c6a` + docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
+- T5 新增 16 条 + 评审修复新增 6 条测试后全量 `npm test`：unit 91/91 + contract 6/6 + integration 16/16 + security 4/4 = **117/117**（suite guard `existsBefore/After:false, unchanged:true`；日志 `/tmp/pcw-t5-fix-npmtest.log`）；嵌入 Node 24.22.3 全量 117/117（`/tmp/pcw-t5-fix-node24-full.log`）；修复 TDD 红证 `/tmp/pcw-t5-fix-red-all.log`、修复负控 `/tmp/pcw-t5-fix-negative-controls.log`；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。
