@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createContentTools } from '../../src/host/tools.js'
 import { createTestHost } from '../helpers/create-test-host.mjs'
-import { createT5Host, createArticleWithVersion, prepareSitePreview } from '../helpers/t5-fixtures.mjs'
+import { createT5Host, createArticleWithVersion, makeReadyArticle, prepareSitePreview } from '../helpers/t5-fixtures.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -140,6 +140,48 @@ test('T5 contract: content_request_publish never exposes token and only creates 
     const ev = host.services.db.get("SELECT actor_json, payload_json FROM events WHERE action = 'tool.invoked' AND entity_id = 'content_request_publish' ORDER BY rowid DESC LIMIT 1")
     assert.deepEqual(JSON.parse(ev.actor_json), { type: 'agent', id: 'content_request_publish' })
     assert.equal(JSON.parse(ev.payload_json).ok, true)
+  } finally {
+    await host.close()
+  }
+})
+
+function assertNoSnakeKeysContract(value, pathText = '$') {
+  if (Array.isArray(value)) { value.forEach((item, idx) => assertNoSnakeKeysContract(item, `${pathText}[${idx}]`)); return }
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'draft_push') continue
+      assert.equal(/_/.test(key), false, `snake_case response key at ${pathText}.${key}`)
+      assertNoSnakeKeysContract(child, `${pathText}.${key}`)
+    }
+  }
+}
+
+test('T5 contract: non-empty /state and article/publication detail responses are camelCase-only (OBS-05)', async () => {
+  const ctx = await createT5Host()
+  const { host, api } = ctx
+  try {
+    const { article } = await makeReadyArticle(ctx, { title: 'camelCase 契约文章', slug: 'camelcase-contract' })
+    await prepareSitePreview(ctx, article.id)
+    const requested = await api('POST', '/publications/request', { articleId: article.id, channelId: 'site-vitepress' })
+    assert.equal(requested.status, 200)
+    const state = await host.request('GET', '/content-api/state')
+    assert.equal(state.status, 200)
+    assert.ok(state.json.data.articles.length >= 1)
+    assert.ok(state.json.data.articles[0].currentVersion && state.json.data.articles[0].currentVersion.contentHash)
+    assert.ok(state.json.data.articles[0].publications.length >= 1)
+    assert.ok(state.json.data.jobs.recent.length >= 1)
+    assertNoSnakeKeysContract(state.json)
+    assertNoSnakeKeysContract(requested.json)
+    for (const snakeKey of ['content_hash', 'source_updated', 'adapter_id', 'channel_title_overrides', 'gate_a_confirm_by', 'current_version_id', 'published_at']) {
+      assert.equal(state.text.includes(snakeKey), false, `non-empty /state leaked ${snakeKey}`)
+    }
+    const detail = await api('GET', `/articles/${article.id}`)
+    assert.equal(detail.status, 200)
+    assertNoSnakeKeysContract(detail.json)
+    assert.equal(detail.text.includes('content_hash'), false)
+    const publication = await api('GET', `/publications/${requested.json.data.publication.id}`)
+    assert.equal(publication.status, 200)
+    assertNoSnakeKeysContract(publication.json)
   } finally {
     await host.close()
   }
