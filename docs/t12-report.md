@@ -22,3 +22,31 @@
 - `content_prepare_channel` manual-export 渠道与 HTTP 一致 resolveAssets 预检（远程 404 抛 `preflight_failed` 无 job/export）；`content_request_publish` site 复用 `previewMatchesCurrentRepo`（repo 漂移抛 `preview_required` 无 pending publication/token）；新增 `test/integration/t12-tools-gates.test.mjs`；负控 `/tmp/pcw-t12-bug10-negative-controls.log` 2 项红还原绿；全量 173/173（unit124+contract14+integration31+security4；/tmp/pcw-t12bug10-npmtest.log）、Node24 173/173、probe 全 true（dist 不变 f28ae653…/88214 B）、independence/secret-scan 70/0；详见 docs/t11-report.md BUG-10 修复节。
 
 - 共享 helper 落实：`routes/helpers.js` 导出 `preparePreflightOptionsForChannel(channel, options)`，HTTP `/prepare` 与 `content_prepare_channel` 共用（wechat/jianshu/generic/manual-export 均 resolveAssets:true）；`previewMatchesCurrentRepo` 在 publications.js 同模块供 HTTP request/challenge/Gate A confirm 与 `requestPendingPublicationTool` 共用；审计其它工具（preflight/import_topic_pool/refresh_yuque 等）均调用同一领域/路由 helper，无同类绕过。
+
+## 18 个 content_* 工具 vs HTTP/UI 门禁/选项同构审计（2026-12-17；BUG-20261217-10 收口；最终 HEAD 见交付消息）
+
+共享 helper：`routes/helpers.js#preparePreflightOptionsForChannel(channel, options)` 供 HTTP `/prepare`（routes/index.js）与 `content_prepare_channel`（tools.js）共用；`routes/publications.js#previewMatchesCurrentRepo` 同一实现供 HTTP `/publications/request`、`gate-a-challenge`、Gate A `confirm` 与 `requestPendingPublicationTool` 共用；`hasRecentSitePreview` 仅保留给 UI 可用性字段/旧 stub 兼容，不再用于工具/HTTP 的 repo 绑定判定。
+
+| 工具 | 对应 HTTP/UI | 共享领域服务/helper | 选项/错误码 | 副作用（审计/SQLite/job/文件/事件） | 结论 |
+|---|---|---|---|---|---|
+| content_list_ideas | 面板/state | services.ideas.list | bad_request；只读 | tool.invoked | 同构 |
+| content_create_idea | POST /ideas | services.ideas.create | bad_request/not_found；DTO | idea.created + tool.invoked；无外部写 | 同构 |
+| content_update_idea | POST /ideas/:id | services.ideas.update | bad_request/not_found；DTO | idea.updated + tool.invoked | 同构 |
+| content_list_articles | state/articles 列表 | services.articles.list | 只读过滤/分页 | tool.invoked | 同构 |
+| content_get_article | GET /articles/:id | services.articles/versions/tasks/comments/links（articleDetailForTool） | not_found；摘要不含正文全文 | tool.invoked | 同构 |
+| content_get_version | GET /articles/:id/versions/:id | versions.get/list + versionDetail 摘要 | not_found；超长正文截断 | tool.invoked | 同构 |
+| content_create_article | POST /articles | services.articles.create | bad_request；选题状态映射 | article.created + tool.invoked；本地写 | 同构 |
+| content_refresh_yuque | POST /articles/:id/yuque/refresh | services.versions.refresh + yuqueSource | external_auth/external_http；只读语雀（GET） | version.created/rollback_detected/stale + confirm 失效 + tool.invoked；无外部写 | 同构 |
+| content_preflight | POST /articles/:id/preflight | runPreflightForArticle → preflightForChannel（含 preparePreflightOptions 同源） | shared domain errors；纯检查/advance | preflight.completed + tool.invoked；不建 job/不写文件 | 同构 |
+| content_prepare_channel | POST /articles/:id/prepare | prepareTargetGateFor/preparePreflightOptionsForChannel/prepareJobTypeFor/preflightForChannel/makePrepareHandler/queue | **preflight_failed 在入队前抛且不建 job**（manual-export/wechat 远程404 同 HTTP 422）；bad_request/not_found | 通过门禁才 enqueue site.preview_build/wechat.prepare/manual-export.prepare + tool.invoked ok=true；失败无 job/导出/artifact + tool.invoked ok=false | 已修复并同构（BUG-10a） |
+| content_import_topic_pool | POST /ideas/import | domain/importer#importTopicPool | 路径限制 blogRepoDir、bad_request/not_found；去重/不覆盖 | idea.created/imported + tool.invoked；坏路径/空文件不写库 | 同构 |
+| content_request_publish | POST /publications/request | requestPendingPublicationTool + preflightForChannel + **previewMatchesCurrentRepo** + idempotency/queue/confirm 失效 helper | site：preflight_failed/preview_required(仓库漂移)/conflict；wechat/manual：仅人工指引 publicationId=null；**不签发/不返回 token** | 成功 site 建 pending publication + publication.requested + tool.invoked；失败/漂移无 publication/无 confirm token/无 requested 事件 + tool.invoked ok=false；与 HTTP 门禁一致（工具不返回 gateA token 为契约差异） | 已修复并同构（BUG-10b） |
+| content_list_tasks | state/tasks + GET 文章详情 tasks | services.tasks.list | 过滤/分页；只读 | tool.invoked | 同构 |
+| content_update_task | POST /tasks/:id | services.tasks.update + comments.create | bad_request/not_found/conflict(ifRevision)；不自动 re-publish | task.updated/blocked/closed + comment.created + tool.invoked | 同构 |
+| content_add_comment | POST /articles/:id/comments、/tasks/:id/comments | services.comments.create | entityType article/task/publication；bad_request/not_found | comment.created + tool.invoked | 同构（publication 评论为工具支持的同服务入口） |
+| content_list_channels | GET /channels / state.channels | currentChannels/channelDto/credentialsPresence | 只读；不返回凭证值；wechat note 仅导出 | tool.invoked | 同构 |
+| content_get_job | GET /jobs/:id | services.jobs.get | not_found；仅状态/摘要/错误 | tool.invoked | 同构 |
+| content_get_job_log | GET /jobs/:id/log | services.logs.readTail（脱敏） | not_found；offset/limit 上限 256KB | tool.invoked；只读尾读/offset | 同构 |
+
+- 审计方法：逐项读取 tools.js 与 routes/index.js/routes/publications.js/domain 服务对照调用链；重点复核 preflight/prepare/request_publish/refresh/import/update_task/add_comment/list_channels/get_job_log；确认除 BUG-10 两处外无工具复制门禁逻辑；工具唯一契约差异为 `content_request_publish` 不返回 confirm token 且 wechat/manual 仅指引（契约 §6）。
+- 证据/测试：`test/integration/t12-tools-gates.test.mjs`（失败工具 `tool.invoked ok=false`+code、无 job/导出/publication/confirm_tokens/publication.requested；clean manual 工具 prepare 入队导出成功；clean site 工具 pending 无 token；HTTP 与工具错误码一致）；`/tmp/pcw-t12-bug10-audit-negative-controls.log` 两项独立负控均红后还原绿（共享 helper 去掉 manual resolveAssets → 工具测试红；request 工具回退旧预览判定 → 工具测试红）；全量 `npm test` 173/173（unit124+contract14+integration31+security4；suite-guard false/false/unchanged；`/tmp/pcw-t12-audit-npmtest.log`）；Node24 173/173（`/tmp/pcw-t12-audit-node24.log`）；probe 全 true+distMatchesBuild（dist 不变 f28ae653…/88214 B；`/tmp/pcw-t12-audit-probe.log`）；independence/secret-scan 70/0（`/tmp/pcw-t12-audit-indep.json`、`/tmp/pcw-t12-audit-secret.log`）；T11/T12 原负控保持；真实环境零触碰。

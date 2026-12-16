@@ -8,6 +8,7 @@ import { createExec } from '../../src/host/domain/exec.js'
 
 const TOKEN = 'SENTINEL_T12_GATE_TOKEN'
 const MANUAL_BODY = '---\nblog: true\nstatus: ready\ntopic: Agent 工程\ndate: 2026-12-16\n---\n\n# 工具门禁\n\n正文\n\n![远程404](https://cdn.nlark.com/yuque/qa-missing.png)\n'
+const CLEAN_MANUAL_BODY = '---\nblog: true\nstatus: ready\ntopic: Agent 工程\ndate: 2026-12-16\n---\n\n# 干净手工\n\n正文无图\n'
 const SITE_BODY = '---\nblog: true\nstatus: ready\ntopic: Agent 工程\ndate: 2026-12-16\n---\n\n# 工具站点\n\n正文\n'
 
 function sourceMap(map) {
@@ -46,7 +47,7 @@ test('T12 BUG-20261217-10: content_prepare_channel manual resolves remote images
     deps: { exec: fake },
     fetch: async (url) => { fetchCalls.push(String(url)); return new Response('missing', { status: 404 }) },
     config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test', previewTimeoutMs: 15000 },
-    yuqueSource: sourceMap({ '工具门禁': MANUAL_BODY, '工具站点': SITE_BODY }),
+    yuqueSource: sourceMap({ '工具门禁': MANUAL_BODY, '工具站点': SITE_BODY, '干净手工': CLEAN_MANUAL_BODY }),
   })
   const { host, api, env } = ctx
   try {
@@ -63,10 +64,27 @@ test('T12 BUG-20261217-10: content_prepare_channel manual resolves remote images
     })
     assert.equal(host.services.db.get("SELECT COUNT(*) AS n FROM jobs WHERE type = 'manual-export.prepare'").n, 0, 'tool must not enqueue manual job on 404 image')
     assert.equal(fs.existsSync(path.join(env.exportDir, 'jianshu', '2026-12-16-tool-manual')), false)
+    const failAudit = host.services.db.get("SELECT payload_json FROM events WHERE action = 'tool.invoked' AND entity_id = 'content_prepare_channel' ORDER BY rowid DESC LIMIT 1")
+    assert.ok(failAudit)
+    const failPayload = JSON.parse(failAudit.payload_json)
+    assert.equal(failPayload.ok, false)
+    assert.equal(failPayload.code, 'preflight_failed')
+    assert.equal(failPayload.tool, 'content_prepare_channel')
     const httpPrep = await api('POST', `/articles/${manual.articleId}/prepare`, { channelId: 'jianshu' })
     assert.equal(httpPrep.status, 422)
     assert.equal(httpPrep.json.code, 'preflight_failed')
     assert.equal(host.services.db.get("SELECT COUNT(*) AS n FROM jobs WHERE type = 'manual-export.prepare'").n, 0)
+
+    // clean manual channel tool prepare succeeds and enqueues job; audit ok=true
+    const clean = await createArticle(ctx, { title: '干净手工', slug: 'clean-manual' })
+    const cleanRes = await toolRes.execute({ articleId: clean.articleId, channelId: 'generic' })
+    assert.equal(cleanRes.ok, true)
+    assert.equal(cleanRes.jobType, 'manual-export.prepare')
+    const cleanJob = await host.services.queue.waitForJob(cleanRes.jobId, { timeoutMs: 15000 })
+    assert.equal(cleanJob.status, 'succeeded', cleanJob.error)
+    assert.ok(fs.existsSync(path.join(env.exportDir, 'generic', '2026-12-16-clean-manual', 'article.md')))
+    const okAudit = host.services.db.get("SELECT payload_json FROM events WHERE action = 'tool.invoked' AND entity_id = 'content_prepare_channel' ORDER BY rowid DESC LIMIT 1")
+    assert.equal(JSON.parse(okAudit.payload_json).ok, true)
 
     // (b) site tool request publish: preview succeeds; dirty repo -> tool preview_required, no publication/confirm tokens; clean restore -> pending no token
     const site = await createArticle(ctx, { title: '工具站点', slug: 'demo' })
@@ -83,6 +101,11 @@ test('T12 BUG-20261217-10: content_prepare_channel manual resolves remote images
     })
     assert.equal(host.services.db.get('SELECT COUNT(*) AS n FROM publications').n, 0, 'tool must not create pending publication when repo drifted')
     assert.equal(host.services.db.get('SELECT COUNT(*) AS n FROM confirm_tokens').n, 0)
+    assert.equal(host.services.db.get("SELECT COUNT(*) AS n FROM events WHERE action = 'publication.requested'").n, 0)
+    const reqAudit = host.services.db.get("SELECT payload_json FROM events WHERE action = 'tool.invoked' AND entity_id = 'content_request_publish' ORDER BY rowid DESC LIMIT 1")
+    assert.ok(reqAudit)
+    assert.equal(JSON.parse(reqAudit.payload_json).ok, false)
+    assert.equal(JSON.parse(reqAudit.payload_json).code, 'preview_required')
     const httpReq = await api('POST', '/publications/request', { articleId: site.articleId, channelId: 'site-vitepress' })
     assert.equal(httpReq.status, 409)
     assert.equal(httpReq.json.code, 'preview_required')
@@ -93,6 +116,8 @@ test('T12 BUG-20261217-10: content_prepare_channel manual resolves remote images
     assert.equal(JSON.stringify(okTool).includes('token'), false, 'tool result must not include confirm token')
     assert.equal(host.services.db.get('SELECT COUNT(*) AS n FROM confirm_tokens').n, 0)
     assert.equal(host.services.db.get('SELECT COUNT(*) AS n FROM publications').n, 1)
+    const cleanReqAudit = host.services.db.get("SELECT payload_json FROM events WHERE action = 'tool.invoked' AND entity_id = 'content_request_publish' ORDER BY rowid DESC LIMIT 1")
+    assert.equal(JSON.parse(cleanReqAudit.payload_json).ok, true)
   } finally {
     await host.close()
     fs.rmSync(root, { recursive: true, force: true })
