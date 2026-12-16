@@ -127,3 +127,55 @@ test('T6 ConfirmDialog API flow against real HTTP host: tool pending → gate-a-
     await host.close()
   }
 })
+
+test('T6 publication availability decorations: /state and /articles/:id expose gate A/B challenge availability and latestJobId through Gate A→B lifecycle', async () => {
+  const ctx = await createT5Host()
+  const { host } = ctx
+  try {
+    const api = makeClientApi(host)
+    const { article } = await makeReadyArticle(ctx, { title: 'T6 发布单装饰字段', slug: 't6-decorations' })
+    await prepareSitePreview(ctx, article.id)
+    const tool = host.workbench.tools.find((item) => item.name === 'content_request_publish')
+    const pending = await tool.execute({ articleId: article.id, channelId: 'site-vitepress' })
+    assert.equal(pending.ok, true)
+    const pubId = pending.publicationId
+
+    const state1 = await api.getState()
+    const pub1 = state1.data.articles.find((item) => item.id === article.id).publications.find((item) => item.id === pubId)
+    assert.ok(pub1)
+    assert.equal(pub1.gateAChallengeAvailable, true)
+    assert.equal(pub1.gateBChallengeAvailable, false)
+    assert.equal(pub1.latestJobId, null)
+    const detail1 = await api.getArticle(article.id)
+    const detailPub1 = detail1.data.publications.find((item) => item.id === pubId)
+    assert.equal(detailPub1.gateAChallengeAvailable, true)
+    assert.equal(detailPub1.gateBChallengeAvailable, false)
+    assert.equal(detailPub1.latestJobId, null)
+
+    const flowA = await executeGateConfirm({ api, publicationId: pubId, gate: 'A', intervalMs: 2, sleep: async () => {} })
+    assert.equal(flowA.ok, true, JSON.stringify(flowA.error))
+    const state2 = await api.getState()
+    const pub2 = state2.data.articles.find((item) => item.id === article.id).publications.find((item) => item.id === pubId)
+    assert.equal(pub2.status, 'pending')
+    assert.equal(pub2.gateAChallengeAvailable, false)
+    assert.equal(pub2.gateBChallengeAvailable, true)
+    assert.equal(pub2.latestJobId, flowA.job.id)
+    const detail2 = await api.getArticle(article.id)
+    const detailPub2 = detail2.data.publications.find((item) => item.id === pubId)
+    assert.equal(detailPub2.gateAChallengeAvailable, false)
+    assert.equal(detailPub2.gateBChallengeAvailable, true)
+    assert.equal(detailPub2.latestJobId, flowA.job.id)
+
+    const flowB = await executeGateConfirm({ api, publicationId: pubId, gate: 'B', intervalMs: 2, sleep: async () => {} })
+    assert.equal(flowB.ok, true, JSON.stringify(flowB.error))
+    assert.equal(flowB.publication.status, 'published')
+    const state3 = await api.getState()
+    const pub3 = state3.data.articles.find((item) => item.id === article.id).publications.find((item) => item.id === pubId)
+    assert.equal(pub3.status, 'published')
+    assert.equal(pub3.gateAChallengeAvailable, false)
+    assert.equal(pub3.gateBChallengeAvailable, false)
+    assert.equal(pub3.latestJobId, flowB.job.id)
+  } finally {
+    await host.close()
+  }
+})

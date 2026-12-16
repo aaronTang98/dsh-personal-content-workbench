@@ -42,15 +42,23 @@ function gateAChallengeAvailability(services, row) {
   }
 }
 
+export function decoratePublicationSummary(services, publication) {
+  let row = null
+  try { row = loadPublicationRow(services, publication.id) } catch { row = null }
+  const jobs = jobsForPublication(services, publication.id)
+  return {
+    ...publication,
+    latestJobId: jobs[0]?.id ?? null,
+    gateAChallengeAvailable: row ? gateAChallengeAvailability(services, row) : Boolean(publication.gateAChallengeAvailable),
+    gateBChallengeAvailable: row
+      ? row.status === 'pending' && Boolean(row.gate_a_confirmed_at) && Boolean(row.gate_a_result_json)
+      : Boolean(publication.gateBChallengeAvailable),
+  }
+}
+
 function pubDetail(services, row) {
   const jobs = jobsForPublication(services, row.id)
-  return {
-    ...pubDto(row),
-    jobs,
-    latestJobId: jobs[0]?.id ?? null,
-    gateAChallengeAvailable: gateAChallengeAvailability(services, row),
-    gateBChallengeAvailable: row.status === 'pending' && Boolean(row.gate_a_confirmed_at) && Boolean(row.gate_a_result_json),
-  }
+  return { ...decoratePublicationSummary(services, pubDto(row)), jobs }
 }
 
 function loadPublicationRow(services, id) {

@@ -55,3 +55,8 @@
 2. `/articles/import-legacy` 仍按 T5/T7 验收导入 `ai/*.md` 中全部 8 篇已发布元数据（非仅 #2/#6/#9 三篇；#2/#6/#9 均包含并可关联），其中 #6 的 doc_id 来自只读 topic-pool published 行回填；legacy 导入不保存本地 `date/topic` 列（articles 表无该列；canonical_url 包含日期与 slug，`yuque_updated_at` 按 frontmatter 保留）。
 3. `src/host/sources/yuque.js` 使用 `globalThis.setTimeout` 做单次请求超时保护并在 finally 清理（非定时巡检/无常驻 timer；独立性扫描通过）；fetch 注入覆盖 `deps.fetch`，测试绝不触网。
 4. 后续 T8/T9/T10 的真实微信渲染/封面/导出、站点临时 clone/build/deploy、health/verify 远程检查按 DAG 继续；T7 只读连接器不提供任何写接口/写方法。
+
+## 6. T6 评审修复后续（2026-12-17）
+
+- sa 评审发现 T6 发布单装饰字段/取消闭包/Dashboard 传参问题；T6 修复 commit 已单独提交（不改 T7 树）：`/state` 与 `/articles/:id` 的 publications 附 `gateAChallengeAvailable/gateBChallengeAvailable/latestJobId`；PublishRun 显式传 publicationId 取消；Dashboard 传 articleId+publicationId。
+- 修复后全量 **131/131**（unit 97 + contract 9 + integration 21 + security 4），Node24 131/131，dist sha `9b4225ab9f5a08b4c98afbb619de6bafc5d679be06379f69e904f20cc9059774`（61633 B），probe 全 true，independence 57/0，secret-scan 57/0；浏览器端到端 `/tmp/pcw-t6-ui-smoke/host.log`、负控 `/tmp/pcw-t6fix-negative-controls.log`；详见 `docs/t6-report.md` §5。

@@ -50,3 +50,13 @@
 ## T7 后续状态（2026-12-17）
 
 - T6 实现/测试提交：`a72846b`（父 `526b1d5`）；T7 在 T6 之上完成并单独提交。最终全量 `npm test` **130/130**（unit 97 + contract 9 + integration 20 + security 4）；Node24 130/130；probe 全 true（dist 仍 `f2e7b26b…`）；independence 57/0；secret-scan 57/0；T7 报告 `docs/t7-report.md`。
+
+## 5. sa 评审修复（T6 修复 commit；含 UI 端到端证据）
+
+sa 对 `9a9ceb7` 评审发现 1 阻塞 + 2 缺陷，已全部修复并保留 T7 树不动：
+
+1. **PublishRun Gate A/B 按钮不可见（阻塞，后端补全装饰字段）**：`/state` 的 `articles[].publications` 与 `/articles/:id` 的 `publications` 原仅含 `publicationToDto` 基础字段，无 `gateAChallengeAvailable/gateBChallengeAvailable/latestJobId`（仅 `GET /publications/:id` 有），导致 PublishRun 条件恒假。修复：`routes/publications.js` 导出共享 `decoratePublicationSummary(services, publication)`（基于 `gateAChallengeAvailability` + jobs 最新 id + Gate B 可签发判定）；`routes/index.js` 在 `/state` 文章列表与 `/articles/:id` 详情映射 publications 时统一附加三字段；`pubDetail` 复用同一 helper。新增集成回归 `client-confirm-flow.test.mjs`：pending 时 `/state` & `/articles/:id` 均 `gateAChallengeAvailable=true`/`gateBChallengeAvailable=false`/`latestJobId=null`；Gate A 阶段 job 成功后 `gateAChallengeAvailable=false`/`gateBChallengeAvailable=true`/`latestJobId=<A job>`；Gate B 成功后 `published`、两者 false、`latestJobId=<B job>`。负控 `/tmp/pcw-t6fix-negative-controls.log`：去掉 `/state` 与 `/articles/:id` 装饰字段映射 → 新集成测试红（fail 1，exit 1）；还原后 5/5 绿。
+2. **PublishRun 取消发布过期闭包（P2）**：`cancelPublication(publicationIdToCancel)` 显式传参；按钮调用 `cancelPublication(publication.id)`，不再读取选中项闭包；静态契约断言该调用。
+3. **Dashboard 查看发布参数错位（P3）**：最近任务按钮改为 `onOpenPublish?.(job.articleId, job.publicationId)`（`disabled={!job.articleId}`）；父级 `openPublish(articleId, publicationId)` 同时设置选中文章与发布单；静态断言。
+4. **浏览器端到端证据（真实 DSH 隔离宿主 + Chrome CDP，`/tmp/pcw-t6-ui-smoke/host.log`）**：seed ready 文章 + version + 成功 preview job + pending publication 后，Chrome 打开面板→总览点击文章→文章详情→打开发布执行→**Gate A 确认按钮可见**→点击打开 `ConfirmDialog(A)`（显示动作摘要）→确认→轮询 `site.sync_build` 成功→关闭→**Gate B 确认按钮出现**→点击打开 `ConfirmDialog(B)`（显示 impact）→确认→轮询 `site.deploy` 成功→`确认完成：发布记录状态 published`→关闭后发布单卡片显示 `site-vitepress · published / Gate A：已确认 / Gate B：已确认` 及 JobLog；全程无 token/cookie 值、隔离 DSH_HOME/profile、真实数据目录不存在。
+5. **复跑证据（修复后 HEAD）**：`dist/client.js` 重建（sha256 `9b4225ab9f5a08b4c98afbb619de6bafc5d679be06379f69e904f20cc9059774`，61633 B；probe `buildRepeatable/distMatchesBuild/dirNameIndependent=true`）；`npm test` **131/131**（unit 97 + contract 9 + integration 21 + security 4；suite-guard false/false/unchanged；`/tmp/pcw-t6fix-npmtest.log`）；Node24 全量 **131/131**（`/tmp/pcw-t6fix-node24-full.log`）；probe `/tmp/pcw-t6fix-probe.log`；independence 57/0（`/tmp/pcw-t6fix-indep.json`）；secret-scan 57/0（`/tmp/pcw-t6fix-secret-scan.log`）；真实 prod 不存在、真实 profile/凭证未变、`vitepress-blog` git 干净、分支未 push/未合并 main。

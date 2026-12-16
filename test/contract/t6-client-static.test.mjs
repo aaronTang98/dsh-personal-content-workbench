@@ -34,6 +34,11 @@ test('T6 static checks: no credential/secret inputs, no wechat credential entry/
   assert.ok(injected.violations.some((item) => item.id === 'wechat-credential-input' || item.id === 'password-input' || item.id === 'secret-literal-field'))
   const snakeInjected = scanClientSources([{ path: 'Bad.jsx', text: 'const x = article.content_hash' }])
   assert.equal(snakeInjected.ok, false)
+  const publishRun = files.find((file) => file.path.endsWith('pages/PublishRun.jsx')).text
+  assert.ok(publishRun.includes('cancelPublication(publication.id)'), 'cancel must pass explicit publication id')
+  assert.ok(publishRun.includes('gateAChallengeAvailable') && publishRun.includes('gateBChallengeAvailable'), 'PublishRun consumes decorated availability')
+  const dashboard = files.find((file) => file.path.endsWith('pages/Dashboard.jsx')).text
+  assert.ok(dashboard.includes('onOpenPublish?.(job.articleId, job.publicationId)'), 'Dashboard must pass articleId + publicationId')
 })
 
 test('T6 build: dist/client.js is dynamically wrapped, contains all 6 views/confirm/wechat export note, and hardcoded-id build variant is rejected', () => {

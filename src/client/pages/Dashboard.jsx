@@ -46,7 +46,7 @@ export function Dashboard({ state, onRefresh, onOpenArticle, onOpenPublish }) {
           <strong style={{ fontSize: 13 }}>最近任务</strong>
           <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {recentJobs.map((job) => (
-              <li key={job.id}>{job.type} · {job.status} <button type="button" onClick={() => onOpenPublish?.(job.publicationId)} disabled={!job.publicationId}>查看发布</button></li>
+              <li key={job.id}>{job.type} · {job.status} <button type="button" onClick={() => onOpenPublish?.(job.articleId, job.publicationId)} disabled={!job.articleId}>查看发布</button></li>
             ))}
             {recentJobs.length === 0 && <li style={{ opacity: 0.7 }}>暂无任务</li>}
           </ul>

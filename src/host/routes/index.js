@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createError } from '../shared/errors.js'
 import { emitEvent } from '../shared/events.js'
-import { createPublicationRouteHandlers } from './publications.js'
+import { createPublicationRouteHandlers, decoratePublicationSummary } from './publications.js'
 import { importLegacyArticles, importTopicPool } from '../domain/importer.js'
 import {
   actorDisplay,
@@ -148,11 +148,12 @@ function createHandlers(services, config) {
   const pub = createPublicationRouteHandlers({ services, config })
   const loadArticleWithDetail = (id) => {
     const article = services.articles.get(id)
+    const decorated = { ...article, publications: (article.publications ?? []).map((publication) => decoratePublicationSummary(services, publication)) }
     const versions = services.versions.list(id).map(versionSummary)
     const tasks = services.tasks ? services.tasks.list({ articleId: id }) : []
     const comments = services.comments ? services.comments.list({ entityType: 'article', entityId: id }) : []
     const checklists = tasks.map((task) => ({ taskId: task.id, items: task.checklist ?? [] }))
-    return { ...article, versions, tasks, comments, checklists }
+    return { ...decorated, versions, tasks, comments, checklists }
   }
 
   async function getState(ctx) {
@@ -164,6 +165,7 @@ function createHandlers(services, config) {
     }
     const articles = services.articles.list().map((article) => ({
       ...article,
+      publications: (article.publications ?? []).map((publication) => decoratePublicationSummary(services, publication)),
       channelBadges: (article.publications ?? []).map((publication) => ({ channelId: publication.channelId, status: publication.status, staleAt: publication.staleAt ?? null })),
     }))
     const data = {

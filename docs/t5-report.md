@@ -146,4 +146,4 @@
 
 ## T7 后续状态（2026-12-17）
 
-- T6（`a72846b`）与 T7 已完成并各自独立提交；T7 交付语雀只读连接器（GET-only/mock fetch 错误矩阵/token 解析顺序/脱敏）、refresh 路由与工具真实 source 接线、真实 topic-pool 11/0 与重复 0/11 skipped、legacy 8/8 元数据无版本、坏路径 4xx 只读验证；最终全量 **130/130**（unit 97 + contract 9 + integration 20 + security 4），Node24 130/130，probe 全 true，independence 57/0，secret-scan 57/0；详见 `docs/t7-report.md`。
+- T6（`a72846b`）与 T7 已完成并各自独立提交；T7 交付语雀只读连接器（GET-only/mock fetch 错误矩阵/token 解析顺序/脱敏）、refresh 路由与工具真实 source 接线、真实 topic-pool 11/0 与重复 0/11 skipped、legacy 8/8 元数据无版本、坏路径 4xx 只读验证；最终全量 **131/131**（unit 97 + contract 9 + integration 21 + security 4，含 T6 评审修复回归），Node24 131/131（T6 修复后），probe 全 true，independence 57/0，secret-scan 57/0；详见 `docs/t7-report.md`。

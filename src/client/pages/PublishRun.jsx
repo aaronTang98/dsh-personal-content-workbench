@@ -39,11 +39,11 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
     setBusy(false)
   }
 
-  const cancelPublication = async () => {
-    if (!api || !selectedPublication) return
+  const cancelPublication = async (publicationIdToCancel) => {
+    if (!api || !publicationIdToCancel) return
     setBusy(true)
     setError(null)
-    const response = await api.cancelPublication(selectedPublication.id)
+    const response = await api.cancelPublication(publicationIdToCancel)
     if (!response.ok) setError(response)
     else onRefreshState?.()
     setBusy(false)
@@ -90,7 +90,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                 <span>Gate B：{publication.gateBConfirmedAt ? '已确认' : '待确认'}</span>
                 {publication.gateAChallengeAvailable && <button type="button" onClick={() => { onSelectPublication?.(publication.id); setDialogGate('A') }}>Gate A 确认</button>}
                 {publication.gateBChallengeAvailable && <button type="button" onClick={() => { onSelectPublication?.(publication.id); setDialogGate('B') }}>Gate B 确认</button>}
-                {['pending', 'failed'].includes(publication.status) && <button type="button" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); cancelPublication() }}>取消发布</button>}
+                {['pending', 'failed'].includes(publication.status) && <button type="button" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); cancelPublication(publication.id) }}>取消发布</button>}
                 <button type="button" onClick={() => onSelectPublication?.(publication.id)}>选择</button>
               </div>
               <div>

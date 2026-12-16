@@ -433,7 +433,7 @@ function Dashboard({ state, onRefresh, onOpenArticle, onOpenPublish }) {
             " · ",
             job.status,
             " ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => onOpenPublish?.(job.publicationId), disabled: !job.publicationId, children: "查看发布" })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => onOpenPublish?.(job.articleId, job.publicationId), disabled: !job.articleId, children: "查看发布" })
           ] }, job.id)),
           recentJobs.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { style: { opacity: 0.7 }, children: "暂无任务" })
         ] })
@@ -840,11 +840,11 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
     }
     setBusy(false);
   };
-  const cancelPublication = async () => {
-    if (!api || !selectedPublication) return;
+  const cancelPublication = async (publicationIdToCancel) => {
+    if (!api || !publicationIdToCancel) return;
     setBusy(true);
     setError(null);
-    const response = await api.cancelPublication(selectedPublication.id);
+    const response = await api.cancelPublication(publicationIdToCancel);
     if (!response.ok) setError(response);
     else onRefreshState?.();
     setBusy(false);
@@ -909,7 +909,7 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
           }, children: "Gate B 确认" }),
           ["pending", "failed"].includes(publication.status) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => {
             onSelectPublication?.(publication.id);
-            cancelPublication();
+            cancelPublication(publication.id);
           }, children: "取消发布" }),
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => onSelectPublication?.(publication.id), children: "选择" })
         ] }),
@@ -1112,8 +1112,9 @@ function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetc
     setSelectedArticleId(articleId);
     setView(nextView);
   };
-  const openPublish = (articleId) => {
+  const openPublish = (articleId, publicationId) => {
     if (articleId) setSelectedArticleId(articleId);
+    if (publicationId) setSelectedPublicationId(publicationId);
     setView("publish");
   };
   const ActiveComponent = VIEWS.find((item) => item.id === view)?.Component ?? Dashboard;

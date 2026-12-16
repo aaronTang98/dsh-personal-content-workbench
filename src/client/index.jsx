@@ -94,8 +94,9 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
     setSelectedArticleId(articleId)
     setView(nextView)
   }
-  const openPublish = (articleId) => {
+  const openPublish = (articleId, publicationId) => {
     if (articleId) setSelectedArticleId(articleId)
+    if (publicationId) setSelectedPublicationId(publicationId)
     setView('publish')
   }
   const ActiveComponent = VIEWS.find((item) => item.id === view)?.Component ?? Dashboard

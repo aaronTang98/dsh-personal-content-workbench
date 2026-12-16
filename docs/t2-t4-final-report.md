@@ -96,3 +96,8 @@
 ## T7 后续状态（2026-12-17）
 
 - T7 在 T6 `a72846b` 之上完成并单独提交：语雀只读连接器 `src/host/sources/yuque.js`、真实 source 接线、importer 收口与 fixtures；mock fetch 错误矩阵/token/refresh 集成/真实 topic-pool 11 与 legacy 8 只读导入/负控通过；全量 **130/130**（unit 97 + contract 9 + integration 20 + security 4），Node24 130/130，probe 全 true，independence 57/0，secret-scan 57/0；报告 `docs/t7-report.md`。
+
+## T6 评审修复后续（2026-12-17）
+
+- T6 修复 commit（见交付消息）补齐 `/state`、`/articles/:id` publications 装饰字段（gateAChallengeAvailable/gateBChallengeAvailable/latestJobId）、PublishRun 取消显式 id、Dashboard 传 articleId+publicationId；T7 树不变。
+- 修复后全量 **131/131**（unit 97 + contract 9 + integration 21 + security 4），Node24 131/131，dist sha `9b4225ab…`（61633 B），probe 全 true，independence 57/0，secret-scan 57/0；浏览器端到端 `/tmp/pcw-t6-ui-smoke/host.log`；负控 `/tmp/pcw-t6fix-negative-controls.log`；详见 `docs/t6-report.md` §5。
