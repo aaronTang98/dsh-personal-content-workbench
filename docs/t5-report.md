@@ -143,3 +143,7 @@
 
 - T6 已在 T5 最终 HEAD `526b1d5` 之上完成并单独提交；Client 壳/6 视图/ETag 轮询/ConfirmDialog（Gate A/B + gate-a-challenge）/PreflightList/JobLog/ChannelSettings（只读凭证、wechat 仅导出说明）与 `dist/client.js` 已交付；报告 `docs/t6-report.md`。
 - T6 新增 7 条测试；全量 `npm test` **125/125**（unit 94 + contract 9 + integration 18 + security 4）；Node24 全量 125/125；probe 全 true（dist sha `f2e7b26b…`）；independence 56/0；secret-scan 56/0；负控 `/tmp/pcw-t6-negative-controls.log`；隔离真宿主+Chrome 面板冒烟 `/tmp/pcw-t6-smoke/host.log`。
+
+## T7 后续状态（2026-12-17）
+
+- T6（`a72846b`）与 T7 已完成并各自独立提交；T7 交付语雀只读连接器（GET-only/mock fetch 错误矩阵/token 解析顺序/脱敏）、refresh 路由与工具真实 source 接线、真实 topic-pool 11/0 与重复 0/11 skipped、legacy 8/8 元数据无版本、坏路径 4xx 只读验证；最终全量 **130/130**（unit 97 + contract 9 + integration 20 + security 4），Node24 130/130，probe 全 true，independence 57/0，secret-scan 57/0；详见 `docs/t7-report.md`。

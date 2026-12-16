@@ -145,16 +145,37 @@ export function importTopicPool(services, { path: inputPath, actor: providedActo
       const canonicalUrl = urls.find((url) => !/yuque\.com/i.test(url)) ?? urls[0] ?? null
       const docId = extractDocId(row.sourceRefs)
       const sourceLink = canonicalUrl ?? yuqueUrl
-      const article = services.articles.create({
-        ideaId: idea.id,
-        title: row.title,
-        yuqueDocId: docId,
-        yuqueUrl,
-        canonicalUrl,
-        externalLinks: sourceLink ? [{ kind: 'external', label: '来源参考', url: sourceLink }] : [],
-      }, { actor })
-      createdArticleIds.push(article.id)
-      emitEvent(services.events, { action: 'article.imported', entityType: 'article', entityId: article.id, actor, payload: { articleId: article.id, ideaId: idea.id, title: article.title, yuqueDocId: article.yuqueDocId, row: row.row } })
+      const existingArticle = (docId ? services.db.get('SELECT id FROM articles WHERE yuque_doc_id = ? AND deleted_at IS NULL', docId) : null)
+        ?? services.db.get('SELECT id FROM articles WHERE title = ? AND deleted_at IS NULL', row.title)
+      if (existingArticle) {
+        // Published row may run after legacy import (A1/A6 order): associate existing article + external link instead of duplicating.
+        const current = services.articles.get(existingArticle.id)
+        if (sourceLink && !(current.externalLinks ?? []).some((link) => link.url === sourceLink)) {
+          try {
+            services.links.add({ entityType: 'article', entityId: current.id, kind: 'external', label: '来源参考', url: sourceLink, actor })
+          } catch { /* invalid/duplicate link must not fail import */ }
+        }
+        if ((docId && !current.yuqueDocId) || (canonicalUrl && !current.canonicalUrl) || (yuqueUrl && !current.yuqueUrl)) {
+          try {
+            services.articles.update(current.id, {
+              ...(docId && !current.yuqueDocId ? { yuqueDocId: docId } : {}),
+              ...(yuqueUrl && !current.yuqueUrl ? { yuqueUrl } : {}),
+              ...(canonicalUrl && !current.canonicalUrl ? { canonicalUrl } : {}),
+            }, { actor })
+          } catch { /* keep existing edits */ }
+        }
+      } else {
+        const article = services.articles.create({
+          ideaId: idea.id,
+          title: row.title,
+          yuqueDocId: docId,
+          yuqueUrl,
+          canonicalUrl,
+          externalLinks: sourceLink ? [{ kind: 'external', label: '来源参考', url: sourceLink }] : [],
+        }, { actor })
+        createdArticleIds.push(article.id)
+        emitEvent(services.events, { action: 'article.imported', entityType: 'article', entityId: article.id, actor, payload: { articleId: article.id, ideaId: idea.id, title: article.title, yuqueDocId: article.yuqueDocId, row: row.row } })
+      }
     }
   }
   return { imported, skipped, createdArticleIds }
@@ -207,6 +228,18 @@ function legacyCanonicalUrl(services, fm, slug) {
   return null
 }
 
+function loadTopicPublishedRows(services) {
+  const repoDir = services.config?.blogRepoDir
+  if (typeof repoDir !== 'string' || repoDir.trim().length === 0) return []
+  const file = path.resolve(repoDir, 'docs', 'topic-pool.md')
+  if (!fs.existsSync(file)) return []
+  try {
+    return parseTopicPoolMarkdown(fs.readFileSync(file, 'utf8')).filter((row) => row.status === 'published')
+  } catch {
+    return []
+  }
+}
+
 export function importLegacyArticles(services, { path: inputPath, actor: providedActor } = {}) {
   const target = resolveBlogInput(services, inputPath, 'ai')
   const stat = fs.statSync(target)
@@ -217,22 +250,41 @@ export function importLegacyArticles(services, { path: inputPath, actor: provide
     files = [target]
   }
   const actor = resolveEventActor(providedActor, services.resolveActor)
+  const topicPublished = loadTopicPublishedRows(services)
   const skipped = []
   const articleIds = []
   let imported = 0
   for (const file of files) {
+    if (path.basename(file) === 'index.md') continue
     const text = fs.readFileSync(file, 'utf8')
     const fm = parseFrontmatter(text)
     if (!fm || typeof fm.title !== 'string' || fm.title.trim().length === 0) {
-      if (path.basename(file) !== 'index.md') skipped.push({ title: null, reason: 'invalid_frontmatter', file: path.basename(file) })
+      skipped.push({ title: null, reason: 'invalid_frontmatter', file: path.basename(file) })
       continue
     }
     const title = fm.title.trim()
-    const yuqueDocId = fm.yuque_id !== undefined && fm.yuque_id !== null && String(fm.yuque_id).trim() !== '' ? String(fm.yuque_id).trim() : null
+    let yuqueDocId = fm.yuque_id !== undefined && fm.yuque_id !== null && String(fm.yuque_id).trim() !== '' ? String(fm.yuque_id).trim() : null
+    let yuqueUrl = typeof fm.yuque_url === 'string' && fm.yuque_url.trim() !== '' ? fm.yuque_url.trim() : null
     const publish = fm.publish
     if (publish === false) {
       skipped.push({ title, yuqueDocId: yuqueDocId ?? undefined, reason: 'unpublished' })
       continue
+    }
+    const slug = slugFromLegacy(fm, file)
+    let canonicalUrl = legacyCanonicalUrl(services, fm, slug)
+    if ((!yuqueDocId || !yuqueUrl) && topicPublished.length > 0) {
+      const fileBase = path.basename(file, '.md')
+      const match = topicPublished.find((row) => {
+        const refs = row.sourceRefs || ''
+        if (canonicalUrl && refs.includes(canonicalUrl)) return true
+        if (refs.includes(fileBase)) return true
+        if (refs.includes(`/ai/${fm.date ?? ''}-${slug}.html`)) return true
+        return false
+      })
+      if (match) {
+        if (!yuqueDocId) yuqueDocId = extractDocId(match.sourceRefs)
+        if (!yuqueUrl) yuqueUrl = extractUrls(match.sourceRefs).find((url) => /yuque\.com/i.test(url)) ?? null
+      }
     }
     const existing = yuqueDocId
       ? services.db.get('SELECT id FROM articles WHERE yuque_doc_id = ? AND deleted_at IS NULL', yuqueDocId)
@@ -242,15 +294,13 @@ export function importLegacyArticles(services, { path: inputPath, actor: provide
       skipped.push({ title, ...(yuqueDocId ? { yuqueDocId } : {}), reason: 'already_exists' })
       continue
     }
-    const slug = slugFromLegacy(fm, file)
-    const canonicalUrl = legacyCanonicalUrl(services, fm, slug)
     const id = services.ids.next('article')
     const at = services.clock.now()
     services.db.transaction(() => {
       services.db.run(
         `INSERT INTO articles (id, idea_id, title, slug, yuque_doc_id, yuque_space, yuque_url, local_path, canonical_url, status, current_version_id, source_hash, last_synced_at, yuque_updated_at, channel_overrides, external_links_json, revision, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        id, null, title, slug, yuqueDocId, null, fm.yuque_url ?? null, null, canonicalUrl, 'published', null, null, null, fm.yuque_updated_at ?? null, '{}', '[]', 1, at, at,
+        id, null, title, slug, yuqueDocId, null, yuqueUrl, null, canonicalUrl, 'published', null, null, null, fm.yuque_updated_at ?? null, '{}', '[]', 1, at, at,
       )
       emitEvent(services.events, { action: 'article.imported', entityType: 'article', entityId: id, actor, payload: { articleId: id, title, slug, yuqueDocId, canonicalUrl, file: path.basename(file) } })
     })

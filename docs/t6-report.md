@@ -46,3 +46,7 @@
 2. `ChannelSettings` 按要求只读展示凭证 presence，不提供凭证写控件（写接口 `POST /credentials` 已有 Host API，UI 写入口若后续需要另行评审；当前无任何 key/secret 字段）。
 3. 客户端错误码中文映射集中在 `api.js`，后续新增错误码需同步补充；当前 409/410/422 等均有明确中文提示。
 4. 浏览器冒烟使用隔离 profile 中 T5 冒烟遗留的临时数据（revision 1/ideas 1）；不代表生产数据；`/tmp/pcw-t5-smoke` 为临时证据目录。
+
+## T7 后续状态（2026-12-17）
+
+- T6 实现/测试提交：`a72846b`（父 `526b1d5`）；T7 在 T6 之上完成并单独提交。最终全量 `npm test` **130/130**（unit 97 + contract 9 + integration 20 + security 4）；Node24 130/130；probe 全 true（dist 仍 `f2e7b26b…`）；independence 57/0；secret-scan 57/0；T7 报告 `docs/t7-report.md`。

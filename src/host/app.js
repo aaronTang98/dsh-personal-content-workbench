@@ -24,6 +24,7 @@ import { createQueueService } from './domain/queue.js'
 import { createTasksService } from './domain/tasks.js'
 import { createCommentsService } from './domain/comments.js'
 import { createDefaultAdapters } from './channels/index.js'
+import { createYuqueSource } from './sources/yuque.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
 import { assertTestDataDirAllowed, defaultDataDir, defaultLegacyTokenFile, expandTilde, resolveDirs } from './domain/paths.js'
@@ -215,6 +216,7 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     dsh: deps.dshCredentials,
   })
 
+  const defaultYuqueSource = createYuqueSource({ config: merged, credentials, secretsRegistry, fetchImpl })
   let conn = null
   let dbService = null
   let snapshotService = null
@@ -321,7 +323,7 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     tasks: tasksService,
     comments: commentsService,
     defaultAdapters,
-    yuqueSource: deps.yuqueSource ?? null,
+    yuqueSource: deps.yuqueSource ?? defaultYuqueSource,
     config: merged,
     appVersion: merged.appVersion,
     dataDir: merged.dataDir,

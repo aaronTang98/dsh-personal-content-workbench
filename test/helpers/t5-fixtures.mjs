@@ -138,9 +138,9 @@ export async function createT5Host(overrides = {}) {
   }
   let now = overrides.startTime ?? 1797445600000
   const clock = overrides.clock ?? { now: () => now, nowIso: () => new Date(now).toISOString() }
-  const deps = {
-    clock,
-    yuqueSource: overrides.yuqueSource ?? {
+  let yuqueSource = overrides.yuqueSource
+  if (yuqueSource === undefined && overrides.useRealYuqueSource !== true) {
+    yuqueSource = {
       async fetchDocument({ article }) {
         const title = article?.title ?? '默认标题'
         return {
@@ -149,7 +149,11 @@ export async function createT5Host(overrides = {}) {
           updated_at: '2026-12-16T08:00:00.000Z',
         }
       },
-    },
+    }
+  }
+  const deps = {
+    clock,
+    ...(yuqueSource !== undefined ? { yuqueSource } : {}),
     ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
     ...(overrides.deps ?? {}),
     adapters,

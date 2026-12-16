@@ -92,3 +92,7 @@
 ## T6 后续状态（2026-12-17）
 
 - T6 在 T5 最终 HEAD `526b1d5` 之上完成并单独提交：`src/client/api.js`、6 视图、PreflightList/ConfirmDialog/JobLog/ChannelSettings、`dist/client.js` 重建；真实 DSH+Chrome 面板访问 `/state` 通过；全量 **125/125**（unit 94 + contract 9 + integration 18 + security 4），Node24 125/125，probe 全 true（dist sha `f2e7b26b…`），independence 56/0、secret-scan 56/0；负控与证据见 `docs/t6-report.md`。
+
+## T7 后续状态（2026-12-17）
+
+- T7 在 T6 `a72846b` 之上完成并单独提交：语雀只读连接器 `src/host/sources/yuque.js`、真实 source 接线、importer 收口与 fixtures；mock fetch 错误矩阵/token/refresh 集成/真实 topic-pool 11 与 legacy 8 只读导入/负控通过；全量 **130/130**（unit 97 + contract 9 + integration 20 + security 4），Node24 130/130，probe 全 true，independence 57/0，secret-scan 57/0；报告 `docs/t7-report.md`。
