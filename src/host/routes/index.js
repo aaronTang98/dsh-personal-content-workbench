@@ -86,13 +86,21 @@ export function makePrepareHandler(services, { articleId, versionId, channelId, 
 export async function runPreflightForArticle(services, { articleId, body = {}, actor } = {}) {
   const article = services.articles.get(articleId)
   const version = services.versions.getCurrent(article.id)
+  const advanceRequested = body.advance === true
   let channels
   if (body.channelIds !== undefined) {
     if (!Array.isArray(body.channelIds)) throw createError('bad_request', 'channelIds 必须是数组', { field: 'channelIds' })
+    if (advanceRequested && body.channelIds.length === 0) {
+      throw createError('bad_request', 'advance 预检需要至少评估 site-vitepress 或指定渠道', { field: 'channelIds' })
+    }
     channels = [...new Set(body.channelIds.map((id) => requireString(id, 'channelIds')))]
       .map((id) => findChannel(services, id))
   } else {
     channels = currentChannels(services).filter((channel) => channel.enabled)
+  }
+  if (advanceRequested && !channels.some((channel) => channel.id === 'site-vitepress')) {
+    // advance must always evaluate the default site gate (contract §2.3/§12.4).
+    channels = [...channels, findChannel(services, 'site-vitepress')]
   }
   const results = []
   for (const channel of channels) {
@@ -110,7 +118,8 @@ export async function runPreflightForArticle(services, { articleId, body = {}, a
     },
   }))
   if (body.advance === true && version) {
-    const noSiteBlockers = results.every((result) => result.gateStatus.site)
+    const siteResult = results.find((result) => result.channelId === 'site-vitepress')
+    const noSiteBlockers = Boolean(siteResult && siteResult.gateStatus && siteResult.gateStatus.site === true)
     const current = services.articles.get(article.id)
     if (noSiteBlockers && ['drafting', 'in_review', 'needs_revision'].includes(current.status)) {
       if (current.status === 'drafting') {
@@ -503,6 +512,7 @@ function compileRoutes(services, config) {
     { method: 'POST', path: '/publications/request', handler: h.pub.request },
     { method: 'POST', path: '/publications/mark-published', handler: h.pub.markPublished },
     { method: 'POST', path: '/publications/:id/confirm', handler: h.pub.confirm },
+    { method: 'POST', path: '/publications/:id/gate-a-challenge', handler: h.pub.gateAChallenge },
     { method: 'POST', path: '/publications/:id/gate-b-challenge', handler: h.pub.gateBChallenge },
     { method: 'POST', path: '/publications/:id/cancel', handler: h.pub.cancel },
     { method: 'POST', path: '/publications/:id/verify', handler: h.pub.verify },

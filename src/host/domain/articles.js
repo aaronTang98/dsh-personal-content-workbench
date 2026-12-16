@@ -226,10 +226,24 @@ export function createArticlesService({ db, events = null, clock, ids, resolveAc
       else if (typeof reviewProvider.review === 'function') result = reviewProvider.review({ article, currentVersion })
       else result = reviewProvider
     } else {
-      const eventRow = db.get(
-        "SELECT * FROM events WHERE entity_type = 'article' AND entity_id = ? AND action IN ('review.completed','preflight.completed') ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      // Default-gate completeness (contract §2.3): a preflight.completed event is only usable as
+      // ready evidence when it contains a site-vitepress result; partial preflights (channel subsets
+      // or empty) are skipped and cannot clear an existing site blocker or establish ready.
+      const eventRows = db.query(
+        "SELECT * FROM events WHERE entity_type = 'article' AND entity_id = ? AND action IN ('review.completed','preflight.completed') ORDER BY created_at DESC, rowid DESC",
         article.id,
       )
+      let eventRow = null
+      for (const candidate of eventRows) {
+        if (candidate.action === 'preflight.completed') {
+          const candidatePayload = parseJson(candidate.payload_json, {}) ?? {}
+          const candidateResults = Array.isArray(candidatePayload.results) ? candidatePayload.results : []
+          const hasSiteResult = candidateResults.some((item) => item && item.channelId === 'site-vitepress')
+          if (!hasSiteResult) continue
+        }
+        eventRow = candidate
+        break
+      }
       if (!eventRow) {
         result = { findings: [{ id: 'review.missing', severity: 'block', blocks: ['site', 'export', 'manual'], message: '尚无审校或预检记录' }] }
       } else {
@@ -255,13 +269,20 @@ export function createArticlesService({ db, events = null, clock, ids, resolveAc
           if (payload.conclusion === 'pass') result = { findings: [] }
           else result = { findings: [{ id: 'review.changes_requested', severity: 'block', blocks: ['site', 'export', 'manual'], message: '最近一次审校未通过' }] }
         } else {
-          const checks = Array.isArray(payload.checks) ? payload.checks : []
+          const results = Array.isArray(payload.results) ? payload.results : []
+          const siteResult = results.find((item) => item && item.channelId === 'site-vitepress') ?? null
+          const checks = Array.isArray(siteResult?.checks)
+            ? siteResult.checks
+            : (Array.isArray(payload.checks) ? payload.checks : [])
           const findings = checks.filter((check) => check?.severity === 'block' && (!Array.isArray(check.blocks) || check.blocks.includes('site'))).map((check) => ({
             id: check.id ?? 'preflight.block',
             severity: 'block',
             blocks: check.blocks ?? ['site'],
             message: check.message ?? '预检阻断',
           }))
+          if (siteResult && siteResult.gateStatus && siteResult.gateStatus.site === false && findings.length === 0) {
+            findings.push({ id: 'site.gate.blocked', severity: 'block', blocks: ['site'], message: '默认站点 gate 预检未通过' })
+          }
           if (Array.isArray(payload.blockers) && payload.blockers.length > 0) {
             findings.push(...payload.blockers.map((id) => ({ id: String(id), severity: 'block', blocks: ['site'], message: `预检阻断：${id}` })))
           }

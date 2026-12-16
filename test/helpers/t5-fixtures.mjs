@@ -127,7 +127,7 @@ export async function createT5Host(overrides = {}) {
   const env = overrides.env ?? makeTempEnv('pcw-test-t5-')
   const blogRepoDir = overrides.blogRepoDir ?? writeBlogFixtures(env)
   const adapters = {
-    'site-vitepress': overrides.siteAdapter ?? makeStubSiteAdapter(),
+    ...(overrides.useDefaultSiteAdapter ? {} : { 'site-vitepress': overrides.siteAdapter ?? makeStubSiteAdapter() }),
     ...(overrides.wechatAdapter ? { wechat: overrides.wechatAdapter } : {}),
     ...(overrides.adapters ?? {}),
   }
@@ -158,7 +158,7 @@ export async function createT5Host(overrides = {}) {
   const api = (method, subpath, body, extraHeaders = {}) => host.request(method, `/content-api${subpath}`, body, {
     headers: { origin: host.url, 'x-pcw': '1', ...extraHeaders },
   })
-  return { host, env, api, clock, setNow: (value) => { now = value }, getNow: () => now, blogRepoDir, siteAdapter: adapters['site-vitepress'] }
+  return { host, env, api, clock, setNow: (value) => { now = value }, getNow: () => now, blogRepoDir, siteAdapter: adapters['site-vitepress'] ?? host.services.defaultAdapters?.['site-vitepress'] ?? null }
 }
 
 export async function createArticleWithVersion(ctx, { title = 'T5 测试文章', slug = 't5-demo', body, refresh = true } = {}) {

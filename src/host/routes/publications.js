@@ -30,13 +30,25 @@ function jobsForPublication(services, publicationId) {
   return services.db.query('SELECT * FROM jobs WHERE publication_id = ? ORDER BY created_at DESC, rowid DESC', publicationId).map(jobToDto)
 }
 
+function gateAChallengeAvailability(services, row) {
+  try {
+    if (!row || row.status !== 'pending' || row.gate_a_confirm_by) return false
+    const article = services.articles.get(row.article_id)
+    if (article.currentVersionId !== row.version_id) return false
+    const version = services.versions.get(row.version_id)
+    return hasRecentSitePreview(services, row.article_id, version)
+  } catch {
+    return false
+  }
+}
+
 function pubDetail(services, row) {
   const jobs = jobsForPublication(services, row.id)
   return {
     ...pubDto(row),
     jobs,
     latestJobId: jobs[0]?.id ?? null,
-    gateAChallengeAvailable: row.status === 'pending' && !row.gate_a_confirmed_at,
+    gateAChallengeAvailable: gateAChallengeAvailability(services, row),
     gateBChallengeAvailable: row.status === 'pending' && Boolean(row.gate_a_confirmed_at) && Boolean(row.gate_a_result_json),
   }
 }
@@ -289,6 +301,9 @@ export function createPublicationRouteHandlers({ services, config }) {
     if (body.versionId) {
       version = services.versions.get(String(body.versionId))
       if (version.articleId !== article.id) throw createError('not_found', `版本不属于文章：${body.versionId}`, { versionId: body.versionId })
+      if (!article.currentVersionId || version.id !== article.currentVersionId) {
+        throw createError('preview_required', '发布请求仅支持当前版本', { field: 'versionId', articleId: article.id, versionId: version.id, currentVersionId: article.currentVersionId ?? null })
+      }
     } else if (article.currentVersionId) {
       version = services.versions.get(article.currentVersionId)
     }
@@ -409,6 +424,47 @@ export function createPublicationRouteHandlers({ services, config }) {
     return { publication: pubDto(loadPublicationRow(services, row.id)), job }
   }
 
+  async function gateAChallenge(ctx) {
+    const row = loadPublicationRow(services, ctx.params.id)
+    if (row.status !== 'pending' || row.gate_a_confirm_by) {
+      throw createError('invalid_state_transition', '当前发布记录状态不能签发 Gate A challenge', { status: row.status })
+    }
+    const article = services.articles.get(row.article_id)
+    if (article.currentVersionId !== row.version_id) {
+      services.db.transaction(() => services.confirm.invalidateTokens(row.id, 'version_changed', { gate: 'A' }))
+      throw createError('confirm_digest_mismatch', '发布版本已变化，无法签发 Gate A challenge', { publicationId: row.id })
+    }
+    const version = versionToDto(services.versions.get(row.version_id))
+    if (!hasRecentSitePreview(services, article.id, version)) {
+      throw createError('preview_required', '需要先完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
+    }
+    const channel = findChannel(services, row.channel_id)
+    const adapter = resolveAdapter(services, channel)
+    const pubMeta = parseJson(row.meta_json, {}) ?? {}
+    const options = pubMeta.options ?? {}
+    const digest = makeDigest({ article, version, channel, adapter, publicationId: row.id, gate: 'A', options })
+    const actor = ctx.actor
+    const issued = services.db.transaction(() => {
+      services.confirm.invalidateTokens(row.id, 'rechallenge', { gate: 'A' })
+      const token = services.confirm.issueToken({ publicationId: row.id, gate: 'A', digest, ttlMs: config.confirmTtlMs, actor })
+      const at = nowOf(services)
+      services.db.run('UPDATE publications SET updated_at = ? WHERE id = ?', at, row.id)
+      emitEvent(services.events, {
+        action: 'publication.gate_a_challenge_issued', entityType: 'publication', entityId: row.id, actor,
+        payload: { publicationId: row.id, gate: 'A', digest, expiresAt: token.expiresAt, rechallenge: true },
+      })
+      return token
+    })
+    return {
+      gate: 'A',
+      token: issued.token,
+      digest,
+      expiresAt: issued.expiresAt,
+      actionSummary: actionSummaryFor('A', article, channel, version),
+      target: targetInfo(services, channel, version, options),
+    }
+  }
+
   async function gateBChallenge(ctx) {
     const row = loadPublicationRow(services, ctx.params.id)
     if (row.status !== 'pending' || !row.gate_a_confirmed_at) {
@@ -500,6 +556,9 @@ export function createPublicationRouteHandlers({ services, config }) {
     if (body.versionId) {
       version = services.versions.get(String(body.versionId))
       if (version.articleId !== article.id) throw createError('not_found', `版本不属于文章：${body.versionId}`, { versionId: body.versionId })
+      if (!article.currentVersionId || version.id !== article.currentVersionId) {
+        throw createError('bad_request', '人工回填仅支持当前版本', { field: 'versionId', articleId: article.id, versionId: version.id, currentVersionId: article.currentVersionId ?? null })
+      }
     } else if (article.currentVersionId) {
       version = services.versions.get(article.currentVersionId)
     }
@@ -584,7 +643,7 @@ export function createPublicationRouteHandlers({ services, config }) {
     return pubDetail(services, row)
   }
 
-  return { request, confirm, gateBChallenge, cancel, markPublished, verify, getOne }
+  return { request, confirm, gateAChallenge, gateBChallenge, cancel, markPublished, verify, getOne }
 }
 
 export async function requestPendingPublicationTool({ services, config, articleId, channelId, versionId, options, actor } = {}) {
@@ -605,6 +664,9 @@ export async function requestPendingPublicationTool({ services, config, articleI
   if (versionId) {
     version = services.versions.get(String(versionId))
     if (version.articleId !== article.id) throw createError('not_found', `版本不属于文章：${versionId}`, { versionId })
+    if (!article.currentVersionId || version.id !== article.currentVersionId) {
+      throw createError('preview_required', '发布请求仅支持当前版本', { field: 'versionId', articleId: article.id, versionId: version.id, currentVersionId: article.currentVersionId ?? null })
+    }
   } else if (article.currentVersionId) {
     version = services.versions.get(article.currentVersionId)
   }

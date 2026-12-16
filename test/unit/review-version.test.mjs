@@ -103,7 +103,7 @@ test('P2 review version blind spot: review/preflight events missing version iden
     )
 
     // preflight.completed with versionId + contentHash matching current version and no blockers -> allowed
-    emitPreflight({ versionId: v1.id, contentHash: v1.contentHash, checks: [], blockers: [], gateStatus: { site: true } })
+    emitPreflight({ versionId: v1.id, contentHash: v1.contentHash, checks: [], blockers: [], gateStatus: { site: true }, results: [{ channelId: 'site-vitepress', checks: [], gateStatus: { site: true, export: true, manual: true, draft_push: true } }] })
     assert.equal(services.articles.updateStatus(article.id, { to: 'ready' }).status, 'ready')
 
     // preflight.completed contentHash-only matching current version also allowed
@@ -113,7 +113,7 @@ test('P2 review version blind spot: review/preflight events missing version iden
     services.articles.updateStatus(article2.id, { to: 'in_review' })
     services.events.emit({
       action: 'preflight.completed', entityType: 'article', entityId: article2.id, actor: { type: 'ui', id: 'ui:local' },
-      payload: { contentHash: v2.contentHash, checks: [], gateStatus: { site: true } },
+      payload: { contentHash: v2.contentHash, checks: [], gateStatus: { site: true }, results: [{ channelId: 'site-vitepress', checks: [], gateStatus: { site: true, export: true, manual: true, draft_push: true } }] },
     })
     assert.equal(services.articles.updateStatus(article2.id, { to: 'ready' }).status, 'ready')
 
@@ -135,7 +135,7 @@ test('P2 review version blind spot: review/preflight events missing version iden
     services.articles.updateStatus(article4.id, { to: 'in_review' })
     services.events.emit({
       action: 'preflight.completed', entityType: 'article', entityId: article4.id, actor: { type: 'ui', id: 'ui:local' },
-      payload: { versionId: v4.id, contentHash: v4.contentHash, checks: [{ id: 'site.review.error', severity: 'block', blocks: ['site'], message: '审校错误' }], gateStatus: { site: false } },
+      payload: { versionId: v4.id, contentHash: v4.contentHash, checks: [{ id: 'site.review.error', severity: 'block', blocks: ['site'], message: '审校错误' }], gateStatus: { site: false }, results: [{ channelId: 'site-vitepress', checks: [{ id: 'site.review.error', severity: 'block', blocks: ['site'], message: '审校错误' }], gateStatus: { site: false, export: true, manual: true, draft_push: true } }] },
     })
     assert.throws(
       () => services.articles.updateStatus(article4.id, { to: 'ready' }),
