@@ -144,16 +144,28 @@ export function createSiteVitepressAdapter(deps = {}) {
 
   async function runCommand(command, args, { cwd, env, timeoutMs, log, timeoutCode = 'external_timeout', label = '' }) {
     logLine(log, `$ ${[command, ...args].join(' ')} (cwd=${cwd})`)
+    let streamed = false
+    const forward = (chunk, stream = 'stdout') => {
+      streamed = true
+      const text = String(chunk ?? '').replace(/\n$/, '')
+      if (text.length === 0) return
+      logLine(log, stream === 'stderr' ? `[stderr] ${text}` : text)
+    }
     let result
     try {
-      result = await exec.run(command, args, { cwd, env, timeoutMs, ...(log ? { onStdout: (chunk) => logLine(log, chunk), onStderr: (chunk) => logLine(log, chunk) } : {}) })
+      result = await exec.run(command, args, { cwd, env, timeoutMs, ...(log ? { onLog: forward } : {}) })
     } catch (error) {
       throw createError('internal', `站点命令执行失败（${label}）：${error?.message ?? error}`)
     }
     const exitCode = typeof result?.exitCode === 'number' ? result.exitCode : (result?.code ?? 0)
-    const stdout = typeof result?.stdout === 'string' ? result.stdout : (typeof result?.stdout === 'string' ? result.stdout : '')
+    const stdout = typeof result?.stdout === 'string' ? result.stdout : ''
     const stderr = typeof result?.stderr === 'string' ? result.stderr : ''
     const timedOut = Boolean(result?.timedOut)
+    // Injected/mock executors may return captured output without invoking onLog; forward it (redacted) as a fallback.
+    if (!streamed) {
+      if (stdout.trim().length > 0) logLine(log, `[stdout]\n${stdout.replace(/\n$/, '')}`)
+      if (stderr.trim().length > 0) logLine(log, `[stderr]\n${stderr.replace(/\n$/, '')}`)
+    }
     if (timedOut) {
       const error = createError(timeoutCode, `${label || '站点命令'}超时（${timeoutMs}ms）`, { timeoutMs, command, label })
       error.outcomeUnknown = label === 'deploy'

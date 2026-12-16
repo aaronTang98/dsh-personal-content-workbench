@@ -29,6 +29,9 @@ fs.mkdirSync(path.join(cwd, '.vitepress/dist/ai'), { recursive: true })
 fs.writeFileSync(path.join(cwd, 'ai/2026-12-16-demo.md'), '---\\ntitle: x\\n---\\n\\n# demo\\n')
 fs.writeFileSync(path.join(cwd, '.vitepress/dist/ai/2026-12-16-demo.html'), '<html>demo</html>\\n')
 console.log('sync ok')
+console.log('TOKEN_PROBE=' + (process.env.YUQUE_TOKEN ?? ''))
+console.log(JSON.stringify({ errors: [], warnings: ['fixture-warning'] }))
+console.error('fixture stderr line')
 `)
   if (fail) fs.writeFileSync(path.join(repo, '.fail-sync'), '1')
   const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
@@ -76,6 +79,11 @@ function sourceFor(body) {
   return { async fetchDocument({ article }) { return { title: article.title, body, updated_at: '2026-12-16T08:00:00.000Z' } } }
 }
 const BODY = '---\nblog: true\nstatus: ready\ntopic: Agent 工程\ndate: 2026-12-16\n---\n\n# 站点测试文章\n\n正文内容\n'
+
+function jobLog(ctx, job) {
+  const rel = job?.logPath ?? `logs/jobs/${job.id}.log`
+  return fs.readFileSync(path.join(ctx.env.dataDir, rel), 'utf8')
+}
 
 async function createSiteArticle(ctx, { ready = false } = {}) {
   const { api } = ctx
@@ -126,6 +134,12 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.ok(previewJob.result.summary.changedFiles.includes('ai/2026-12-16-demo.md'))
     assert.ok(previewJob.result.summary.artifactPaths.includes('.vitepress/dist/ai/2026-12-16-demo.html'))
     assert.equal(previewJob.result.summary.review.ok, true)
+    assert.deepEqual(previewJob.result.summary.review.warnings, ['fixture-warning'])
+    const previewLog = jobLog(ctx, previewJob)
+    assert.match(previewLog, /fixture-warning|TOKEN_PROBE=/)
+    assert.match(previewLog, /fixture stderr line/)
+    assert.equal(previewLog.includes(TOKEN), false, 'token must be redacted from job log')
+    assert.ok(previewLog.length > 397, 'job log must include child output')
     assert.equal(git('status', '--porcelain'), '', 'real configured repo must stay clean after preview')
     assert.equal(git('rev-parse', 'HEAD').trim(), realHead)
     assert.equal(fs.readdirSync(path.join(env.dataDir, 'tmp')).filter((n) => n.startsWith('site-preview-')).length, 0, 'preview temp dir cleaned')
@@ -175,6 +189,10 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.equal(confirmA.json.data.job.type, 'site.sync_build')
     const jobA = await host.services.queue.waitForJob(confirmA.json.data.job.id, { timeoutMs: 15000 })
     assert.equal(jobA.status, 'succeeded', jobA.error)
+    const gateALog = jobLog(ctx, jobA)
+    assert.match(gateALog, /fixture-warning|TOKEN_PROBE=/)
+    assert.match(gateALog, /fixture stderr line/)
+    assert.equal(gateALog.includes(TOKEN), false, 'token redacted in Gate A log')
     const afterA = await api('GET', `/publications/${pubId}`)
     assert.equal(afterA.json.data.status, 'pending')
     assert.ok(afterA.json.data.gateAResult)
@@ -200,6 +218,8 @@ test('T10 site adapter: preview temp clone real repo untouched; Gate A real conf
     assert.equal(confirmB.json.data.job.type, 'site.deploy')
     const jobB = await host.services.queue.waitForJob(confirmB.json.data.job.id, { timeoutMs: 15000 })
     assert.equal(jobB.status, 'succeeded', jobB.error)
+    const deployLog = jobLog(ctx, jobB)
+    assert.match(deployLog, /fake deploy ok/, 'deploy stdout captured in job log')
     const afterB = await api('GET', `/publications/${pubId}`)
     assert.equal(afterB.json.data.status, 'published')
     assert.equal(afterB.json.data.targetUrl, 'https://example.test/ai/2026-12-16-demo.html')
@@ -280,6 +300,8 @@ test('T10 negatives: yuque_sync:false blocks preflight/prepare/request; preview 
       const job = await ctxFail.host.services.queue.waitForJob(prep.json.data.jobId, { timeoutMs: 15000 })
       assert.equal(job.status, 'failed')
       assert.match(String(job.error), /站点命令失败|sync_build|失败/)
+      const failLog = jobLog(ctxFail, job)
+      assert.match(failLog, /sync failed fixture/, 'failed preview job log must include child stderr')
       assert.equal(ctxFail.host.services.artifacts.list({ articleId, channelId: 'site-vitepress' }).length, 0)
       assert.equal(failRepo.git('status', '--porcelain'), '')
       assert.equal(failRepo.git('rev-parse', 'HEAD').trim(), head2)
@@ -348,6 +370,8 @@ test('T10 negatives: yuque_sync:false blocks preflight/prepare/request; preview 
         assert.equal(Boolean(pub.json.data.outcomeUnknown), mode === 'timeout')
         assert.equal(ctxB.host.services.db.get("SELECT COUNT(*) AS n FROM jobs WHERE type = 'site.deploy'").n, 1, 'deploy must not auto-retry')
         assert.equal(fakeB.deployCalls, 1)
+        const failDeployLog = jobLog(ctxB, jb)
+        if (mode === 'fail') assert.match(failDeployLog, /deploy boom/, 'failed deploy stderr captured')
         assert.equal(ctxB.host.services.articles.get(articleId).status, 'ready')
       } finally { await ctxB.host.close() }
     }

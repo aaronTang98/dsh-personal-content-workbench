@@ -48,3 +48,13 @@ sa 对 `d9e1015` 评审发现 P2/P3，已修复：
 5. **preflight reference-style 图片 + 路径边界（P3 建议）**：`site.assets.missing` 改用 markdown-it 解析（含 reference/collapsed/shortcut），候选限制在 `blogRepoDir` 或 `blogRepoDir/public` 内且拒绝 `..` 段；reference 缺图 preflight block + prepare 422。
 - 新增 T10 评审修复回归测试 1 条（T10 集成测试第 3 条）；负控 `/tmp/pcw-t10fix-negative-controls.log`（4 项均红后还原，T10 4/4 绿）：去掉仓库状态比较→红 fail1；去掉凭证 fail-closed→红 fail1；默认 deploy 忽略 npmPath→红 fail1；禁用 reference 图片解析→红 fail1；原 5 项负控 `/tmp/pcw-t10-negative-controls.log` 保持。
 - 全量（干净新 HEAD）：T10 测试累计 4 条（integration 3 + contract 1）；`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10fix-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10fix-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B；`/tmp/pcw-t10fix-probe.log`）；independence 67/0（`/tmp/pcw-t10fix-indep.json`）；secret-scan 67/0（`/tmp/pcw-t10fix-secret-scan.log`）；T5/T7/T9 回归保持；真实 vitepress-blog 干净；真实环境零触碰。
+
+## 6. T10 QA 复验缺陷修复：BUG-20261217-09（站点 job 日志未捕获子进程 stdout/stderr）（2026-12-17；最终以本节为准）
+
+QA 对 `dfbc880` 复验发现 BUG-20261217-09：`runCommand` 传给 `deps.exec.run` 的是 `onStdout/onStderr`，而 `createExec` 只支持 `onLog(text, stream)`；且命令返回后未转发 `result.stdout/stderr`，导致 preview/Gate A/deploy job 日志仅有 `$ command` 行，缺少审校输出/stderr 根因，`redactText` 脱敏路径实际未执行（失败诊断缺失）。
+
+修复：`runCommand` 改为传入 `onLog: (chunk, stream) => forward(chunk, stream)`（实时转发 stdout/stderr，stderr 前缀 `[stderr]`，全部经 `logLine` → `redactText` 脱敏）；对注入/假执行器未调用 onLog 的情况，命令返回后 fallback 将 `result.stdout`/`result.stderr` 经 `logLine` 脱敏写入日志（标记 `[stdout]`/`[stderr]`），避免重复又覆盖 mock；超时/失败抛错前同样已记录已有输出；token 经 secretsRegistry 脱敏不会写入 logs/events。
+
+回归（T10 集成测试内新增断言）：fixture sync 输出 `sync ok`、`TOKEN_PROBE=<token>`、审校 JSON（warnings `['fixture-warning']`）与 stderr `fixture stderr line` → preview job 日志包含审校 warning/stderr/token probe 行且不含明文 token；Gate A job 日志同样包含输出+stderr 且 token 脱敏；preview 失败 job 日志包含 fixture stderr `sync failed fixture`；Gate B 成功日志包含 `fake deploy ok`、deploy 失败日志包含 `deploy boom`；断言 job 日志长度 >397B（不再只有命令行）。负控 `/tmp/pcw-t10-bug09-negative-controls.log`：去掉 stdout/stderr 转发与 fallback → T10 日志断言红（fail 1），还原后 T10 4/4 绿。
+
+全量（干净新 HEAD）：`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10bug09-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10bug09-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 67/0；原 5+4 项负控保持；T5/T7/T9 回归保持；真实 vitepress-blog/环境零触碰；main 仍 `1b788bd`，未 push/未合并；T11/T12 冻结。
