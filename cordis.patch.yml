@@ -1,0 +1,5 @@
+# dsh-personal-content-workbench bundle patch.
+# `name` must equal package.json name exactly (loader resolves it from the profile).
+- insert:
+    - id: personal-content-workbench
+      name: 'dsh-personal-content-workbench'

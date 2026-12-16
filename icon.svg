@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="pcw-title pcw-desc">
+  <title id="pcw-title">个人内容工作台</title>
+  <desc id="pcw-desc">圆角方形底上的文稿与光标线条图标</desc>
+  <rect width="256" height="256" rx="56" fill="#1f2937"/>
+  <rect x="56" y="48" width="144" height="160" rx="18" fill="none" stroke="#f9fafb" stroke-width="12"/>
+  <path d="M92 96h72M92 128h72M92 160h44" fill="none" stroke="#f9fafb" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="176" cy="176" r="14" fill="#f59e0b"/>
+</svg>

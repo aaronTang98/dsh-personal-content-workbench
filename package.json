@@ -1,0 +1,53 @@
+{
+  "name": "dsh-personal-content-workbench",
+  "version": "0.1.0",
+  "description": "个人内容工作台（DSH 插件，Phase 1）",
+  "type": "module",
+  "main": "src/host/index.js",
+  "exports": {
+    ".": "./src/host/index.js",
+    "./client": "./dist/client.js",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "test:unit": "node --test \"test/unit/**/*.test.mjs\"",
+    "test:contract": "node --test \"test/contract/**/*.test.mjs\"",
+    "test:integration": "node --test \"test/integration/**/*.test.mjs\"",
+    "test:security": "node --test \"test/security/**/*.test.mjs\"",
+    "test": "npm run test:unit && npm run test:contract && npm run test:integration && npm run test:security",
+    "test:secret-scan": "node scripts/secret-scan.mjs",
+    "check:independence": "node scripts/check-independence.mjs",
+    "check:wechat-html": "node scripts/check-wechat-html.mjs",
+    "probe:dsh": "node scripts/probe-dsh.mjs",
+    "snapshot:export": "node scripts/snapshot-export.mjs",
+    "snapshot:restore": "node scripts/snapshot-restore.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.1.0",
+    "@resvg/resvg-js": "2.6.2",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
