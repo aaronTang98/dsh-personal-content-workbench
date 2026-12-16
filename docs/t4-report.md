@@ -47,5 +47,5 @@
 ## T8 后续状态（2026-12-17）
 
 - T8 纯函数模块已落地：`src/host/wechat/design-tokens.js` + `themes/default.json`（唯一 default 主题，schema_version 1 校验/安全回退/告警）、`renderer.js`（markdown-it 内联样式/无 class/脚注/危险清洗/Mermaid·ECharts 围栏阻断/确定性）、`gate.js`（完整 HTML 门禁正负例/数量对比）、`preflight.js`（§5.3 全部检查项与门禁分级/短标题/边界/告警）、`scripts/check-wechat-html.mjs`、`test/fixtures/wechat/`。
-- 分支：`m1/t1-foundation` T8 首个 commit `48b8094`（OBS-07 t1–t4 报告同步）；T8 实现/测试/文档 commit 见交付消息；T7 树 `5335fc8` 未改；main 仍 `526b1d5`；未 push/未合并。
+- 分支：`m1/t1-foundation` T8 首个 commit `48b8094`（OBS-07 t1–t4 报告同步）；T8 实现/测试/文档 commit `f1d6f2e`；T7 树 `5335fc8` 未改；main 已由 sa fast-forward 到 T6 修复 `5108284`；T8 未合并/未 push。
 - 最新全量：`npm test` **143/143**（unit 107 + contract 11 + integration 21 + security 4；suite-guard false/false/unchanged；`/tmp/pcw-t8-final-npmtest.log`）；Node24 143/143；probe 全 true（dist 仍 `9b4225ab…`）；independence 62/0；secret-scan 62/0；T8 负控 `/tmp/pcw-t8-negative-controls.log`；CLI `check:wechat-html` 正例 exit 0 / 坏例 exit 1；本轮未接 prepare（T9）。

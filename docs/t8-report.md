@@ -1,6 +1,6 @@
 # T8 交付报告：公众号设计 tokens + renderer + HTML gate + preflight（纯函数）
 
-> 分支：`m1/t1-foundation`（T6 修复 `5108284` 之上；T8 首个 commit 为 OBS-07 docs 补丁 `48b8094`，随后 T8 实现/测试/文档 commit）
+> 分支：`m1/t1-foundation`（T6 修复 `5108284` 之上；T8 首个 commit 为 OBS-07 docs 补丁 `48b8094`，T8 实现/测试/文档 commit 为 `f1d6f2e`；main 已 fast-forward 到 `5108284`，T8 未合并）
 > Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
 > 日期：2026-12-17
 > 范围依据：契约 v1.0 §9.2 T8、§5.1/§5.3、§2.3/§12.4、§3.1；QA 测试策略 v1.3。
@@ -60,7 +60,7 @@
 - `node scripts/check-independence.mjs`：62 files，0 违规（`/tmp/pcw-t8-final-indep.json`）；`node scripts/secret-scan.mjs`：62 files，0 hits（`/tmp/pcw-t8-final-secret-scan.log`）。
 - CLI：`npm run check:wechat-html -- test/fixtures/wechat/article-positive.html` exit 0（`/tmp/pcw-t8-final-cli-positive.log`）；bad-div exit 1（`/tmp/pcw-t8-final-cli-bad.log`）；unit gate 测试覆盖 usage/missing exit 2、非法 UTF-8 exit 1、`--source` 数量减少 exit 1。
 - OBS-07：T8 首个 commit `48b8094` 重放 t1–t4 报告的 T6/T7 131 状态补丁；T8 文档提交同步最新 143 状态（见各报告追加段）。
-- 边界：真实 `~/.dsh/personal-content-workbench` 前后不存在；真实 profile/凭证未变；`vitepress-blog` git 干净；main 仍 `526b1d5`；分支未 push/未合并；无 `/tmp/pcw-test-*` 残留。
+- 边界：真实 `~/.dsh/personal-content-workbench` 前后不存在；真实 profile/凭证未变；`vitepress-blog` git 干净；main 已由 sa fast-forward 到 T6 修复 `5108284`（T8 分支未合并 main、未 push）；无 `/tmp/pcw-test-*` 残留。
 
 ## 4. 偏差/风险与后续（T9 交接）
 
