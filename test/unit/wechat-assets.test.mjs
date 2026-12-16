@@ -251,6 +251,16 @@ test('T9 assets security/fixes: reference-style images extracted/rewritten; redi
     assert.equal(jailUnresolved.includes('../secret/s.png'), true)
     assert.equal(jailUnresolved.includes('/../secret/s.png'), true)
     assert.equal(jailUnresolved.includes('image_store/../secret/s.png'), true)
+    // symlink escape: link inside blog pointing to sibling secret file must be rejected; symlink inside root to allowed file may resolve
+    fs.symlinkSync(path.join(secretDir, 's.png'), path.join(blog, 'evil-link.png'))
+    fs.symlinkSync(path.join(blog, 'images', 'local.png'), path.join(blog, 'ok-link.png'))
+    const symlink = await resolveWechatAssets({ markdown: '![evil](evil-link.png)\n\n![ok](ok-link.png)', blogRepoDir: blog, imageStoreDir: imageStore })
+    assert.deepEqual(symlink.entries.map((e) => e.originalUrl), ['ok-link.png'])
+    assert.ok(symlink.unresolved.some((u) => u.url === 'evil-link.png'))
+    // absolute path traversal to sibling outside roots
+    const absEscape = await resolveWechatAssets({ markdown: '![abs](/images/../../secret/s.png)', blogRepoDir: blog, imageStoreDir: imageStore })
+    assert.equal(absEscape.entries.length, 0)
+    assert.ok(absEscape.unresolved.some((u) => u.reason === 'path_forbidden'))
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }

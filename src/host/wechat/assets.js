@@ -155,7 +155,16 @@ function resolveLocalPath(url, { blogRepoDir, imageStoreDir } = {}) {
     const candidate = path.resolve(root, rel)
     if (!isInside(root, candidate)) continue
     try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return { ok: true, path: candidate }
+      if (!fs.existsSync(candidate)) continue
+      const rootReal = fs.existsSync(root) ? fs.realpathSync(root) : path.resolve(root)
+      const candidateReal = fs.realpathSync(candidate)
+      if (!isInside(rootReal, candidateReal)) continue
+      const stat = fs.lstatSync(candidate)
+      if (stat.isSymbolicLink()) {
+        // Allow symlink only when its real target stays inside the real root.
+        if (!isInside(rootReal, candidateReal)) continue
+      }
+      if (fs.statSync(candidateReal).isFile()) return { ok: true, path: candidateReal, rootReal }
     } catch { /* try next */ }
   }
   return { ok: false, reason: 'file_missing' }
