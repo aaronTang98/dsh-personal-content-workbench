@@ -203,9 +203,6 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   const resolveActor = deps.resolveActor ?? (() => ({ type: 'ui', id: 'ui:local' }))
   const trust = { ...(merged.trust ?? {}), ...(deps.trust ?? {}) }
   const queue = { ...(merged.queue ?? {}), ...(deps.queue ?? {}) }
-  const defaultAdapters = createDefaultAdapters({ config: merged, clock, fetchImpl, dirs })
-  const adapters = deps.adapters ?? defaultAdapters
-
   let secretsRegistry = deps.secretsRegistry ?? createSecretsRegistry()
   if (deps.credentials?.registry) secretsRegistry = deps.credentials.registry
   const credentials = deps.credentials ?? createCredentialStore({
@@ -215,6 +212,9 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     secretsRegistry,
     dsh: deps.dshCredentials,
   })
+
+  const defaultAdapters = createDefaultAdapters({ config: merged, clock, fetchImpl, exec, credentials, secretsRegistry, dirs, fsOps })
+  const adapters = deps.adapters ?? defaultAdapters
 
   const defaultYuqueSource = createYuqueSource({ config: merged, credentials, secretsRegistry, fetchImpl })
   let conn = null

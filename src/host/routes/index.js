@@ -65,13 +65,13 @@ export function registerPreparedArtifacts(services, { article, version, channel,
 }
 
 export function makePrepareHandler(services, { articleId, versionId, channelId, options }) {
-  return async ({ job }) => {
+  return async ({ job, log }) => {
     const article = services.articles.get(articleId)
     const version = services.versions.get(versionId)
     const channel = findChannel(services, channelId)
     const adapter = resolveAdapter(services, channel)
     if (typeof adapter.prepare !== 'function') throw createError('capability_unavailable', `渠道适配器不支持 prepare：${channel.id}`)
-    const result = await adapter.prepare({ article, version, options: options ?? {}, job })
+    const result = await adapter.prepare({ article, version, options: options ?? {}, job, log })
     const registered = registerPreparedArtifacts(services, { article, version, channel, artifacts: result?.artifacts })
     return {
       versionId: version.id,

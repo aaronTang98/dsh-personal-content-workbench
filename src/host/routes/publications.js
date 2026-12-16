@@ -156,13 +156,13 @@ function enqueueGateA(services, { article, version, publication, channel, adapte
     publicationId: publication.id,
     actor,
     timeoutMs: services.config.queue?.jobTimeoutDefaults?.['site.sync_build'] ?? services.config.previewTimeoutMs ?? 300000,
-    handler: async ({ job: jobDto }) => {
+    handler: async ({ job: jobDto, log }) => {
       if (typeof adapter.gateA === 'function') {
-        const out = await adapter.gateA({ article, version, publication: pubDto(publication), options, job: jobDto })
+        const out = await adapter.gateA({ article, version, publication: pubDto(publication), options, job: jobDto, log })
         return { gateResult: normalizeGateResult(out, version, jobDto) }
       }
       if (typeof adapter.syncBuild === 'function') {
-        const out = await adapter.syncBuild({ article, version, publication: pubDto(publication), options, job: jobDto })
+        const out = await adapter.syncBuild({ article, version, publication: pubDto(publication), options, job: jobDto, log })
         return { gateResult: normalizeGateResult(out, version, jobDto) }
       }
       return { gateResult: normalizeGateResult({ stub: true }, version, jobDto) }
@@ -227,9 +227,9 @@ function enqueueGateB(services, { article, version, publication, channel, adapte
     publicationId: publication.id,
     actor,
     timeoutMs: services.config.queue?.jobTimeoutDefaults?.['site.deploy'] ?? services.config.deployTimeoutMs ?? 600000,
-    handler: async ({ job: jobDto }) => {
+    handler: async ({ job: jobDto, log }) => {
       if (typeof adapter.publish !== 'function') throw createError('capability_unavailable', '渠道适配器不支持 publish')
-      const out = await adapter.publish({ article, version, publication: pubDto(publication), options, job: jobDto })
+      const out = await adapter.publish({ article, version, publication: pubDto(publication), options, job: jobDto, log })
       if (out && typeof out === 'object' && out.ok === false) {
         const err = createError(out.code ?? 'publication_failed', out.message ?? out.error ?? '发布失败')
         if (out.outcomeUnknown) err.outcomeUnknown = true
