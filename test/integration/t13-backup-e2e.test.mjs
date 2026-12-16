@@ -24,9 +24,13 @@ test('T13 backup/restore E2E: HTTP export snapshot excludes secrets/jobs/confirm
       host.services.db.run("INSERT INTO jobs (id, type, status, payload_json, created_at) VALUES (?,?,?,?,?)", 'job_t13_fixture', 'wechat.prepare', 'running', '{}', 1)
     })
     // fail-closed: a registered secret echoed into DB must block export (no leak into snapshot)
+    const snapDir = path.join(host.env.dataDir, 'snapshots')
+    const snapBeforeLeak = fs.existsSync(snapDir) ? fs.readdirSync(snapDir).filter((n) => n.endsWith('.json')).length : 0
     const leakExport = await api('POST', '/backup/export', {})
     assert.equal(leakExport.status, 500, leakExport.text)
     assert.equal(leakExport.json.code, 'secret_leak')
+    const snapAfterLeak = fs.existsSync(snapDir) ? fs.readdirSync(snapDir).filter((n) => n.endsWith('.json')).length : 0
+    assert.equal(snapAfterLeak, snapBeforeLeak, 'secret_leak export must not write or add a snapshot file')
     host.services.db.run("DELETE FROM settings WHERE key = 't13.tokenEcho'")
     const exported = await api('POST', '/backup/export', {})
     assert.equal(exported.status, 200, exported.text)

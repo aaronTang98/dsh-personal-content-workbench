@@ -27,8 +27,9 @@ test('T13 packaging/docs contract: package exports/dsh/engines/deps whitelist, d
   const readme = read('README.md')
   for (const heading of ['安装', '本地开发', '测试', '配置', '数据目录', '备份', '安全', '已知限制', 'runbook', '真实 deploy', '真实语雀', 'smoke:ui']) assert.match(readme, new RegExp(heading, 'i'), `README missing section ${heading}`)
   const matrix = read('docs/acceptance-matrix.md')
-  for (let i = 1; i <= 12; i += 1) assert.match(matrix, new RegExp(`AC-${i}\\b`), `acceptance matrix missing AC-${i}`)
-  assert.match(matrix, /AC-6.*后置|后置.*AC-6/)
+  for (let i = 1; i <= 12; i += 1) assert.match(matrix, new RegExp(`^\\|\\s*AC-${i}\\s*\\|`, 'm'), `acceptance matrix missing table row AC-${i}`)
+  const ac6Row = matrix.split('\n').find((line) => /^\|\s*AC-6\s*\|/.test(line)) ?? ''
+  assert.match(ac6Row, /后置/, 'AC-6 row must state 后置')
   const forbidden = [/access_token/, /appSecret/, /mp\.weixin/, /api\.weixin/, /\.docx\b/]
   for (const rel of ['src/host/channels/wechat/adapter.js', 'src/host/channels/manual-export/adapter.js', 'src/client/components/WechatCopyPage.jsx']) {
     const src = read(rel)

@@ -41,7 +41,7 @@
     "probe:dsh": "node scripts/probe-dsh.mjs",
     "snapshot:export": "node scripts/snapshot-export.mjs",
     "snapshot:restore": "node scripts/snapshot-restore.mjs",
-    "test:e2e": "node --test test/integration/t13-e2e.test.mjs",
+    "test:e2e": "node scripts/run-tests.mjs --glob test/integration/t13-e2e.test.mjs --glob test/integration/t13-backup-e2e.test.mjs",
     "smoke:ui": "node scripts/smoke-ui.mjs"
   },
   "dependencies": {

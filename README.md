@@ -26,7 +26,7 @@ npm run test:unit
 npm run test:contract
 npm run test:integration
 npm run test:security
-npm run test:e2e            # T13 E2E 演练（选题导入→修订→站点/公众号/手工闭环，不触真实环境）
+npm run test:e2e            # T13 E2E 演练 + 备份恢复 E2E（经 scripts/run-tests.mjs suite-guard 保护真实目录；选题→修订→站点/公众号/手工闭环）
 npm run smoke:ui            # T13 真实浏览器 smoke（隔离 DSH_HOME/profile+临时 dataDir+Chrome CDP；证据 /tmp/pcw-t13-smoke）
 npm run check:independence  # 独立性扫描（不依赖其它 DSH 插件/微信 API/凭证入口/定时器）
 npm run test:secret-scan    # 密钥扫描（0 命中）
