@@ -265,3 +265,57 @@ test('T9 assets security/fixes: reference-style images extracted/rewritten; redi
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('T9 assets symlink jail: outward symlink in blog/public/image_store/parent-dir/absolute/dangling/circular rejected without reading; internal symlinks allowed', async () => {
+  const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t9-symlink-'))
+  const blog = path.join(root, 'blog')
+  const imageStore = path.join(root, 'image_store')
+  const secret = path.join(root, 'secret')
+  fs.mkdirSync(path.join(blog, 'public', 'images'), { recursive: true })
+  fs.mkdirSync(path.join(blog, 'images'), { recursive: true })
+  fs.mkdirSync(imageStore, { recursive: true })
+  fs.mkdirSync(secret, { recursive: true })
+  fs.writeFileSync(path.join(blog, 'public', 'images', 'pub.png'), SMALL)
+  fs.writeFileSync(path.join(blog, 'images', 'local.png'), SMALL)
+  fs.writeFileSync(path.join(imageStore, 'store.png'), SMALL)
+  fs.writeFileSync(path.join(secret, 's.png'), SMALL)
+  try {
+    // outward symlinks in all allowed roots
+    fs.symlinkSync(path.join(secret, 's.png'), path.join(blog, 'evil-blog.png'))
+    fs.symlinkSync(path.join(secret, 's.png'), path.join(blog, 'public', 'images', 'evil-pub.png'))
+    fs.symlinkSync(path.join(secret, 's.png'), path.join(imageStore, 'evil-store.png'))
+    // parent directory symlink pointing outside
+    fs.symlinkSync(secret, path.join(blog, 'evil-dir'))
+    // absolute-path reference through public symlink
+    fs.symlinkSync(path.join(secret, 's.png'), path.join(blog, 'public', 'images', 'evil-abs.png'))
+    // dangling and circular symlinks
+    fs.symlinkSync(path.join(secret, 'does-not-exist.png'), path.join(blog, 'dangling.png'))
+    fs.symlinkSync('loop-b.png', path.join(blog, 'loop-a.png'))
+    fs.symlinkSync('loop-a.png', path.join(blog, 'loop-b.png'))
+    // internal symlinks targeting inside allowed roots (allowed only if realpath stays inside root)
+    fs.symlinkSync(path.join(blog, 'images', 'local.png'), path.join(blog, 'internal-link.png'))
+    fs.symlinkSync(path.join(imageStore, 'store.png'), path.join(imageStore, 'internal-store-link.png'))
+    const md = [
+      '![out-blog](evil-blog.png)',
+      '![out-pub](/images/evil-pub.png)',
+      '![out-store](image_store/evil-store.png)',
+      '![parent](evil-dir/s.png)',
+      '![abs](/images/evil-abs.png)',
+      '![dangling](dangling.png)',
+      '![loop](loop-a.png)',
+      '![ok-blog](internal-link.png)',
+      '![ok-store](image_store/internal-store-link.png)',
+      '![ok-pub](/images/pub.png)',
+      '![ok-local](./images/local.png)',
+    ].join('\n\n')
+    const resolved = await resolveWechatAssets({ markdown: md, blogRepoDir: blog, imageStoreDir: imageStore })
+    assert.deepEqual(resolved.entries.map((e) => e.originalUrl), ['internal-link.png', 'image_store/internal-store-link.png', '/images/pub.png', './images/local.png'])
+    for (const bad of ['evil-blog.png', '/images/evil-pub.png', 'image_store/evil-store.png', 'evil-dir/s.png', '/images/evil-abs.png', 'dangling.png', 'loop-a.png']) {
+      assert.equal(resolved.entries.some((e) => e.originalUrl === bad), false, `${bad} must not resolve`)
+      assert.equal(resolved.unresolved.some((u) => u.url === bad), true, `${bad} must be unresolved`)
+    }
+    assert.equal(resolved.unresolved.every((u) => typeof u.reason === 'string'), true)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

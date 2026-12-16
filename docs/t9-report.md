@@ -75,3 +75,12 @@ sa 对 `fec91a8` 评审发现 3 项必修问题，已修复并提交（`086d544`
 - T9 评审修复 commit `086d544`；worktree 干净、未 push/未合并 main（main 仍 0191e93）、真实环境零触碰。
 
 - 补充（CEO handoff 要求）：本地图片候选增加 realpath 根包含校验，符号链接指向允许根外文件（如 `evil-link.png`→同级 `secret/s.png`）unresolved，指向根内合法文件的符号链接可用；新增负控 ⑤ 与 `/tmp/pcw-t9fix2-*` 全量日志（npm test 161/161、Node24 161/161、probe 全 true、independence 67/0、secret-scan 67/0）。
+
+## 6. T9 symlink 逃逸补修（P2 路径安全，最终口径；2026-12-17）
+
+sa 在 `f589a19` 独立发现 `resolveLocalPath` 仅做词法 isInside、未校验 symlink 目标（`blog/evil-link.png -> ../secret/s.png` 可读根外文件）。已在 `aa5cd99` 加入 realpath 校验并补综合回归（本节为最终口径/证据）：
+
+- **本地路径 jail 口径**：允许根 = `<blogRepoDir>`、`<blogRepoDir>/public`、以及仅用于 `image_store/...` 前缀的 `<imageStoreDir>`、`<blogRepoDir>/image_store`、同级 `image_store` 子目录；普通相对路径仅允许前两者（`./` 规范化，禁止任何 `..` 段与绝对穿越）。候选先做词法 `isInside(root, resolve(root,rel))`，命中后再做 `realpathSync(root)` / `realpathSync(candidate)` 根包含校验：**只允许最终真实路径仍位于允许根内的链接**（根内 symlink 指向根内合法文件允许；指向根外/父目录链接/绝对路径链接/悬空/循环链接一律拒绝为 unresolved，不调用读文件/不进入缓存/不登记资产）。
+- **新增综合测试**（`wechat-assets.test.mjs` 第 4 条）：`evil-blog.png`、`/images/evil-pub.png`、`image_store/evil-store.png`、`evil-dir/s.png`（父目录 symlink）、`/images/evil-abs.png`（绝对路径 symlink）、`dangling.png`、`loop-a.png`（循环 symlink）全部拒绝且无 entry；根内 `internal-link.png`、`image_store/internal-store-link.png` 与 `/images/pub.png`、`./images/local.png` 正例正常解析；`../secret/s.png`、`secret/s.png`、`image_store/../secret/s.png`、`/images/../../secret/s.png` 等已有负例保持拒绝。
+- **负控**：`/tmp/pcw-t9fix-negative-controls.log` 追加综合负控——去掉 realpath/symlink 根校验 → T9 assets 测试红（fail 2），还原后 assets 4/4 绿；此前 4 项负控（reference/redirect/下载上限/父目录根）保持红证。
+- **最终验证（干净 HEAD）**：T9 测试累计 13 条（unit 9 + integration 3 + contract 1）；全量 `npm test` **162/162**（unit 122 + contract 12 + integration 24 + security 4；suite-guard false/false/unchanged；`/tmp/pcw-t9fix3-npmtest.log`）；嵌入 Node24 **162/162**（`/tmp/pcw-t9fix3-node24.log`）；probe 全 true（dist `35f43e1e7bb9b3992e53e7d42a577879b58482c75a2c96b663f14414c524df9b`/68454 B；`/tmp/pcw-t9fix3-probe.log`）；independence 67/0（`/tmp/pcw-t9fix3-indep.json`）；secret-scan 67/0（`/tmp/pcw-t9fix3-secret-scan.log`）；T7/T5 回归保持；真实 prod 不存在/profile/凭证未变/vitepress 干净；main 仍 `0191e93`，未 push/未合并；T10 冻结。
