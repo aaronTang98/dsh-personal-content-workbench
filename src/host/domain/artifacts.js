@@ -14,7 +14,7 @@ import {
 
 export const ARTIFACT_KINDS = [
   'wechat_html', 'wechat_cover_235', 'wechat_cover_11', 'wechat_export', 'wechat_preflight',
-  'site_preview', 'export_pkg', 'backup',
+  'site_preview', 'export_pkg', 'manual_export', 'manual_checklist', 'backup',
 ]
 
 export function createArtifactsService({
