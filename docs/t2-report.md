@@ -1,0 +1,30 @@
+# T2 领域核心 — 实现报告
+
+- 分支：`m1/t1-foundation`（基于 T1 `8797f79`；本地提交，不 push/不合并）
+- 范围：`src/host/shared/{statuses,errors,events}.js`、`domain/{hash,dto,links,ideas,articles,versions}.js`；不接 HTTP/适配器/渲染。
+- 事件：T2 服务通过注入的 `events`（`emit`/`record` 或函数）写事件；T3 落库 events 服务并接入 createWorkbench。
+
+## 交付
+- `shared/statuses.js`：文章状态迁移表（契约 §2.3 全部合法边，其它 409 `invalid_state_transition`）、选题→文章状态映射（idea/writing/ready/published；dropped 拒绝）、发布/任务状态常量。
+- `domain/hash.js`：正文 CRLF/CR→LF + 去尾部空行；`parseGateMeta`（`---` frontmatter 与 ```` ```yaml ```` 同规则）；`buildCanonical/serializeCanonical` 固定键序 `v/title/body/meta(blog/status/topic/date/slug/description)`；`computeContentHash=sha256(utf8(canonical_json))`；`extractImageUrls`/`countWords`/`canonicalJson`。
+- `domain/links.js`：`normalizeExternalLinks` 校验数组/kind/label/http(s) URL/重复；`entity_links` 表 + `external_links_json` 双向同步；`link.added`/`link.removed` 事件；支持 idea/article/task 实体。
+- `domain/ideas.js`：CRUD、字段（column/angle/source_refs/visual_note/source_row/external_links）、状态校验、软删除、`idea.created`/`idea.updated`。
+- `domain/articles.js`：直接创建默认 outline（可显式 idea|outline）；由选题映射状态与 `canonical_url`（取 source_refs/链接）；`channelOverrides`（兼容 `channelTitleOverrides` 请求别名）及 wechat 短标题 1–32 码点校验；`ifRevision` 乐观锁（409 `conflict` + `current`）；`sourceUpdated` 派生；状态迁移/`review_blocked`（可注入 `reviewProvider`，默认读最近 `review.completed`/`preflight.completed` 事件）；事件 `article.created/updated/status_changed`。
+- `domain/versions.js`：`createVersion`（空正文/缺正文 `unsupported_document` 不落库；version_no 递增；canonical/content hash/word_count/image_manifest/gate_meta 落库；current/source_hash 更新）；`refresh`（失败→`article.yuque_refresh_failed` 且不覆盖 current/旧版本/last_synced_at；同 hash→`changed:false,version:null` 仅更新时间 + `article.yuque_refreshed changed:false`；回滚历史 hash→不建版本/不标 stale/不建任务、只写 `version.rollback_detected`（payload 含 `matched_version_id`）；新 hash→新版本 + 同事务将旧版本 `published|draft_pushed|manual_done` → stale（其余不动）+ 唯一 `revise` 任务（`idempotency_key='revise:'+articleId+':'+newVersionId`、channel_ids/checklist 每渠道一项、title `修订：<title>（vN）`）+ ready/published→needs_revision + 事件 `version.created`/`publication.stale`/`revise.created` + `article.yuque_refreshed changed:true`）；`ensureReviseTaskForVersion` 幂等；并发 duplicate refresh 只 1 版本/1 任务。
+
+## 测试与负控
+- 新增单测：`hash.test.mjs`、`state-machine.test.mjs`、`versions.test.mjs`、`refresh.test.mjs`、`stale-revise.test.mjs`、`links-ideas.test.mjs`（20 条）。
+- 红证：实现前运行 6 个测试文件全部失败（`/tmp/pcw-t2-red.log`，0 pass / 9 fail import/suite 级；实现过程中 1 条状态机用例因未注入 reviewProvider 失败后修正）。
+- 绿：`npm test` 全绿（unit 60 + contract 1 + integration 1 + security 4 = 66）；`check:independence` 0 违规。
+- 变异负控（`/tmp/pcw-t2-negative-controls.log`，每次变异后已还原）：
+  1. stale 条件去掉 `manual_done` → stale/revise 用例红；
+  2. stale 条件加入 `failed` → stale/revise 用例红；
+  3. 禁用 revise 幂等检查并改成新 key → 重复/幂等用例红；
+  4. 禁用回滚分支（改成建新版本）→ refresh/stale 回滚用例红。
+- 额外内置负控：非法迁移不落库且不写事件；ready 缺版本/审校 blocker 拒绝（含 findings）；空正文/失败 refresh 不覆盖 current 与 last_synced_at；回滚只写 1 条 rollback 事件；DB `tasks.idempotency_key` 唯一索引兜底。
+
+## 说明/偏差
+- `articleToDto`/`versionToDto` 同时提供 camelCase 主字段与 snake_case 别名（兼容契约 §3.1 与 QA 验收文本中的字段引用；响应仍以 camelCase 为主）。
+- 回滚到历史 hash 时返回 `version:null, changed:false, rollback:true`（与 QA AC-2 一致）；不变 refresh 返回 `version:null`。
+- 本地 `createVersion` 不触发 stale/revise（stale 仅按契约 refresh 算法触发）。
+- ready 默认 review provider 读取 events 表最近 `review.completed`/`preflight.completed`；T5 审校/预检路由将写这两类事件；单元测试通过注入 `reviewProvider` 测规则。

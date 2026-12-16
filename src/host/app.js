@@ -10,6 +10,10 @@ import { DEFAULT_CHANNELS, APP_VERSION } from './domain/schema.js'
 import { initializeDatabase, loadChannels } from './domain/db.js'
 import { createSnapshotService } from './domain/snapshot.js'
 import { createExec } from './domain/exec.js'
+import { createLinksService } from './domain/links.js'
+import { createIdeasService } from './domain/ideas.js'
+import { createArticlesService } from './domain/articles.js'
+import { createVersionsService } from './domain/versions.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
 import { assertTestDataDirAllowed, expandTilde, resolveDirs, defaultDataDir } from './domain/paths.js'
@@ -234,7 +238,26 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     snapshotService = null
   }
 
+  const domainEvents = deps.events ?? null
+  const reviewProvider = deps.reviewProvider
+  let linksService = null
+  let ideasService = null
+  let articlesService = null
+  let versionsService = null
+  if (dbService) {
+    linksService = createLinksService({ db: dbService, events: domainEvents, clock, ids, resolveActor })
+    ideasService = createIdeasService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService })
+    articlesService = createArticlesService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService, reviewProvider })
+    versionsService = createVersionsService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService })
+  }
+
   const services = {
+    events: domainEvents,
+    reviewProvider,
+    links: linksService,
+    ideas: ideasService,
+    articles: articlesService,
+    versions: versionsService,
     config: merged,
     appVersion: merged.appVersion,
     dataDir: merged.dataDir,
