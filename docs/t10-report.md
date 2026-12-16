@@ -25,10 +25,10 @@
 负控日志：`/tmp/pcw-t10-negative-controls.log`。
 
 ## 3. 验证（T10 干净 HEAD）
-- 新增 T10 测试 3 条（integration 2 + contract 1）；全量 `npm test` exit 0 **167/167**（unit 123 + contract 14 + integration 27 + security 4；suite-guard `ok:true unchanged:true existsBefore/After:false`；`/tmp/pcw-t10-final-npmtest3.log`）。
+- 新增 T10 测试 3 条（integration 2 + contract 1）；全量 `npm test` exit 0 **167/167**（unit 124 + contract 14 + integration 27 + security 4；suite-guard `ok:true unchanged:true existsBefore/After:false`；`/tmp/pcw-t10-final-npmtest3.log`）。
 - 嵌入 Node 24.22.3 全量 **167/167** exit 0（`/tmp/pcw-t10-final-node24c.log`）。
 - `npm run probe:dsh`：全 true（dist 未变 `35f43e1e7bb9b3992e53e7d42a577879b58482c75a2c96b663f14414c524df9b`/68454 B；`/tmp/pcw-t10-final-probe.log`）。
-- `node scripts/check-independence.mjs`：67/0；`node scripts/secret-scan.mjs`：67/0。
+- `node scripts/check-independence.mjs`：70/0；`node scripts/secret-scan.mjs`：70/0。
 - 边界：真实 `~/.dsh/personal-content-workbench` 不存在；真实 `vitepress-blog` `git status --porcelain` 为空（测试末尾断言）；main 仍 `1b788bd`（T10 未合并/未 push）；worktree 干净；无 `/tmp/pcw-test-*` 残留；未执行真实 deploy/push/对外写。
 
 ## 4. 偏差/说明与 T11 交接
@@ -47,7 +47,7 @@ sa 对 `d9e1015` 评审发现 P2/P3，已修复：
 4. **默认 deploy 使用 npmPath（P3）**：未显式配置 `deployCommand` 时默认 `[npmPath(), ['run','deploy']]`；主流程以 fake-npm 验证 deploy 调用命令为配置 npmPath。
 5. **preflight reference-style 图片 + 路径边界（P3 建议）**：`site.assets.missing` 改用 markdown-it 解析（含 reference/collapsed/shortcut），候选限制在 `blogRepoDir` 或 `blogRepoDir/public` 内且拒绝 `..` 段；reference 缺图 preflight block + prepare 422。
 - 新增 T10 评审修复回归测试 1 条（T10 集成测试第 3 条）；负控 `/tmp/pcw-t10fix-negative-controls.log`（4 项均红后还原，T10 4/4 绿）：去掉仓库状态比较→红 fail1；去掉凭证 fail-closed→红 fail1；默认 deploy 忽略 npmPath→红 fail1；禁用 reference 图片解析→红 fail1；原 5 项负控 `/tmp/pcw-t10-negative-controls.log` 保持。
-- 全量（干净新 HEAD）：T10 测试累计 4 条（integration 3 + contract 1）；`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10fix-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10fix-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B；`/tmp/pcw-t10fix-probe.log`）；independence 67/0（`/tmp/pcw-t10fix-indep.json`）；secret-scan 67/0（`/tmp/pcw-t10fix-secret-scan.log`）；T5/T7/T9 回归保持；真实 vitepress-blog 干净；真实环境零触碰。
+- 全量（干净新 HEAD）：T10 测试累计 4 条（integration 3 + contract 1）；`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10fix-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10fix-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B；`/tmp/pcw-t10fix-probe.log`）；independence 70/0（`/tmp/pcw-t10fix-indep.json`）；secret-scan 70/0（`/tmp/pcw-t10fix-secret-scan.log`）；T5/T7/T9 回归保持；真实 vitepress-blog 干净；真实环境零触碰。
 
 ## 6. T10 QA 复验缺陷修复：BUG-20261217-09（站点 job 日志未捕获子进程 stdout/stderr）（2026-12-17；最终以本节为准）
 
@@ -57,15 +57,15 @@ QA 对 `dfbc880` 复验发现 BUG-20261217-09：`runCommand` 传给 `deps.exec.r
 
 回归（T10 集成测试内新增断言）：fixture sync 输出 `sync ok`、`TOKEN_PROBE=<token>`、审校 JSON（warnings `['fixture-warning']`）与 stderr `fixture stderr line` → preview job 日志包含审校 warning/stderr/token probe 行且不含明文 token；Gate A job 日志同样包含输出+stderr 且 token 脱敏；preview 失败 job 日志包含 fixture stderr `sync failed fixture`；Gate B 成功日志包含 `fake deploy ok`、deploy 失败日志包含 `deploy boom`；断言 job 日志长度 >397B（不再只有命令行）。负控 `/tmp/pcw-t10-bug09-negative-controls.log`：去掉 stdout/stderr 转发与 fallback → T10 日志断言红（fail 1），还原后 T10 4/4 绿。
 
-全量（干净新 HEAD）：`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10bug09-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10bug09-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 67/0；原 5+4 项负控保持；T5/T7/T9 回归保持；真实 vitepress-blog/环境零触碰；main 仍 `1b788bd`，未 push/未合并；T11/T12 冻结。
+全量（干净新 HEAD）：`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10bug09-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10bug09-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；原 5+4 项负控保持；T5/T7/T9 回归保持；真实 vitepress-blog/环境零触碰；main 仍 `1b788bd`，未 push/未合并；T11/T12 冻结。
 
 ### 6.1 脱敏加固与直接收集器回归（最终补充）
 
 - 审校 findings 递归 `redactDeep`（review errors/warnings 中的 token 也脱敏）；新增直接 adapter 日志收集器测试（绕过 queue/logging 二次脱敏）：fixture sync 返回含 TOKEN_PROBE/token stderr/审校 warning token 的 stdout/stderr，直接 log collector 必须收到 stdout/stderr 且不含明文 token，review findings 不含明文 token；同时断言 preview/Gate A 的 jobs/events DB 查询无 token。
 - 负控 `/tmp/pcw-t10-bug09-negative-controls.log` 两类均红后还原：① 去掉输出转发/fallback → 日志断言红（fail 1）；② 去掉 `redactText`/`redactDeep` 脱敏 → 直接收集器测试红（fail 1）；还原后 T10 5/5 绿，原 5+4 项负控保持。
-- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **171/171**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **171/171**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 67/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
+- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **172/172**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **172/172**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
 
 ## T11/T12 后续状态（2026-12-17）
 
-- T11 手工渠道 manual-export（jianshu/generic 真实适配器+每渠道导出包 md/html/meta/images/copy-checklist、图片资产门禁、mark-published 回填校验/幂等/事件、任务/链接/stale 回归）与 T12（18 个 content_* 工具全量接线核对、Client AI 辅助入口/修订任务看板/外部链接 UI/手工导出与回填 UI、dist 重建 sha `b1df3cd8…`/85297 B）已完成，基于 T10 最终 `aae494d` 新增 T11/T12 commits；未 push/未合并 main，T13 冻结。
-- 最新全量 npm test **171/171**（unit123+contract14+integration30+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 171/171；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 67/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。
+- T11 手工渠道 manual-export（jianshu/generic 真实适配器+每渠道导出包 md/html/meta/images/copy-checklist、图片资产门禁、mark-published 回填校验/幂等/事件、任务/链接/stale 回归）与 T12（18 个 content_* 工具全量接线核对、Client AI 辅助入口/修订任务看板/外部链接 UI/手工导出与回填 UI、dist 重建 sha `f28ae653…`/88214 B）已完成，基于 T10 最终 `aae494d` 新增 T11/T12 commits；未 push/未合并 main，T13 冻结。
+- 最新全量 npm test **172/172**（unit124+contract14+integration30+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 172/172；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 70/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。
