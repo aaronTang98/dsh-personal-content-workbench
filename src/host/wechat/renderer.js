@@ -243,11 +243,11 @@ export function renderWechatArticle(markdown, options = {}) {
     out = out.replace(/PCWFOOTNOTEREF(\d+)END/g, (full, number) => {
       const id = prepared.order[Number(number) - 1]
       const safeId = encodeURIComponent(id ?? '')
-      return `<sup style="${styles.sup}"><a href="#fn-${safeId}" id="fnref-${safeId}" style="${styles.footnoteRef}">[${number}]</a></sup>`
+      return `<sup style="${escapeAttr(styles.sup)}"><a href="#fn-${safeId}" id="fnref-${safeId}" style="${escapeAttr(styles.footnoteRef)}">[${number}]</a></sup>`
     })
     return out
   }
-  const wrapBlocked = () => `<section data-pcw-render-blocked="chart" style="${styles.blocked}">图表围栏已阻断，请在源 Markdown 中移除或改为图片。</section>`
+  const wrapBlocked = () => `<section data-pcw-render-blocked="chart" style="${escapeAttr(styles.blocked)}">图表围栏已阻断，请在源 Markdown 中移除或改为图片。</section>`
   const blockedLanguage = (lang) => lang === 'mermaid' || lang === 'echarts'
   md.renderer.rules.fence = (tokensArr, idx) => {
     const token = tokensArr[idx]
@@ -258,46 +258,46 @@ export function renderWechatArticle(markdown, options = {}) {
       return wrapBlocked()
     }
     const content = token.content ?? ''
-    return `<pre style="${styles.pre}"><code style="${styles.code}">${escapeHtml(content)}</code></pre>\n`
+    return `<pre style="${escapeAttr(styles.pre)}"><code style="${escapeAttr(styles.code)}">${escapeHtml(content)}</code></pre>\n`
   }
-  md.renderer.rules.code_block = (tokensArr, idx) => `<pre style="${styles.pre}"><code style="${styles.code}">${escapeHtml(tokensArr[idx].content ?? '')}</code></pre>\n`
-  md.renderer.rules.code_inline = (tokensArr, idx) => `<code style="${styles.codeInline}">${escapeHtml(tokensArr[idx].content ?? '')}</code>`
+  md.renderer.rules.code_block = (tokensArr, idx) => `<pre style="${escapeAttr(styles.pre)}"><code style="${escapeAttr(styles.code)}">${escapeHtml(tokensArr[idx].content ?? '')}</code></pre>\n`
+  md.renderer.rules.code_inline = (tokensArr, idx) => `<code style="${escapeAttr(styles.codeInline)}">${escapeHtml(tokensArr[idx].content ?? '')}</code>`
   // headings
   for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']) {
-    md.renderer.rules[`${tag}_open`] = () => `<${tag} style="${styles.heading[tag]}">`
+    md.renderer.rules[`${tag}_open`] = () => `<${tag} style="${escapeAttr(styles.heading[tag])}">`
   }
-  md.renderer.rules.paragraph_open = () => `<p style="${styles.p}">`
+  md.renderer.rules.paragraph_open = () => `<p style="${escapeAttr(styles.p)}">`
   md.renderer.rules.paragraph_close = () => '</p>\n'
-  md.renderer.rules.blockquote_open = () => `<blockquote style="${styles.blockquote}">`
+  md.renderer.rules.blockquote_open = () => `<blockquote style="${escapeAttr(styles.blockquote)}">`
   md.renderer.rules.blockquote_close = () => '</blockquote>\n'
-  md.renderer.rules.bullet_list_open = () => `<ul style="${styles.list}">`
-  md.renderer.rules.ordered_list_open = () => `<ol style="${styles.list}">`
-  md.renderer.rules.list_item_open = () => `<li style="${styles.listItem}">`
-  md.renderer.rules.table_open = () => `<table style="${styles.table}">`
+  md.renderer.rules.bullet_list_open = () => `<ul style="${escapeAttr(styles.list)}">`
+  md.renderer.rules.ordered_list_open = () => `<ol style="${escapeAttr(styles.list)}">`
+  md.renderer.rules.list_item_open = () => `<li style="${escapeAttr(styles.listItem)}">`
+  md.renderer.rules.table_open = () => `<table style="${escapeAttr(styles.table)}">`
   md.renderer.rules.thead_open = () => '<thead>'
   md.renderer.rules.tbody_open = () => '<tbody>'
   md.renderer.rules.tr_open = () => '<tr>'
-  md.renderer.rules.th_open = () => `<th style="${styles.th}">`
-  md.renderer.rules.td_open = () => `<td style="${styles.td}">`
-  md.renderer.rules.hr = () => `<hr style="${styles.hr}">\n`
-  md.renderer.rules.strong_open = () => `<strong style="${styles.strong}">`
-  md.renderer.rules.em_open = () => `<em style="${styles.em}">`
-  md.renderer.rules.s_open = () => `<del style="${styles.del}">`
+  md.renderer.rules.th_open = () => `<th style="${escapeAttr(styles.th)}">`
+  md.renderer.rules.td_open = () => `<td style="${escapeAttr(styles.td)}">`
+  md.renderer.rules.hr = () => `<hr style="${escapeAttr(styles.hr)}">\n`
+  md.renderer.rules.strong_open = () => `<strong style="${escapeAttr(styles.strong)}">`
+  md.renderer.rules.em_open = () => `<em style="${escapeAttr(styles.em)}">`
+  md.renderer.rules.s_open = () => `<del style="${escapeAttr(styles.del)}">`
   md.renderer.rules.link_open = (tokensArr, idx) => {
     const token = tokensArr[idx]
     const href = token.attrGet('href') ?? ''
     if (!isSafeUrl(href)) return '<span style="color:inherit;text-decoration:none;">'
     const title = token.attrGet('title')
-    return `<a href="${escapeAttr(href)}"${title ? ` title="${escapeAttr(title)}"` : ''} style="${styles.link}">`
+    return `<a href="${escapeAttr(href)}"${title ? ` title="${escapeAttr(title)}"` : ''} style="${escapeAttr(styles.link)}">`
   }
   md.renderer.rules.link_close = () => '</a>'
   md.renderer.rules.image = (tokensArr, idx) => {
     const token = tokensArr[idx]
     const src = token.attrGet('src') ?? ''
     const alt = token.content ?? ''
-    if (!isSafeUrl(src, { image: true })) return `<span style="color:${tokens.colors.muted};">${escapeHtml(alt || '图片')}</span>`
+    if (!isSafeUrl(src, { image: true })) return `<span style="color:${escapeAttr(tokens.colors.muted)};">${escapeHtml(alt || '图片')}</span>`
     const title = token.attrGet('title')
-    return `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}"${title ? ` title="${escapeAttr(title)}"` : ''} style="${styles.img}">`
+    return `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}"${title ? ` title="${escapeAttr(title)}"` : ''} style="${escapeAttr(styles.img)}">`
   }
   md.renderer.rules.br = () => '<br>'
   const inlineHtml = md.render(prepared.markdown)
@@ -308,11 +308,11 @@ export function renderWechatArticle(markdown, options = {}) {
       const note = prepared.definitions.get(id) ?? ''
       const noteHtml = unwrapParagraphsInFootnote(md.renderInline(stripDangerousHtmlFromInline(note)))
       const safeId = encodeURIComponent(id)
-      return `<li id="fn-${safeId}" style="${styles.footnoteItem}">${noteHtml} <a href="#fnref-${safeId}" style="${styles.footnoteBack}">↩</a></li>`
+      return `<li id="fn-${safeId}" style="${escapeAttr(styles.footnoteItem)}">${noteHtml} <a href="#fnref-${safeId}" style="${escapeAttr(styles.footnoteBack)}">↩</a></li>`
     }).join('')
-    bodyHtml += `<section data-pcw-footnotes="1" style="${styles.footnoteSection}"><h4 style="${styles.footnoteTitle}">脚注</h4><ol style="${styles.footnoteList}">${items}</ol></section>\n`
+    bodyHtml += `<section data-pcw-footnotes="1" style="${escapeAttr(styles.footnoteSection)}"><h4 style="${escapeAttr(styles.footnoteTitle)}">脚注</h4><ol style="${escapeAttr(styles.footnoteList)}">${items}</ol></section>\n`
   }
-  const html = `<section data-pcw-root="1" style="${styles.root}">${bodyHtml}</section>`
+  const html = `<section data-pcw-root="1" style="${escapeAttr(styles.root)}">${bodyHtml}</section>`
   return {
     html,
     themeId: resolved.themeId,

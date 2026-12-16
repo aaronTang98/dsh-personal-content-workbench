@@ -25,7 +25,9 @@ const FONT_SIZE_KEYS = ['body', 'h1', 'h2', 'h3', 'small', 'code']
 const LINE_HEIGHT_KEYS = ['body', 'heading', 'code']
 const SPACING_KEYS = ['paragraph', 'section', 'list', 'blockquote', 'image', 'code']
 const HEX6 = /^#[0-9a-fA-F]{6}$/
-const SAFE_FONT_FAMILY = /^[^;{}<>]{1,300}$/
+// Strict allowlist: letters/digits/space/comma/single-quote/underscore/dot/hyphen only.
+// Rejects double quotes, backslash, newlines/control chars, colon, semicolon, parentheses, equals, angle brackets, backtick.
+const SAFE_FONT_FAMILY = /^[\p{L}\p{N} ,'_.-]{1,300}$/u
 
 function warning(id, field, message, fallback) {
   return { id, field, message, fallback }
@@ -114,7 +116,7 @@ export function validateTokens(input, options = {}) {
     }
   }
   if (source.fontFamily !== undefined) {
-    if (typeof source.fontFamily !== 'string' || !SAFE_FONT_FAMILY.test(source.fontFamily)) {
+    if (typeof source.fontFamily !== 'string' || source.fontFamily.trim().length === 0 || !SAFE_FONT_FAMILY.test(source.fontFamily)) {
       warnings.push(warning('tokens.font_family.invalid', 'fontFamily', '字体族无效或包含不安全字符，已回退默认字体族', defaults.fontFamily))
     } else {
       tokens.fontFamily = source.fontFamily

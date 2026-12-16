@@ -93,3 +93,36 @@ test('T8 renderer: Mermaid/ECharts fences are marked blocked/unsupported, omitte
   assert.equal(result.html.includes('```'), false)
   assert.equal(checkHtml(result.html, { sourceCounts: result.stats }).ok, true)
 })
+
+test('T8 renderer security: malicious fontFamily falls back with warnings; rendered HTML has no on*/duplicate style/url(javascript); style interpolation escaped; fixture parity', () => {
+  const variants = [
+    'x" style="background:url(javascript:alert(1))',
+    'x" onmouseover="alert(1)',
+    'Arial\\\nfoo',
+    'Arial;color:red',
+    'Arial(url)',
+    'x`y',
+  ]
+  for (const fontFamily of variants) {
+    const tokens = { schema_version: 1, fontFamily }
+    const validation = validateTokens(tokens)
+    assert.equal(validation.ok, false)
+    assert.ok(validation.warnings.some((w) => w.id === 'tokens.font_family.invalid'))
+    assert.equal(validation.tokens.fontFamily, validateTokens({}).tokens.fontFamily)
+    const r = renderWechatArticle('# Hi\n\nbody', { tokens })
+    assert.ok(r.warnings.some((w) => w.id === 'tokens.font_family.invalid'))
+    assert.equal(/onmouseover=|onerror=|javascript:|url\(/i.test(r.html), false, fontFamily)
+    assert.equal(r.html.includes('style="x"'), false)
+    assert.equal(/<[^>]*\sstyle="[^"]*"[^>]*\sstyle=/.test(r.html), false, 'no element may carry duplicate style attributes')
+    assert.equal(checkHtml(r.html, { sourceCounts: r.stats }).ok, true)
+    assert.equal(r.html, renderWechatArticle('# Hi\n\nbody').html, 'invalid tokens must fall back to deterministic default output')
+  }
+  // defense-in-depth: every dynamic style attribute in renderer source is passed through escapeAttr
+  const rendererSource = fs.readFileSync(path.join(ROOT, 'src', 'host', 'wechat', 'renderer.js'), 'utf8')
+  assert.equal(/style="\$\{styles\./.test(rendererSource), false, 'dynamic styles must be escaped')
+  assert.ok(rendererSource.includes('escapeAttr(styles.root)'))
+  assert.ok(rendererSource.includes('escapeAttr(styles.heading[tag])'))
+  // default fixture remains byte-identical to renderer output
+  const fixtureHtml = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'wechat', 'article-positive.html'), 'utf8')
+  assert.equal(renderWechatArticle(POSITIVE_MD).html + '\n', fixtureHtml)
+})

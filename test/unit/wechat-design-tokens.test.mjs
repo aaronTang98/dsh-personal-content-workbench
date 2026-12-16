@@ -89,4 +89,26 @@ test('T8 design tokens: invalid values safely fallback with warnings (never thro
   assert.doesNotThrow(() => validateTokens(null))
   assert.doesNotThrow(() => validateTokens(42))
   assert.doesNotThrow(() => validateTokens({ colors: 'x', fontSize: [], spacing: 3 }))
+  // fontFamily strict whitelist: injection characters rejected + safe fallback
+  for (const evil of [
+    'x" style="background:url(javascript:alert(1))',
+    'x" onmouseover="alert(1)',
+    'Arial\\\nfoo',
+    'Arial;color:red',
+    'Arial(url)',
+    'Arial:bold',
+    'Arial=foo',
+    'Arial<tag>',
+    'x`y',
+    '   ',
+  ]) {
+    const r = validateTokens({ schema_version: 1, fontFamily: evil })
+    assert.equal(r.ok, false, JSON.stringify(evil))
+    assert.ok(r.warnings.some((w) => w.id === 'tokens.font_family.invalid' && w.field === 'fontFamily'), JSON.stringify(evil))
+    assert.equal(r.tokens.fontFamily, DEFAULT_THEME.fontFamily)
+  }
+  const safeFont = validateTokens({ schema_version: 1, fontFamily: "'Noto Sans SC', Arial, sans-serif" })
+  assert.equal(safeFont.ok, true)
+  assert.equal(safeFont.tokens.fontFamily, "'Noto Sans SC', Arial, sans-serif")
+  assert.equal(validateTokens({ schema_version: 1, fontFamily: DEFAULT_THEME.fontFamily }).ok, true)
 })

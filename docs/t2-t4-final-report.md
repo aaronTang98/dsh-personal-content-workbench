@@ -105,4 +105,4 @@
 ## T8 后续状态（2026-12-17）
 
 - T8 公众号本地基线纯函数（design tokens/renderer/HTML gate/preflight/CLI/fixtures）已完成并提交；首个 T8 commit `48b8094` 为 OBS-07 t1–t4 报告同步补丁；T8 实现 commit 见交付消息；T7 树未变；T9 未开始（等 T8 评审+QA+CEO 放行）。
-- 最新全量：`npm test` **143/143**（unit 107 + contract 11 + integration 21 + security 4），Node24 143/143，probe 全 true（dist 仍 `9b4225ab…`），independence 62/0，secret-scan 62/0；负控 `/tmp/pcw-t8-negative-controls.log`；CLI 正/负退出码 0/1（`/tmp/pcw-t8-final-cli-positive.log`、`/tmp/pcw-t8-final-cli-bad.log`）；详见 `docs/t8-report.md`。
+- 最新全量：`npm test` **145/145**（unit 109 + contract 11 + integration 21 + security 4），Node24 145/145，probe 全 true（dist 仍 `9b4225ab…`），independence 62/0，secret-scan 62/0；负控 `/tmp/pcw-t8-negative-controls.log`；CLI 正/负退出码 0/1（`/tmp/pcw-t8-final-cli-positive.log`、`/tmp/pcw-t8-final-cli-bad.log`）；详见 `docs/t8-report.md`。

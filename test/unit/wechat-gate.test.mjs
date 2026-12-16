@@ -35,6 +35,7 @@ test('T8 gate: positive fixture passes (with source counts); every bad fixture t
     ['bad-residual-fence.html', 'residual_fence'],
     ['bad-empty.html', 'empty_output'],
     ['bad-internal.html', 'internal_content'],
+    ['bad-duplicate-style.html', 'duplicate_style_attr'],
   ]
   for (const [file, ruleId] of cases) {
     const result = checkHtml(readFixture(file))
@@ -70,6 +71,15 @@ test('T8 gate: UTF-8 risk detection, styles safe/unsafe, fixed px only on flow e
   // dangerous URL schemes
   assert.ok(checkHtml('<section><a href="javascript:alert(1)">x</a></section>').violations.some((v) => v.id === 'unsafe_url'))
   assert.ok(checkHtml('<section><p style="@import url(https://e.com/a.css)">正文</p></section>').violations.some((v) => ['forbidden_style_attr', 'external_stylesheet'].includes(v.id)))
+  // duplicate style attrs always flagged; every style attr (not only first) validated
+  const dup = checkHtml('<section style="color:red" style="background:url(javascript:alert(1))">正文</section>')
+  assert.equal(dup.ok, false)
+  assert.ok(dup.violations.some((v) => v.id === 'duplicate_style_attr'))
+  assert.ok(dup.violations.some((v) => v.id === 'forbidden_style_attr'))
+  assert.ok(checkHtml(readFixture('bad-duplicate-style.html')).violations.some((v) => v.id === 'duplicate_style_attr'))
+  const secondStyle = checkHtml('<section><p style="color:#222">甲</p><p style="background:url(https://evil.test/x.png)">乙</p></section>')
+  assert.ok(secondStyle.violations.some((v) => v.id === 'forbidden_style_attr'))
+  assert.equal(checkHtml('<section style="color:#222222;font-size:16px;"><p style="line-height:1.75;">正文</p></section>').ok, true)
   // CLI exit codes: 0 positive, 1 bad, 2 usage/missing; non-UTF8 bytes -> exit 1 invalid_utf8
   const okRun = spawnSync(process.execPath, [CLI, path.join(FIXTURES, 'article-positive.html')], { encoding: 'utf8' })
   assert.equal(okRun.status, 0)

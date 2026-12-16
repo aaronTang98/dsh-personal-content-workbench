@@ -30,7 +30,7 @@ test('T8 contract: required pure modules/fixtures exist, single 1 theme, no WeCh
   assert.equal(rawTheme.themeId, 'default')
   assert.ok(rawTheme.fontSize.body >= 15)
   const fixtureFiles = fs.readdirSync(FIXTURES)
-  for (const required of ['article-positive.md', 'article-positive.html', 'bad-div.html', 'bad-style-tag.html', 'bad-style-attr.html', 'bad-script.html', 'bad-event-attr.html', 'bad-iframe.html', 'bad-form.html', 'bad-external-stylesheet.html', 'bad-fixed-dimension.html', 'bad-root-centered.html', 'bad-residual-fence.html', 'bad-empty.html', 'bad-internal.html', 'bad-counts.html']) {
+  for (const required of ['article-positive.md', 'article-positive.html', 'bad-div.html', 'bad-style-tag.html', 'bad-style-attr.html', 'bad-script.html', 'bad-event-attr.html', 'bad-iframe.html', 'bad-form.html', 'bad-external-stylesheet.html', 'bad-fixed-dimension.html', 'bad-root-centered.html', 'bad-residual-fence.html', 'bad-empty.html', 'bad-internal.html', 'bad-counts.html', 'bad-duplicate-style.html']) {
     assert.ok(fixtureFiles.includes(required), `missing fixture ${required}`)
   }
   const sourceFiles = [...listFiles(WECHAT_DIR).filter((file) => file.endsWith('.js')), path.join(ROOT, 'scripts', 'check-wechat-html.mjs')]

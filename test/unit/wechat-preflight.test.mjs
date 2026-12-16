@@ -193,3 +193,25 @@ test('T8 preflight: content chars/bytes boundaries + baseline blockers (assets/i
   assert.ok(badTokens.tokenWarnings.length > 0)
   assert.equal(badTokens.gateStatus.export, true)
 })
+
+test('T8 preflight security: malicious fontFamily token falls back with tokenWarnings invalid, all gates remain true, rendered HTML clean', () => {
+  const evil = 'x" style="background:url(javascript:alert(1))'
+  const result = preflightWechat(baseInput({
+    title: '标题',
+    markdown: '# 标题\n\n正文',
+    cover: { width: 900, height: 383 },
+    brandName: '品牌',
+    tokens: { schema_version: 1, fontFamily: evil },
+  }))
+  assert.ok(result.tokenWarnings.some((w) => w.id === 'tokens.font_family.invalid'))
+  assert.equal(result.gateStatus.export, true)
+  assert.equal(result.gateStatus.manual, true)
+  assert.equal(result.gateStatus.draft_push, true)
+  assert.equal(/onmouseover=|javascript:|url\(/i.test(result.html), false)
+  assert.equal(/<[^>]*\sstyle="[^"]*"[^>]*\sstyle=/.test(result.html), false)
+  assert.equal(result.rendered.warnings.some((w) => w.id === 'tokens.font_family.invalid'), true)
+  const onmouseover = preflightWechat(baseInput({ markdown: '# 标题\n\n正文', tokens: { schema_version: 1, fontFamily: 'x" onmouseover="alert(1)' } }))
+  assert.ok(onmouseover.tokenWarnings.some((w) => w.id === 'tokens.font_family.invalid'))
+  assert.equal(/onmouseover/i.test(onmouseover.html), false)
+  assert.deepEqual(onmouseover.gateStatus, { export: true, manual: true, draft_push: true })
+})

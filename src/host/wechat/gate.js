@@ -174,9 +174,13 @@ export function checkHtml(html, options = {}) {
     if (el.tag === 'link') {
       add('external_stylesheet', '禁止外部 stylesheet/link 标签')
     }
-    const styleAttr = el.attrs.find((a) => a.name === 'style')
-    const styleText = styleAttr?.value ?? ''
-    if (styleText) {
+    const styleAttrs = el.attrs.filter((a) => a.name === 'style')
+    if (styleAttrs.length > 1) {
+      add('duplicate_style_attr', `禁止重复 style 属性（<\${el.tag}> 发现 ${styleAttrs.length} 个）`, { tag: el.tag, count: styleAttrs.length })
+    }
+    for (const styleAttr of styleAttrs) {
+      const styleText = styleAttr.value ?? ''
+      if (!styleText) continue
       const unsafe = hasUnsafeStyle(styleText)
       if (unsafe) add(unsafe, `style 属性含不安全或外部样式：${unsafe}`)
       if (FLOW_TAGS.has(el.tag)) {
@@ -233,7 +237,7 @@ export const GATE_RULES = Object.freeze([
   'empty_output', 'invalid_utf8', 'residual_fence', 'internal_content',
   'forbidden_tag_div', 'forbidden_tag_style', 'forbidden_tag_script', 'forbidden_tag_iframe', 'forbidden_tag_form',
   'forbidden_event_attr', 'forbidden_style_attr', 'external_stylesheet', 'fixed_px_dimension',
-  'root_centered_margin', 'content_count_reduced', 'unsafe_url',
+  'root_centered_margin', 'content_count_reduced', 'duplicate_style_attr', 'unsafe_url',
 ])
 
 export const checkWechatHtml = checkHtml
