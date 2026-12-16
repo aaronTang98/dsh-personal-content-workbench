@@ -15,6 +15,7 @@ const DSH_BIN = '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/c
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const bad = (root) => path.extname(root).toLowerCase() === '.docx'
+const redactRaw = (text) => String(text ?? '').replace(/token=[A-Za-z0-9_-]+/g, 'token=[REDACTED]').replace(/dsh-auth-[A-Za-z0-9_-]+/g, 'dsh-auth-[REDACTED]')
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -130,6 +131,16 @@ class CDP {
 
 async function main() {
   const realBefore = realEnvFacts()
+  const preservedEvidence = {}
+  try {
+    const evDir = path.join(ROOT, 'evidence')
+    if (fs.existsSync(evDir)) {
+      for (const entry of fs.readdirSync(evDir, { withFileTypes: true })) {
+        if (!entry.isFile()) continue
+        preservedEvidence[entry.name] = redactRaw(fs.readFileSync(path.join(evDir, entry.name), 'utf8'))
+      }
+    }
+  } catch { /* ignore */ }
   fs.rmSync(ROOT, { recursive: true, force: true })
   const dataDir = path.join(ROOT, 'data')
   const blogRepoDir = path.join(ROOT, 'blog')
@@ -295,7 +306,6 @@ async function main() {
     result.isolatedRoot = ROOT
     // host.log summary: redact token/cookie values
     const dshRaw = fs.existsSync(dshLog) ? fs.readFileSync(dshLog, 'utf8') : ''
-    const redactRaw = (text) => String(text ?? '').replace(/token=[A-Za-z0-9_-]+/g, 'token=[REDACTED]').replace(/dsh-auth-[A-Za-z0-9_-]+/g, 'dsh-auth-[REDACTED]')
     const dshRedacted = redactRaw(dshRaw)
     // Overwrite raw DSH log so no plaintext auth token remains in the evidence directory.
     fs.writeFileSync(dshLog, dshRedacted, 'utf8')
@@ -328,15 +338,48 @@ async function main() {
     if (leakScan.leaks.length > 0 || /token=(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(hostLog) || /dsh-auth-(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(hostLog)) {
       result.ok = false
       result.evidenceLeak = leakScan
-      result.error = result.error || `evidence leak: ${leakScan.leaks.join(',')}`
+      result.error = result.error || ('evidence leak: ' + leakScan.leaks.join(','))
     }
-    fs.appendFileSync(path.join(ROOT, 'host.log'), `[t13-ui-smoke] evidenceLeakScan files=${leakScan.files} leaks=${leakScan.leaks.length}\n`)
+    fs.appendFileSync(path.join(ROOT, 'host.log'), '[t13-ui-smoke] evidenceLeakScan files=' + leakScan.files + ' leaks=' + leakScan.leaks.length + '\n')
     result.evidenceLeakScan = { files: leakScan.files, leaks: leakScan.leaks.length }
     if (result.realEnv.before.prodExists !== result.realEnv.after.prodExists || result.realEnv.before.profMeta !== result.realEnv.after.profMeta) result.ok = false
+    // Preserve evidence/negative-control logs across reruns and copy final host/result into evidence.
+    const evDir = path.join(ROOT, 'evidence')
+    fs.mkdirSync(evDir, { recursive: true })
+    for (const [name, content] of Object.entries(preservedEvidence)) {
+      try { fs.writeFileSync(path.join(evDir, name), redactRaw(content), 'utf8') } catch { /* ignore */ }
+    }
+    fs.writeFileSync(path.join(evDir, 'host.log'), fs.readFileSync(path.join(ROOT, 'host.log'), 'utf8'), 'utf8')
+    fs.writeFileSync(path.join(evDir, 'browser-result.json'), JSON.stringify(result, null, 2) + '\n')
+    // Final recursive scan including preserved negative-control evidence.
+    const finalScan = { files: 0, leaks: [] }
+    const scanFinalDir = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        const rel = path.relative(ROOT, full)
+        if (entry.isDirectory()) { if (entry.name === 'chrome-profile' || entry.name === 'screenshots' || entry.name === 'node_modules') continue; scanFinalDir(full); continue }
+        if (!/\.(log|json|jsonl|txt|md|yml|yaml|html|redacted)$/.test(entry.name) && !entry.name.endsWith('.redacted.log')) continue
+        finalScan.files += 1
+        let text = ''
+        try { text = fs.readFileSync(full, 'utf8') } catch { continue }
+        if (/token=(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text) || /dsh-auth-(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text)) finalScan.leaks.push(rel)
+      }
+    }
+    try { scanFinalDir(ROOT) } catch (error) { finalScan.leaks.push('scan-error:' + String(error?.message ?? error)) }
+    result.evidenceLeakScan = { files: finalScan.files, leaks: finalScan.leaks.length }
+    if (finalScan.leaks.length > 0) {
+      result.ok = false
+      result.evidenceLeak = finalScan
+      result.error = result.error || ('evidence leak: ' + finalScan.leaks.join(','))
+    }
+    fs.appendFileSync(path.join(ROOT, 'host.log'), '[t13-ui-smoke] evidenceLeakScanFinal files=' + finalScan.files + ' leaks=' + finalScan.leaks.length + '\n')
+    fs.writeFileSync(path.join(evDir, 'host.log'), fs.readFileSync(path.join(ROOT, 'host.log'), 'utf8'), 'utf8')
+    fs.writeFileSync(path.join(evDir, 'browser-result.json'), JSON.stringify(result, null, 2) + '\n')
     fs.writeFileSync(path.join(ROOT, 'browser-result.json'), JSON.stringify(result, null, 2) + '\n')
     console.log(hostLog)
-    console.log(`[t13-ui-smoke] evidenceLeakScan files=${leakScan.files} leaks=${leakScan.leaks.length}${leakScan.leaks.length ? ' files=' + leakScan.leaks.join(',') : ''}`)
-    console.log(`[t13-ui-smoke] result=${path.join(ROOT, 'browser-result.json')} ok=${result.ok}${result.error ? ' error=' + result.error : ''}`)
+    console.log('[t13-ui-smoke] evidenceLeakScan files=' + leakScan.files + ' leaks=' + leakScan.leaks.length)
+    console.log('[t13-ui-smoke] evidenceLeakScanFinal files=' + finalScan.files + ' leaks=' + finalScan.leaks.length + (finalScan.leaks.length ? ' files=' + finalScan.leaks.join(',') : ''))
+    console.log('[t13-ui-smoke] result=' + path.join(ROOT, 'browser-result.json') + ' ok=' + result.ok + (result.error ? ' error=' + result.error : ''))
     process.exitCode = result.ok ? 0 : 1
   }
 }
