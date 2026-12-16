@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import MarkdownIt from 'markdown-it'
 import sharp from 'sharp'
 import { createError } from '../shared/errors.js'
 
@@ -18,25 +19,77 @@ function mimeOf(ext) {
   return 'application/octet-stream'
 }
 
+function collectImageTokens(tokens, out) {
+  for (const token of tokens ?? []) {
+    if (token.type === 'image' && token.attrGet) {
+      out.push({ src: String(token.attrGet('src') ?? '').trim(), alt: String(token.content ?? '') })
+    }
+    if (Array.isArray(token.children) && token.children.length > 0) collectImageTokens(token.children, out)
+  }
+}
+
+export function extractImageRefs(markdown) {
+  const source = String(markdown ?? '')
+  if (source.trim() === '') return []
+  const md = new MarkdownIt({ html: false, linkify: false, breaks: false })
+  let tokens = []
+  try { tokens = md.parse(source, {}) } catch { tokens = [] }
+  const parsed = []
+  collectImageTokens(tokens, parsed)
+  // Preserve malformed/empty inline image references that markdown-it may not emit as image tokens.
+  const seen = new Set(parsed.map((item) => item.src))
+  const re = /!\[[^\]]*\]\(\s*<?([^)\s>]*)>?(?:\s+["'][^)]*["'])?\s*\)/g
+  let match
+  while ((match = re.exec(source)) !== null) {
+    const url = (match[1] ?? '').trim()
+    if (!seen.has(url)) { seen.add(url); parsed.push({ src: url, alt: '' }) }
+  }
+  // Reference-style definitions/usages that markdown-it may drop on invalid URLs (e.g. javascript:).
+  const definitions = new Map()
+  const defRe = /^\s{0,3}\[([^\]]+)\]:\s*<?([^\s>]+)>?(?:\s+["'][^\n]*["'])?\s*$/gm
+  let defMatch
+  while ((defMatch = defRe.exec(source)) !== null) definitions.set(defMatch[1].trim().toLowerCase(), defMatch[2].trim())
+  if (definitions.size > 0) {
+    const useRe = /!\[([^\]]*)\](?:\[([^\]]*)\])?/g
+    let useMatch
+    while ((useMatch = useRe.exec(source)) !== null) {
+      const alt = useMatch[1] ?? ''
+      const labelRaw = useMatch[2] !== undefined && useMatch[2] !== '' ? useMatch[2] : alt
+      const url = definitions.get(String(labelRaw).trim().toLowerCase())
+      if (url !== undefined && !seen.has(url)) { seen.add(url); parsed.push({ src: url, alt }) }
+    }
+  }
+  return parsed
+}
+
 export function extractImageUrls(markdown) {
   const refs = []
   const seen = new Set()
-  const re = /!\[[^\]]*\]\(\s*<?([^)\s>]*)>?(?:\s+["'][^)]*["'])?\s*\)/g
-  let match
-  while ((match = re.exec(String(markdown ?? ''))) !== null) {
-    const url = (match[1] ?? '').trim()
-    if (!seen.has(url)) { seen.add(url); refs.push(url) }
+  for (const item of extractImageRefs(markdown)) {
+    if (seen.has(item.src)) continue
+    seen.add(item.src)
+    refs.push(item.src)
   }
   return refs
 }
 
 export function rewriteMarkdownImages(markdown, mapping) {
   const map = mapping instanceof Map ? mapping : new Map(Object.entries(mapping ?? {}))
-  return String(markdown ?? '').replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?((?:\s+["'][^)]*["'])?)\s*\)/g, (full, alt, url, titlePart) => {
-    const local = map.get(url.trim())
+  const lookup = (url) => map.get(String(url ?? '').trim()) ?? map.get(String(url ?? '').trim().replace(/^<|>$/g, ''))
+  let out = String(markdown ?? '')
+  // Inline images
+  out = out.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]*)>?((?:\s+["'][^)]*["'])?)\s*\)/g, (full, alt, url, titlePart) => {
+    const local = lookup(url)
     if (!local) return full
     return `![${alt}](${local}${titlePart ?? ''})`
   })
+  // Reference definitions: [id]: url "title" (rewrite URL to local path; keep label/title)
+  out = out.replace(/^(\s{0,3}\[[^\]]+\]:\s*)(<?)([^\s>]+)(>?)(.*)$/gm, (full, prefix, open, url, close, rest) => {
+    const local = lookup(url)
+    if (!local) return full
+    return `${prefix}${open}${local}${close}${rest}`
+  })
+  return out
 }
 
 export function rewriteHtmlImages(html, mapping) {
@@ -54,6 +107,11 @@ function isInside(root, candidate) {
   return c === r || c.startsWith(r + path.sep)
 }
 
+function hasUnsafeSegments(rel) {
+  if (typeof rel !== 'string' || rel.length === 0 || rel.includes('\0') || rel.includes('\\')) return true
+  return rel.split('/').some((seg) => seg === '' || seg === '.' || seg === '..')
+}
+
 function resolveLocalPath(url, { blogRepoDir, imageStoreDir } = {}) {
   const blog = typeof blogRepoDir === 'string' && blogRepoDir.trim() !== '' ? path.resolve(blogRepoDir) : null
   const imageStore = typeof imageStoreDir === 'string' && imageStoreDir.trim() !== '' ? path.resolve(imageStoreDir) : null
@@ -62,26 +120,38 @@ function resolveLocalPath(url, { blogRepoDir, imageStoreDir } = {}) {
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) && !/^file:/i.test(raw)) return { ok: false, reason: 'unsupported_source' }
   const localPath = raw.replace(/^file:\/\//i, '')
   const roots = []
-  if (localPath.startsWith('/')) {
-    if (!blog) return { ok: false, reason: 'blog_repo_missing' }
-    roots.push({ root: path.join(blog, 'public'), rel: localPath.replace(/^\/+/, '') })
-    roots.push({ root: blog, rel: localPath.replace(/^\/+/, '') })
-  } else if (localPath.startsWith('image_store/') || localPath.startsWith('./image_store/') || localPath.startsWith('../image_store/')) {
-    const rel = localPath.replace(/^(?:\.\.?\/)+/, '').replace(/^image_store\/?/, '')
+  const isImageStorePrefix = /^(?:\.{1,2}\/)*image_store\//.test(localPath)
+  if (isImageStorePrefix) {
+    const rel = localPath.replace(/^(?:\.{1,2}\/)*image_store\/?/, '')
+    if (hasUnsafeSegments(rel)) return { ok: false, reason: 'path_forbidden' }
     if (imageStore) roots.push({ root: imageStore, rel })
     if (blog) {
       roots.push({ root: path.join(blog, 'image_store'), rel })
       roots.push({ root: path.join(blog, '..', 'image_store'), rel })
-      roots.push({ root: blog, rel: localPath.replace(/^\.\//, '') })
+    }
+  } else if (localPath.startsWith('/')) {
+    const cleanPath = localPath.replace(/^\/+/, '')
+    if (hasUnsafeSegments(cleanPath)) return { ok: false, reason: 'path_forbidden' }
+    if (!blog) return { ok: false, reason: 'blog_repo_missing' }
+    const rel = cleanPath.replace(/^image_store\//, '')
+    if (cleanPath.startsWith('image_store/')) {
+      if (hasUnsafeSegments(rel)) return { ok: false, reason: 'path_forbidden' }
+      if (imageStore) roots.push({ root: imageStore, rel })
+      roots.push({ root: path.join(blog, 'image_store'), rel })
+      roots.push({ root: path.join(blog, '..', 'image_store'), rel })
+    } else {
+      roots.push({ root: path.join(blog, 'public'), rel: cleanPath })
+      roots.push({ root: blog, rel: cleanPath })
     }
   } else {
+    const relLocal = localPath.replace(/^(?:\.\/)+/, '')
+    if (hasUnsafeSegments(relLocal)) return { ok: false, reason: 'path_forbidden' }
     if (!blog) return { ok: false, reason: 'blog_repo_missing' }
-    roots.push({ root: blog, rel: localPath })
-    roots.push({ root: path.join(blog, 'public'), rel: localPath })
-    roots.push({ root: path.join(blog, '..'), rel: localPath })
+    roots.push({ root: blog, rel: relLocal })
+    roots.push({ root: path.join(blog, 'public'), rel: relLocal })
   }
   for (const { root, rel } of roots) {
-    if (!rel || rel.includes('\0')) continue
+    if (hasUnsafeSegments(rel)) continue
     const candidate = path.resolve(root, rel)
     if (!isInside(root, candidate)) continue
     try {
@@ -106,9 +176,60 @@ function classifyUrl(url) {
   return { kind: 'local-relative' }
 }
 
-async function fetchRemoteImage(url, { fetchImpl, timeoutMs = 15000 } = {}) {
+export const DEFAULT_MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
+
+function headerValue(headers, name) {
+  if (!headers) return null
+  if (typeof headers.get === 'function') return headers.get(name)
+  const lower = name.toLowerCase()
+  for (const key of Object.keys(headers)) if (key.toLowerCase() === lower) return headers[key]
+  return null
+}
+
+async function readBoundedBody(response, maxBytes, status) {
+  const contentLength = headerValue(response.headers, 'content-length')
+  if (contentLength !== null && contentLength !== undefined) {
+    const declared = Number(contentLength)
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      return { ok: false, reason: 'download_too_large', status, bytes: declared, limit: maxBytes }
+    }
+  }
+  const body = response.body
+  if (body && typeof body.getReader === 'function') {
+    const reader = body.getReader()
+    const chunks = []
+    let total = 0
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const chunk = Buffer.from(value)
+        total += chunk.length
+        if (total > maxBytes) {
+          try { await reader.cancel() } catch { /* ignore */ }
+          return { ok: false, reason: 'download_too_large', status, bytes: total, limit: maxBytes }
+        }
+        chunks.push(chunk)
+      }
+    } catch (error) {
+      return { ok: false, reason: 'fetch_failed', status, message: String(error?.message ?? error) }
+    }
+    if (total === 0) return { ok: false, reason: 'empty_response', status }
+    return { ok: true, buffer: Buffer.concat(chunks, total) }
+  }
+  let buffer
+  if (typeof response.arrayBuffer === 'function') buffer = Buffer.from(await response.arrayBuffer())
+  else if (typeof response.buffer === 'function') buffer = await response.buffer()
+  else return { ok: false, reason: 'fetch_failed', status, message: 'response body unavailable' }
+  if (!buffer || buffer.length === 0) return { ok: false, reason: 'empty_response', status }
+  if (buffer.length > maxBytes) return { ok: false, reason: 'download_too_large', status, bytes: buffer.length, limit: maxBytes }
+  return { ok: true, buffer }
+}
+
+export async function fetchRemoteImage(url, { fetchImpl, timeoutMs = 15000, maxDownloadBytes = DEFAULT_MAX_DOWNLOAD_BYTES } = {}) {
   const controller = new AbortController()
   let timer = null
+  const limit = Number.isFinite(Number(maxDownloadBytes)) && Number(maxDownloadBytes) > 0 ? Number(maxDownloadBytes) : DEFAULT_MAX_DOWNLOAD_BYTES
   const timeoutPromise = new Promise((_, reject) => {
     timer = globalThis.setTimeout(() => {
       try { controller.abort() } catch { /* ignore */ }
@@ -117,19 +238,17 @@ async function fetchRemoteImage(url, { fetchImpl, timeoutMs = 15000 } = {}) {
   })
   try {
     const response = await Promise.race([
-      (fetchImpl ?? fetch)(url, { method: 'GET', headers: { Accept: 'image/*' }, signal: controller.signal }),
+      (fetchImpl ?? fetch)(url, { method: 'GET', headers: { Accept: 'image/*' }, signal: controller.signal, redirect: 'manual' }),
       timeoutPromise,
     ])
     const status = Number(response?.status ?? 0)
+    if (response && response.redirected === true) return { ok: false, reason: 'redirect_rejected', status, message: 'redirects are not allowed' }
+    if (status >= 300 && status < 400) return { ok: false, reason: 'redirect_rejected', status }
     if (!response || response.ok === false || status < 200 || status >= 300) {
       return { ok: false, reason: 'fetch_failed', status }
     }
-    let buffer
-    if (typeof response.arrayBuffer === 'function') buffer = Buffer.from(await response.arrayBuffer())
-    else if (typeof response.buffer === 'function') buffer = await response.buffer()
-    else return { ok: false, reason: 'fetch_failed', status, message: 'response body unavailable' }
-    if (!buffer || buffer.length === 0) return { ok: false, reason: 'empty_response', status }
-    return { ok: true, buffer }
+    const read = await readBoundedBody(response, limit, status)
+    return read
   } catch (error) {
     if (error?.code === 'external_timeout') return { ok: false, reason: 'timeout' }
     return { ok: false, reason: 'fetch_failed', message: String(error?.message ?? error) }
@@ -232,7 +351,7 @@ export async function resolveWechatAssets(options = {}) {
     }
     let input
     if (classified.kind === 'remote') {
-      const fetched = await fetchRemoteImage(url, { fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs ?? 15000 })
+      const fetched = await fetchRemoteImage(url, { fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs ?? 15000, maxDownloadBytes: options.maxDownloadBytes })
       if (!fetched.ok) { unresolved.push({ url, reason: fetched.reason, ...(fetched.status ? { status: fetched.status } : {}) }); continue }
       input = fetched.buffer
     } else {

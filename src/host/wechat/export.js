@@ -198,6 +198,7 @@ export async function prepareWechatExport(input = {}) {
       sharpImpl: input.sharpImpl,
       allowNetwork: true,
       timeoutMs: options.assetTimeoutMs ?? input.assetTimeoutMs,
+      maxDownloadBytes: options.maxDownloadBytes ?? input.maxDownloadBytes ?? config.wechat?.maxImageDownloadBytes,
     })
     const namedImages = nameExportImages(assetResult.entries)
     const rewriteMap = new Map(namedImages.map((entry) => [entry.originalUrl, entry.localPath]))

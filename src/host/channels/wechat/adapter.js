@@ -87,6 +87,7 @@ export function createWechatAdapter(deps = {}) {
         sharpImpl: options?.sharpImpl,
         allowNetwork: resolveAssets,
         timeoutMs: options?.assetTimeoutMs,
+        maxDownloadBytes: options?.maxDownloadBytes ?? config.wechat?.maxImageDownloadBytes,
       })
       const cover = resolveCoverStatus({ title, digest, subtitle: channelOverrides?.wechat?.subtitle, author, options })
       const themeId = options?.themeId ?? config.wechat?.themeId ?? config.themeId ?? 'default'

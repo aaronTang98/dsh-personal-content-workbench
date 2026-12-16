@@ -2,6 +2,7 @@
 // Baseline export/manual blockers: empty title/body, assets unresolved, image size, HTML gate,
 // unsupported render, missing cover. API limits only block draft_push (baseline warning).
 import { parseGateMeta } from '../domain/hash.js'
+import { extractImageRefs } from './assets.js'
 import { renderWechatArticle } from './renderer.js'
 import { checkHtml } from './gate.js'
 
@@ -59,14 +60,7 @@ function canonicalFromInput(input) {
 }
 
 function extractMarkdownImageRefs(markdown) {
-  const refs = []
-  const source = String(markdown ?? '')
-  const re = /!\[([^\]]*)\]\(\s*([^)\s]*)(?:\s+["'][^)]*["'])?\s*\)/g
-  let match
-  while ((match = re.exec(source)) !== null) {
-    refs.push({ alt: match[1] ?? '', src: match[2] ?? '' })
-  }
-  return refs
+  return extractImageRefs(markdown).map((item) => ({ alt: item.alt ?? '', src: item.src ?? '' }))
 }
 
 function extractHtmlImages(html) {

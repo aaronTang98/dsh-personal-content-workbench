@@ -145,3 +145,113 @@ test('T9 assets: fetch 404/unresolved/missing local/unsupported URL/oversized/un
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('T9 assets security/fixes: reference-style images extracted/rewritten; redirects rejected + download size limit; local path jail (no sibling escape except image_store)', async () => {
+  const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t9-assets-sec-'))
+  const blog = path.join(root, 'blog')
+  const imageStore = path.join(root, 'image_store')
+  const secretDir = path.join(root, 'secret')
+  fs.mkdirSync(path.join(blog, 'public', 'images'), { recursive: true })
+  fs.mkdirSync(path.join(blog, 'images'), { recursive: true })
+  fs.mkdirSync(imageStore, { recursive: true })
+  fs.mkdirSync(secretDir, { recursive: true })
+  fs.writeFileSync(path.join(blog, 'public', 'images', 'blog.png'), SMALL)
+  fs.writeFileSync(path.join(blog, 'images', 'local.png'), SMALL)
+  fs.writeFileSync(path.join(imageStore, 'store.png'), SMALL)
+  fs.writeFileSync(path.join(secretDir, 's.png'), SMALL)
+  try {
+    // reference-style images resolved & rewritten (remote + local)
+    const refCalls = []
+    const fetchPng = async (url, init) => { refCalls.push({ url, redirect: init?.redirect }); return new Response(SMALL, { status: 200, headers: { 'content-type': 'image/png' } }) }
+    const refMd = '# 参考图\n\n![远程参考图][img]\n\n![本地参考图][local]\n\n[img]: https://cdn.nlark.com/yuque/ref.png "标题"\n[local]: /images/blog.png\n'
+    assert.deepEqual(extractImageUrls(refMd), ['https://cdn.nlark.com/yuque/ref.png', '/images/blog.png'])
+    const refResolved = await resolveWechatAssets({ markdown: refMd, blogRepoDir: blog, imageStoreDir: imageStore, fetchImpl: fetchPng })
+    assert.equal(refResolved.unresolved.length, 0)
+    assert.equal(refResolved.entries.length, 2)
+    assert.equal(refCalls.length, 1)
+    assert.equal(refCalls[0].redirect, 'manual')
+    const refNamed = nameExportImages(refResolved.entries)
+    const refMap = new Map(refNamed.map((e) => [e.originalUrl, e.localPath]))
+    const refRewritten = rewriteMarkdownImages(refMd, refMap)
+    assert.equal(refRewritten.includes('https://cdn.nlark.com'), false, 'reference definition external URL rewritten')
+    assert.equal(refRewritten.includes('](/images/blog.png)') || refRewritten.includes('[local]: /images/blog.png'), false)
+    assert.match(refRewritten, /^\[img\]: images\/001-[a-f0-9]{8}\.png "标题"$/m)
+    assert.match(refRewritten, /^\[local\]: images\/002-[a-f0-9]{8}\.png$/m)
+    assert.equal(refRewritten.includes('![远程参考图][img]'), true)
+    // no external URLs in rendered HTML after rewrite
+    const { renderWechatArticle } = await import('../../src/host/wechat/renderer.js')
+    const rendered = renderWechatArticle(refRewritten)
+    assert.equal(rendered.html.includes('cdn.nlark.com'), false)
+    assert.equal(rendered.html.includes('src="images/001-'), true)
+    // reference bad URL (unsafe scheme) rejected by preflight asset syntax check
+    const { preflightWechat } = await import('../../src/host/wechat/preflight.js')
+    const badRef = preflightWechat({ title: '参考坏图', markdown: '---\ndate: 2026-12-16\n---\n\n![x][bad]\n\n[bad]: javascript:alert(1)\n', cover: { ok: true } })
+    assert.ok(badRef.checks.some((c) => c.id === 'wechat.assets.unresolved' && c.blocks.includes('export')))
+    assert.equal(badRef.gateStatus.export, false)
+    // reference remote 404 blocks export preflight (unresolved)
+    const ref404 = await resolveWechatAssets({ markdown: refMd, blogRepoDir: blog, imageStoreDir: imageStore, fetchImpl: async () => new Response('missing', { status: 404 }) })
+    assert.equal(ref404.entries.length, 1, 'only local resolved')
+    assert.ok(ref404.unresolved.some((u) => u.url.includes('cdn.nlark.com') && u.reason === 'fetch_failed'))
+
+    // redirect to internal/non-whitelist host: redirect:'manual' + reject 3xx, never followed
+    let redirectInit = null
+    const redirectResolved = await resolveWechatAssets({
+      markdown: '![r](https://cdn.nlark.com/yuque/redirect.png)',
+      blogRepoDir: blog,
+      fetchImpl: async (url, init) => { redirectInit = init; return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:9999/secret.png' } }) },
+    })
+    assert.equal(redirectInit.redirect, 'manual')
+    assert.equal(redirectResolved.entries.length, 0)
+    assert.equal(redirectResolved.unresolved[0].reason, 'redirect_rejected')
+    assert.equal(redirectResolved.unresolved[0].status, 302)
+    // redirected flag also rejected even if fetch impl followed
+    const flagged = await resolveWechatAssets({
+      markdown: '![r](https://cdn.nlark.com/yuque/redirect.png)', blogRepoDir: blog,
+      fetchImpl: async () => { const r = new Response(SMALL, { status: 200 }); Object.defineProperty(r, 'redirected', { value: true }); return r },
+    })
+    assert.equal(flagged.entries.length, 0)
+    assert.equal(flagged.unresolved[0].reason, 'redirect_rejected')
+    // download size limit: Content-Length declared too large and streaming body too large
+    const declaredBig = await resolveWechatAssets({
+      markdown: '![big](https://cdn.nlark.com/yuque/big.png)', blogRepoDir: blog, maxDownloadBytes: 1024,
+      fetchImpl: async () => new Response(SMALL, { status: 200, headers: { 'content-length': '104857600' } }),
+    })
+    assert.equal(declaredBig.entries.length, 0)
+    assert.equal(declaredBig.unresolved[0].reason, 'download_too_large')
+    const streamBig = await resolveWechatAssets({
+      markdown: '![big](https://cdn.nlark.com/yuque/big2.png)', blogRepoDir: blog, maxDownloadBytes: 1024,
+      fetchImpl: async () => new Response(new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(2048)); controller.close() } }), { status: 200 }),
+    })
+    assert.equal(streamBig.entries.length, 0)
+    assert.equal(streamBig.unresolved[0].reason, 'download_too_large')
+    const bufBig = await resolveWechatAssets({
+      markdown: '![big](https://cdn.nlark.com/yuque/big3.png)', blogRepoDir: blog, maxDownloadBytes: 10,
+      fetchImpl: async () => ({ status: 200, ok: true, headers: new Headers(), arrayBuffer: async () => SMALL.buffer.slice(SMALL.byteOffset, SMALL.byteOffset + SMALL.byteLength) }),
+    })
+    assert.equal(bufBig.entries.length, 0)
+    assert.equal(bufBig.unresolved[0].reason, 'download_too_large')
+
+    // local path jail: allowed roots only blog, blog/public; image_store prefix only image_store dir
+    const jailMd = [
+      '![sib](secret/s.png)',
+      '![up](../secret/s.png)',
+      '![absup](/../secret/s.png)',
+      '![imgtrav](image_store/../secret/s.png)',
+      '![okstore](image_store/store.png)',
+      '![okstoreup](../image_store/store.png)',
+      '![okblog](/images/blog.png)',
+      '![oklocal](./images/local.png)',
+    ].join('\n\n')
+    const jail = await resolveWechatAssets({ markdown: jailMd, blogRepoDir: blog, imageStoreDir: imageStore })
+    assert.equal(jail.entries.length, 4, JSON.stringify(jail.unresolved))
+    const jailUrls = jail.entries.map((e) => e.originalUrl)
+    assert.deepEqual(jailUrls, ['image_store/store.png', '../image_store/store.png', '/images/blog.png', './images/local.png'])
+    const jailUnresolved = jail.unresolved.map((u) => u.url)
+    assert.equal(jailUnresolved.includes('secret/s.png'), true)
+    assert.equal(jailUnresolved.includes('../secret/s.png'), true)
+    assert.equal(jailUnresolved.includes('/../secret/s.png'), true)
+    assert.equal(jailUnresolved.includes('image_store/../secret/s.png'), true)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

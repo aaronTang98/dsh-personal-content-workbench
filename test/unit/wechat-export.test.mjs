@@ -183,3 +183,52 @@ test('T9 export P2 short title + 53-char base line: 53 title exports with warnin
     fs.rmSync(env.root, { recursive: true, force: true })
   }
 })
+
+test('T9 export reference-style images: localized into images/ in article.html and article.md, broken reference remote 404 blocks prepare (422-like) with no target', async () => {
+  const env = makeEnv()
+  try {
+    const body = '---\nblog: true\nstatus: ready\ndate: 2026-12-16\nauthor: 测试作者\ndescription: 摘要\n---\n\n# 参考图导出\n\n![远程参考图][remote]\n\n![本地参考图][local]\n\n[remote]: https://cdn.nlark.com/yuque/ref-export.png\n[local]: /images/local.png\n'
+    const input = makeInput(env, {
+      title: '参考图导出',
+      body,
+      article: { title: '参考图导出', slug: 'wechat-export-ref' },
+      version: { id: 'version_1', contentHash: 'hash-ref-001', canonicalJson: JSON.stringify({ v: 1, title: '参考图导出', body, meta: { blog: true, status: 'ready', date: '2026-12-16', slug: 'wechat-export-ref', description: '摘要' } }) },
+      fetchImpl: async (url) => {
+        if (String(url).includes('cdn.nlark.com')) return new Response(SMALL, { status: 200, headers: { 'content-type': 'image/png' } })
+        return new Response('missing', { status: 404 })
+      },
+    })
+    const result = await prepareWechatExport(input)
+    const html = fs.readFileSync(path.join(result.exportDir, 'article.html'), 'utf8')
+    const md = fs.readFileSync(path.join(result.exportDir, 'article.md'), 'utf8')
+    const meta = JSON.parse(fs.readFileSync(path.join(result.exportDir, 'meta.json'), 'utf8'))
+    assert.equal(meta.images.length, 2)
+    assert.equal(html.includes('cdn.nlark.com'), false, 'reference-style remote image localized in HTML')
+    assert.equal(html.includes('/images/local.png'), false)
+    assert.equal(md.includes('cdn.nlark.com'), false, 'reference definition rewritten in article.md')
+    assert.equal(/^\[remote\]: images\/001-[a-f0-9]{8}\.png$/m.test(md), true)
+    assert.equal(/^\[local\]: images\/002-[a-f0-9]{8}\.png$/m.test(md), true)
+    assert.equal(html.includes('src="images/001-'), true)
+    assert.equal(html.includes('src="images/002-'), true)
+    for (const image of meta.images) {
+      assert.equal(fs.existsSync(path.join(result.exportDir, image.localName ? 'images' : 'images', image.localName)), true)
+    }
+    // broken reference remote 404 -> preflight_failed, no target dir/staging
+    const bad = makeInput(env, {
+      title: '参考坏图导出',
+      body,
+      article: { title: '参考坏图导出', slug: 'wechat-export-ref-bad' },
+      version: { id: 'version_1', contentHash: 'hash-ref-002', canonicalJson: JSON.stringify({ v: 1, title: '参考坏图导出', body, meta: { blog: true, status: 'ready', date: '2026-12-16', slug: 'wechat-export-ref-bad', description: '摘要' } }) },
+      fetchImpl: async () => new Response('missing', { status: 404 }),
+    })
+    await assert.rejects(() => prepareWechatExport(bad), (error) => {
+      assert.equal(error.code, 'preflight_failed')
+      assert.ok(error.details.checks.some((c) => c.id === 'wechat.assets.unresolved' && c.blocks.includes('export')))
+      return true
+    })
+    assert.equal(fs.existsSync(path.join(env.exportDir, 'wechat', '2026-12-16-wechat-export-ref-bad')), false)
+    assert.deepEqual(fs.readdirSync(path.join(env.exportDir, 'wechat')).filter((n) => n.startsWith('.staging-') || n.startsWith('.old-')), [])
+  } finally {
+    fs.rmSync(env.root, { recursive: true, force: true })
+  }
+})
