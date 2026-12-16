@@ -1,5 +1,7 @@
 # T4 队列/jobs/日志/脱敏/产物存储 — 实现报告
 
+- 最终分支状态（T2–T4 + T1 修复 + P2 修复后，OBS-04）：`m1/t1-foundation`；历史 `afb0487`→`8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`→T1 修复 `b966d84`→P2 修复 `a761f49`→OBS-04 文档小修（最终 HEAD 见交付消息）。最终全量 `npm test` exit 0：unit **89/89** + contract 1/1 + integration 1/1 + security 4/4 = **95**；Node24.22.3 unit 89/89；`secret-scan` 34 files 0 hits；`probe:dsh` 全 true（dist sha256 `620352b3…`，`dirNameIndependent:true`）；详见 `docs/t2-t4-final-report.md`。
+
 - 分支：`m1/t1-foundation`（基于 T3 `2275f76`；本地提交，不 push/不合并）
 - 范围：`src/host/domain/{queue,jobs,logging,redact,artifacts,exports}.js`；不做具体渠道 job 执行逻辑。
 

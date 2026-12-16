@@ -3,6 +3,7 @@
 > 分支：`m1/t1-foundation`（唯一最终分支；本地未 push/未合并 main `13db977`）
 > Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
 > 日期：2026-12-17
+> 最终 HEAD：`a761f49`（P2）+ OBS-04 文档小修 commit（仅文档）；最终分支 `m1/t1-foundation`。
 > 说明：T1 隔离硬防护（§13.3 + OBS-01 + OBS-03）已获 sa 复核通过；本报告记录 T2–T4 保留提交、T1 修复 commit 叠加位置、P2 审校版本盲区修复、DTO 裁定登记及最终全量验证。
 
 ## 1. 最终分支与新旧 commit 对照
@@ -17,7 +18,8 @@
 | 4 | `2275f76` | T3 确认门与审计（actors/events/confirm） |
 | 5 | `4be0efb` | T4 队列/jobs/日志脱敏/产物与导出存储 |
 | 6 | `b966d84` | T1 测试隔离硬防护 + OBS-01 + OBS-03（叠加在 `4be0efb` 之上） |
-| 7 | **P2 修复 commit（本报告提交；最终 SHA 见交付消息）** | 修复 `evaluateReview` 审校版本盲区 + 回归测试 + DTO 裁定登记/报告 |
+| 7 | `a761f49` | P2 修复：`evaluateReview` 审校版本盲区 + 回归测试 + DTO 裁定登记/报告 |
+| 8 | 本 OBS-04 文档小修 commit（最终 HEAD，SHA 见交付消息） | 仅文档：更新 t1/t2/t3/t4 报告数字/最终分支状态/profile 表述（不改代码） |
 
 新旧 SHA 对照：
 - T1 隔离修复旧 SHA：`2287ecd`（在临时 T1-only 分支 `m1/t1-foundation` 上获 sa 复核通过的等价修复）；按 CEO 要求把该修复以 `b966d84` 叠加在保留 T2–T4 提交的最终分支 `4be0efb` 之上（内容为同一份 §13.3/§13.2 修复；相对 `2287ecd` 仅额外并入 T2–T4 `queue.test.mjs` restart 用例 fake-home 适配与 `docs/t1-report.md` 分支历史说明）。旧分支 `m1/t2-t4-draft @4be0efb`、临时 `m1/t1-fix-2287ecd @2287ecd` 仅作本地引用保留，不是最终分支、未 push。
@@ -73,6 +75,7 @@
   - T2 `/tmp/pcw-t2-negative-controls.log`（4 项）、T3 `/tmp/pcw-t3-negative-controls.log`（5 项）、T4 `/tmp/pcw-t4-negative-controls.log`（6 项）此前均红后还原；P2 `/tmp/pcw-t2-p2-negative-controls.log`（2 项 red）。
 - 边界：`~/.dsh/personal-content-workbench` 不存在；main 仍 `13db977` 未改、分支未 push/未合并、worktree 干净；`cordis.patch.yml` 未改；desktop `package.json`/`.dsh-market` 的 mtime/size 更新与运行中的 DSH/Orca 宿主自身活动一致（本仓库无 profile 写入代码；所有测试用 `/tmp` fake home；观察 `/tmp/pcw-t1-profile-guard.log`）；无 `/tmp/pcw-test-*` 残留。
 - 证据：T1 报告 `docs/t1-report.md`；T2/T3/T4 报告 `docs/t2-report.md`、`docs/t3-report.md`、`docs/t4-report.md`；本报告 `docs/t2-t4-final-report.md`。
+- OBS-04（文档小修，非阻断）：`docs/t1-report.md` §1/§7 的 `secret-scan` 数字已由 17 更新为最终 34 files/0 hits；§1 profile 表述已与 §8 统一（`cordis.patch.yml` 未改；desktop `package.json`/`.dsh-market` 03:11 外部宿主更新）；t2/t3/t4 报告已追加最终分支 HEAD/测试数说明（不改代码）。
 
 ## 6. T5 前置登记（不实现）
 

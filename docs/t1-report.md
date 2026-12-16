@@ -1,7 +1,7 @@
 # T1 可测性基座与数据层 — 实现报告
 
 > 任务：Phase 1 / T1（契约 §9.2 T1 + §13 M0 裁决修订 + §13.3 测试隔离硬防护 + QA 测试策略 v1.4）
-> 历史与修复提交：`m1/t1-foundation` 保留 `afb0487`→`8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`（不改写/不重排已有提交）；T1 测试隔离硬防护修复 commit 位于 `4be0efb` 之上（含 §13.3 + OBS-01 + OBS-03；详见 §6）。按 CEO 指示 T2–T4 提交保留在分支上，待 T1 修复复核通过后再由 sa 评审。
+> 最终分支与历史：`m1/t1-foundation`（唯一最终分支）保留 `afb0487`→`8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`→T1 修复 `b966d84`→P2 审校版本盲区修复 `a761f49`；本 OBS-04 文档小修 commit 叠加在 `a761f49` 之上（最终 HEAD SHA 见交付消息；详情见 `docs/t2-t4-final-report.md`）。已有提交未改写/未重排。
 > 分支：`m1/t1-foundation`（从 `main` `13db977` 新建独立 worktree `/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`；本地提交，不 push）
 > 日期：2026-12-17
 > 范围：本轮只做 T1；未实现 T2 领域状态机、T5 业务路由、渠道适配器、client 6 视图或任何微信 API/凭证。
@@ -9,15 +9,15 @@
 ## 1. 结论摘要
 
 - **T1 全部验收点通过**：
-  - 测试：全分支 `npm test`（含 T2–T4 测试 + 安全网包装）exit 0：`unit 87/87`、`contract 1/1`、`integration 1/1`、`security 4/4`（共 93 条）；其中 T1 层 unit 45/45（原 40 + 隔离/构建回归 5 条）。`npm test` 经 `scripts/run-tests.mjs` 包装，输出 `[suite-guard] ok:true, unchanged:true, existsBefore:false, existsAfter:false`。
-  - 全部 `test/unit` 在 DSH 宿主嵌入 Node **24.22.3** 下也通过（87/87）。
+  - 测试（最终分支含 T2–T4 + P2）：`npm test`（`scripts/run-tests.mjs`）exit 0：`unit 89/89`、`contract 1/1`、`integration 1/1`、`security 4/4`（共 95 条）；其中 T1 层 unit 45/45（原 40 + 隔离/构建回归 5 条）。`npm test` 输出 `[suite-guard] ok:true, unchanged:true, existsBefore:false, existsAfter:false`。
+  - 全部 `test/unit` 在 DSH 宿主嵌入 Node **24.22.3** 下也通过（89/89）。
   - `npm run check:independence` exit 0（仅扫描 `package.json` + `src/`，0 命中；空 src 通过、注入违规可红）。
-  - `npm run test:secret-scan` exit 0（17 files 0 hits；临时哨兵正控 exit 1）。
+  - `npm run test:secret-scan` exit 0（34 files 0 hits；临时哨兵正控 exit 1）。
   - `npm run probe:dsh` exit 0（build 可重复、dist 一致、`dirNameIndependent:true`、动态 module id 守卫、bundle 字段）。
   - `npm run build:client` 产出 `dist/client.js` 7941 B，sha256 `620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea`；同代码在两个不同 checkout 目录名下构建逐字节一致（见 §6 OBS-01）。
   - 隔离 DSH 0.3.0-rc.2 真实宿主冒烟通过：T1 bundle 经 `/tmp` 隔离 profile 加载，带 token cookie `GET /content-api/ping` → 200 JSON；无 cookie → 401 `unauthorized` JSON；坏 Host → DSH 层 403 `forbidden`；跨站 Origin POST → 403 `forbidden`；未知路由 → 404 `not_found`；数据目录建在 `/tmp`（证据 `/tmp/pcw-t1-smoke/host.log`）。
 - **负控全部有红证**：5 项变异负控（临时改坏实现 → 对应用例必红 → 还原）全部被测试抓住，日志 `/tmp/pcw-t1-negative-controls.log`；另有内置负控用例（损坏迁移、快照夹带哨兵、生产路径守卫、`yuque.token` 直写 DSH 凭证映射、信任栅栏缺失头等）。
-- **边界状态**：最终 `~/.dsh/personal-content-workbench` 不存在；真实 `~/.dsh/profiles/desktop/{package.json,cordis.patch.yml}` 未修改（mtime 仍为 02:27:35 / 01:19:46）；无 `/tmp/pcw-test-*` 残留。§13.3 测试隔离硬防护已落地：所有测试/helper 只用 `/tmp` fake home；`npm test` 经 `scripts/run-tests.mjs` 在四层测试前后核对真实 prod path 存在/元数据，变化即非零失败且不自动删除；「禁用守卫」变异已用 fake home 重跑，真实路径前后均不存在（证据见 §6）。
+- **边界状态**：最终 `~/.dsh/personal-content-workbench` 不存在；`~/.dsh/profiles/desktop/cordis.patch.yml` 未修改（mtime 02:27:35/size 2154）；`~/.dsh/profiles/desktop/package.json` 与 `.dsh-market/` 在 03:11 窗口出现 mtime/size 更新，与运行中的 DSH/Orca 宿主自身活动一致（本仓库 test/src/scripts 无写入 profile 路径，测试均使用 `/tmp` fake home；观察日志 `/tmp/pcw-t1-profile-guard.log`；见 §8）；无 `/tmp/pcw-test-*` 残留。§13.3 测试隔离硬防护已落地：所有测试/helper 只用 `/tmp` fake home；`npm test` 经 `scripts/run-tests.mjs` 在四层测试前后核对真实 prod path 存在/元数据，变化即非零失败且不自动删除；「禁用守卫」变异已用 fake home 重跑，真实路径前后均不存在（证据见 §6）。
 
 ## 2. 环境与隔离
 
@@ -136,14 +136,14 @@
 cd /Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1
 npm install
 npm run build:client                 # 7941 B; sha256 620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea
-npm test                             # 包装脚本四层（全分支含 T2–T4）：unit 87 + contract 1 + integration 1 + security 4 = 93, exit 0
+npm test                             # 包装脚本四层（最终分支含 T2–T4 + P2）：unit 89 + contract 1 + integration 1 + security 4 = 95, exit 0
                                      # [suite-guard] ok:true, existsBefore:false, existsAfter:false, unchanged:true
 node scripts/check-independence.mjs  # ok, violations []
-node scripts/secret-scan.mjs         # ok, 17 files / 0 hits
+node scripts/secret-scan.mjs         # ok, 34 files / 0 hits
 npm run probe:dsh                    # ok, buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard...
 # 嵌入 Node 24.22.3 复核：
 DSH_DESKTOP_NODE_EXECUTABLE="/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness" \
-  "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/bin/node" --test "test/unit/**/*.test.mjs"  # 87/87
+  "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/bin/node" --test "test/unit/**/*.test.mjs"  # 89/89
 ```
 
 - 真实宿主冒烟：`/tmp/pcw-t1-smoke/host.log`（隔离 DSH_HOME/profile，`link:` T1 worktree；接口结果见 §1）。
@@ -152,7 +152,7 @@ DSH_DESKTOP_NODE_EXECUTABLE="/Applications/DeepSeek Harness.app/Contents/MacOS/D
 ## 8. 边界、清理确认与风险
 
 - **边界确认**：未改 main、未 push、未合并；未触碰 `vitepress-blog`、外部写接口、微信凭证/API、其它插件数据目录；`~/.dsh/profiles/desktop/cordis.patch.yml` 未改（mtime 02:27:35/size 2154）；`~/.dsh/profiles/desktop/package.json` 与 `.dsh-market/` 在 03:11 出现 mtime/size 更新，与运行中的 DSH/Orca 宿主自身活动一致（同时间段宿主也在写 `~/.dsh/storages/session_projcache`、skills 等；本仓库 test/src/scripts 无写入 profile 路径，测试全部使用 `/tmp` fake home/temp；证据 `/tmp/pcw-t1-profile-guard.log`；未手动改真实 profile）；`~/.dsh/personal-content-workbench` 不存在（`npm test` 安全网记录 `existsBefore:false, existsAfter:false, unchanged:true`；禁用守卫变异重跑前后均不存在，见 §6）；无 `/tmp/pcw-test-*` 残留；隔离宿主进程已停止，证据保留在 `/tmp/pcw-t1-smoke`（可 `rm -rf /tmp/pcw-t1-smoke` 清理）。
-- **分支与修复 commit 范围**：按 CEO 指示，`m1/t1-foundation` 保留既有提交顺序 `8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`，T1 隔离修复 commit 叠加在 `4be0efb` 之上（不重排/不改写已有提交）；修复 commit 含 T1 文件（paths/app/credentials/CLI/build-client/probe/run-tests/helpers/guard 与回归/suite-guard/build 测试、docs/t1-report.md、dist/client.js），并按 CEO 要求把 T2–T4 新增测试（queue.test 的 restart 用例）也改用 fake home；T2–T4 的既有提交未改动、等待 T1 修复复核通过后由 sa 评审（DTO 双命名、T4 cancel 事件、启动恢复 queued、本地 createVersion stale 等偏差均等 sa 裁决，不自行改契约）。
+- **分支与修复 commit 范围**：最终分支 `m1/t1-foundation` 保留既有提交顺序 `afb0487`→`8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`，T1 修复 `b966d84` 叠加在 `4be0efb` 之上，P2 修复 `a761f49` 叠加其后，本 OBS-04 文档小修 commit 为最终 HEAD；已有提交未改写/未重排，临时侧分支已删除。T1 修复 commit 含 T1 文件（paths/app/credentials/CLI/build-client/probe/run-tests/helpers/guard 与回归/suite-guard/build 测试、docs/t1-report.md、dist/client.js），并按 CEO 要求把 T2–T4 新增测试（queue.test 的 restart 用例）也改用 fake home；T2–T4 偏差已获 sa 接受（confirm gate/actor、T4 cancel 写 job.failed、queued+running→interrupted、jobs 无 channel_id 进程内锁、refresh/version 行为）；DTO 裁定见 `docs/t2-t4-final-report.md`。
 - **OBS 裁决落实**：OBS-01 已在本修复 commit 修复（构建与目录名无关 + 重新生成 dist + 双目录测试/probe）；OBS-03 已修复（memory source `'memory'` + 契约 §2.6 枚举说明 + 测试）；OBS-02（T5/T10 真宿主冒烟 HTTP 结果摘要写入 `host.log`）按裁决留待 T5/T10，不在 T1 扩展。
 - **留给后续任务的范围边界**：T2 业务状态机/hash/ideas/articles/links 服务；T5 18 个 `content_*` 工具与全部 `/content-api/*` 路由（T1 仅 `/content-api/ping` + 404 骨架）；T6 Client 6 视图；T8 完整微信 HTML gate（当前 `check:wechat-html` 为基线占位）；T10 站点 exec 使用 `exec` 默认实现。
 - **风险/注意**：
