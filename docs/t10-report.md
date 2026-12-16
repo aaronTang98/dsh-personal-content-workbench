@@ -25,7 +25,7 @@
 负控日志：`/tmp/pcw-t10-negative-controls.log`。
 
 ## 3. 验证（T10 干净 HEAD）
-- 新增 T10 测试 3 条（integration 2 + contract 1）；全量 `npm test` exit 0 **167/167**（unit 124 + contract 14 + integration 27 + security 4；suite-guard `ok:true unchanged:true existsBefore/After:false`；`/tmp/pcw-t10-final-npmtest3.log`）。
+- 新增 T10 测试 3 条（integration 2 + contract 1）；全量 `npm test` exit 0 **167/167**（unit 124 + contract 15 + integration 27 + security 4；suite-guard `ok:true unchanged:true existsBefore/After:false`；`/tmp/pcw-t10-final-npmtest3.log`）。
 - 嵌入 Node 24.22.3 全量 **167/167** exit 0（`/tmp/pcw-t10-final-node24c.log`）。
 - `npm run probe:dsh`：全 true（dist 未变 `35f43e1e7bb9b3992e53e7d42a577879b58482c75a2c96b663f14414c524df9b`/68454 B；`/tmp/pcw-t10-final-probe.log`）。
 - `node scripts/check-independence.mjs`：70/0；`node scripts/secret-scan.mjs`：70/0。
@@ -63,9 +63,14 @@ QA 对 `dfbc880` 复验发现 BUG-20261217-09：`runCommand` 传给 `deps.exec.r
 
 - 审校 findings 递归 `redactDeep`（review errors/warnings 中的 token 也脱敏）；新增直接 adapter 日志收集器测试（绕过 queue/logging 二次脱敏）：fixture sync 返回含 TOKEN_PROBE/token stderr/审校 warning token 的 stdout/stderr，直接 log collector 必须收到 stdout/stderr 且不含明文 token，review findings 不含明文 token；同时断言 preview/Gate A 的 jobs/events DB 查询无 token。
 - 负控 `/tmp/pcw-t10-bug09-negative-controls.log` 两类均红后还原：① 去掉输出转发/fallback → 日志断言红（fail 1）；② 去掉 `redactText`/`redactDeep` 脱敏 → 直接收集器测试红（fail 1）；还原后 T10 5/5 绿，原 5+4 项负控保持。
-- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **173/173**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **173/173**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
+- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **176/176**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **176/176**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
 
 ## T11/T12 后续状态（2026-12-17）
 
 - T11 手工渠道 manual-export（jianshu/generic 真实适配器+每渠道导出包 md/html/meta/images/copy-checklist、图片资产门禁、mark-published 回填校验/幂等/事件、任务/链接/stale 回归）与 T12（18 个 content_* 工具全量接线核对、Client AI 辅助入口/修订任务看板/外部链接 UI/手工导出与回填 UI、dist 重建 sha `f28ae653…`/88214 B）已完成，基于 T10 最终 `aae494d` 新增 T11/T12 commits；未 push/未合并 main，T13 冻结。
-- 最新全量 npm test **173/173**（unit124+contract14+integration31+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 173/173；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 70/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。
+- 最新全量 npm test **176/176**（unit124+contract15+integration33+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 176/176；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 70/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。
+
+## T13 后续状态（2026-12-17）
+
+- T13 M7（E2E 演练支持/备份恢复复查/安全扫描/打包文档/AC 证据矩阵）已完成，基于 T11/T12 最终 `b83ffc5` 新增 T13 commit；未 push/未合并 main，真实环境零触碰，未执行真实 deploy/push/真实语雀写。交付：`test/integration/t13-e2e.test.mjs`（`npm run test:e2e`，选题导入→refresh→预检→站点预览/Gate A/Gate B fake deploy/verify→公众号导出→手工导出+回填→修订 stale+revise→Orca 53 字 fixture）、`test/integration/t13-backup-e2e.test.mjs`、`test/contract/t13-package-contract.test.mjs`、`test/fixtures/e2e/orca-article.md`；`README.md` 完整文档+L4 runbook；`docs/acceptance-matrix.md` AC-1..AC-12；`docs/t13-report.md`。
+- 最新全量 npm test **176/176**（unit124+contract15+integration33+security4；suite-guard false/false/unchanged；`/tmp/pcw-t13-npmtest.log`）；Node24 176/176；probe 全 true+distMatchesBuild（dist f28ae653…/88214 B 不变）；independence/secret-scan 70/0；T13 负控 `/tmp/pcw-t13-negative-controls.log` 3 项红还原绿；npm pack dry-run 189 files 含 dist/docs/icon/cordis/README（`/tmp/pcw-t13-pack.json`）；T5/T7/T9/T10/T11/T12 回归保持。等 sa 评审 + qa 独立验证 → Phase 1 最终验收（qa 准出 + owner 确认）。

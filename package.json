@@ -40,7 +40,8 @@
     "check:wechat-html": "node scripts/check-wechat-html.mjs",
     "probe:dsh": "node scripts/probe-dsh.mjs",
     "snapshot:export": "node scripts/snapshot-export.mjs",
-    "snapshot:restore": "node scripts/snapshot-restore.mjs"
+    "snapshot:restore": "node scripts/snapshot-restore.mjs",
+    "test:e2e": "node --test test/integration/t13-e2e.test.mjs"
   },
   "dependencies": {
     "markdown-it": "15.1.0",
