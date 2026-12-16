@@ -271,3 +271,47 @@ test('T9 integration: baseline blockers (broken local image, unsupported mermaid
     await ctxRemote.host.close()
   }
 })
+
+test('T9 integration BUG-20261217-07/08: >1MB compressible image passes adapter preflight/prepare/mark-published, compresses <=1MB; preflight response/event payload contain no asset buffer and stay small', async () => {
+  const LARGE = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'wechat', 'images', 'large.png'))
+  assert.ok(LARGE.length > 1024 * 1024)
+  const body = '---\nblog: true\nstatus: ready\ndate: 2026-12-16\nauthor: 测试作者\ndescription: 摘要\n---\n\n# 大图文章\n\n![大图](/images/t9-large.png)\n'
+  const ctx = await createT5Host({ config: hostConfig(), yuqueSource: sourceWithBodies({ 't9-large': body }) })
+  const { host, api, env, blogRepoDir } = ctx
+  try {
+    fs.mkdirSync(path.join(blogRepoDir, 'public', 'images'), { recursive: true })
+    fs.writeFileSync(path.join(blogRepoDir, 'public', 'images', 't9-large.png'), LARGE)
+    const { article } = await createArticleWithVersion(ctx, { title: '大图文章', slug: 't9-large' })
+    const pf = await api('POST', `/articles/${article.id}/preflight`, { channelIds: ['wechat'] })
+    assert.equal(pf.status, 200, pf.text)
+    assert.ok(pf.text.length < 200000, `preflight response should not embed image buffer, got ${pf.text.length}`)
+    assert.equal(pf.text.includes('"buffer"'), false)
+    const w = pf.json.data.results[0]
+    assert.equal(w.checks.some((c) => c.id === 'wechat.image.size'), false, 'compressible >1MB image must not trigger image.size')
+    assert.equal(w.gateStatus.export, true)
+    assert.equal(w.gateStatus.manual, true)
+    const event = host.services.db.get("SELECT payload_json FROM events WHERE action = 'preflight.completed' ORDER BY rowid DESC LIMIT 1")
+    assert.ok(event)
+    assert.equal(event.payload_json.includes('"buffer"'), false)
+    assert.ok(event.payload_json.length < 200000, `preflight event payload should stay small, got ${event.payload_json.length}`)
+    const prep = await api('POST', `/articles/${article.id}/prepare`, { channelId: 'wechat' })
+    assert.equal(prep.status, 200, prep.text)
+    const job = await host.services.queue.waitForJob(prep.json.data.jobId, { timeoutMs: 10000 })
+    assert.equal(job.status, 'succeeded', job.error)
+    const exportDir = path.join(env.exportDir, 'wechat', '2026-12-16-t9-large')
+    const meta = JSON.parse(fs.readFileSync(path.join(exportDir, 'meta.json'), 'utf8'))
+    assert.equal(meta.preflight.gateStatus.export, true)
+    assert.equal(meta.preflight.gateStatus.manual, true)
+    assert.equal(meta.images.length, 1)
+    assert.ok(meta.images[0].bytes > 1024 * 1024)
+    assert.ok(meta.images[0].compressedBytes <= 1024 * 1024, `compressed image must be <=1MB, got ${meta.images[0].compressedBytes}`)
+    const imageFile = path.join(exportDir, 'images', meta.images[0].localName)
+    assert.equal(fs.statSync(imageFile).size, meta.images[0].compressedBytes)
+    assert.ok(fs.statSync(imageFile).size <= 1024 * 1024)
+    const marked = await api('POST', '/publications/mark-published', { articleId: article.id, channelId: 'wechat', url: 'https://mp.weixin.qq.com/s/t9-large' })
+    assert.equal(marked.status, 200, marked.text)
+    assert.equal(marked.json.data.publication.status, 'manual_done')
+  } finally {
+    await host.close()
+  }
+})

@@ -79,6 +79,19 @@ function extractHtmlImages(html) {
   return refs
 }
 
+function sanitizeAssetSummary(entry) {
+  if (typeof entry === 'string') return { url: entry }
+  if (!entry || typeof entry !== 'object') return { url: '' }
+  const out = {}
+  const allowed = ['url', 'src', 'href', 'originalUrl', 'reason', 'message', 'status', 'ok', 'resolved', 'missing', 'tooLarge', 'oversized', 'formatSupported', 'supported', 'bytes', 'originalBytes', 'compressedBytes', 'compressedSizeBytes', 'sizeBytes', 'width', 'height', 'mime', 'ext', 'sha256', 'hash8', 'cacheFileName', 'localName', 'name', 'alt', 'error']
+  for (const key of allowed) {
+    if (entry[key] === undefined) continue
+    if (key === 'buffer' || Buffer.isBuffer(entry[key])) continue
+    out[key] = entry[key]
+  }
+  return out
+}
+
 function collectAssetStatus(input, markdown, html) {
   const unresolved = []
   const oversized = []
@@ -88,21 +101,26 @@ function collectAssetStatus(input, markdown, html) {
     const key = `unresolved:${url}:${entry?.reason ?? ''}`
     if (seen.has(key)) return
     seen.add(key)
-    unresolved.push(typeof entry === 'object' && entry !== null ? { ...entry, ...(url ? { url } : {}) } : { url, reason: 'unresolved' })
+    const summary = sanitizeAssetSummary(entry)
+    unresolved.push({ ...summary, ...(url ? { url } : {}), ...(summary.reason ? {} : { reason: 'unresolved' }) })
   }
   const addOversized = (entry) => {
     const url = typeof entry === 'string' ? entry : (entry?.url ?? entry?.src ?? entry?.name ?? '')
     const key = `oversized:${url}:${entry?.reason ?? ''}`
     if (seen.has(key)) return
     seen.add(key)
-    oversized.push(typeof entry === 'object' && entry !== null ? { ...entry, ...(url ? { url } : {}) } : { url, reason: 'image_size' })
+    const summary = sanitizeAssetSummary(entry)
+    oversized.push({ ...summary, ...(url ? { url } : {}), ...(summary.reason ? {} : { reason: 'image_size' }) })
   }
   const visitEntry = (entry) => {
     if (!entry || typeof entry !== 'object') return
     const failed = entry.ok === false || entry.resolved === false || entry.unresolved === true || entry.missing === true || entry.status === 'failed' || entry.error !== undefined || entry.localPath === null
     if (failed) addUnresolved(entry)
+    const compressedCandidates = [entry.compressedSizeBytes, entry.compressedBytes].filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value))).map(Number)
+    const rawCandidates = [entry.sizeBytes, entry.bytes, entry.size].filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value))).map(Number)
+    const effectiveSize = compressedCandidates.length > 0 ? Math.max(...compressedCandidates) : (rawCandidates.length > 0 ? Math.max(...rawCandidates) : null)
     const tooLarge = entry.tooLarge === true || entry.oversized === true || entry.formatSupported === false || entry.supported === false ||
-      [entry.compressedSizeBytes, entry.compressedBytes, entry.sizeBytes, entry.bytes, entry.size].some((value) => Number.isFinite(Number(value)) && Number(value) > IMAGE_LIMIT_BYTES)
+      (effectiveSize !== null && effectiveSize > IMAGE_LIMIT_BYTES)
     if (tooLarge) addOversized(entry)
   }
   const visitStatus = (status) => {
@@ -337,8 +355,8 @@ export function preflightWechat(input = {}, options = {}) {
     assets: {
       unresolved: assetStatus.unresolved,
       oversized: assetStatus.oversized,
-      images: Array.isArray(safeInput.assets?.images) ? safeInput.assets.images : [],
-      ordered: Array.isArray(safeInput.assets?.ordered) ? safeInput.assets.ordered : [],
+      images: Array.isArray(safeInput.assets?.images) ? safeInput.assets.images.map(sanitizeAssetSummary) : [],
+      ordered: Array.isArray(safeInput.assets?.ordered) ? safeInput.assets.ordered.map(sanitizeAssetSummary) : [],
     },
     cover,
   }

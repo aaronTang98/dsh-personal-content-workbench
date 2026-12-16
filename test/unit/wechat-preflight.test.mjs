@@ -252,3 +252,47 @@ test('T8 preflight BUG-20261217-06: prose Mermaid/ECharts/审稿意见/SEO 报�
   assert.ok(internal.checks.some((c) => c.id === 'wechat.html.gate' && c.blocks.includes('export')))
   assert.equal(internal.gateStatus.export, false)
 })
+
+test('T9 preflight BUG-20261217-07/08: compressed bytes used for image size (raw >1MB compressible passes); oversized still blocks; asset buffer stripped from checks/result JSON', () => {
+  // compressible >1MB original (raw bytes > 1MB) with compressedBytes <=1MB must pass; buffer must not leak
+  const compressible = preflightWechat(baseInput({
+    title: '可压缩大图',
+    markdown: '# 可压缩大图\n\n![大图](/images/t9-large.png)',
+    cover: { ok: true },
+    assets: { images: [{ url: '/images/t9-large.png', ok: true, bytes: 1558502, compressedBytes: 234624, originalBytes: 1558502, compressedSizeBytes: 234624, buffer: Buffer.alloc(65536, 7), mime: 'image/jpeg', ext: 'jpg', width: 720, height: 720, sha256: 'a'.repeat(64) }] },
+  }))
+  assert.equal(compressible.checks.some((c) => c.id === 'wechat.image.size'), false)
+  assert.equal(compressible.gateStatus.export, true)
+  assert.equal(compressible.gateStatus.manual, true)
+  assert.equal(compressible.gateStatus.draft_push, true)
+  const json = JSON.stringify(compressible)
+  assert.equal(json.includes('"buffer"'), false)
+  assert.equal(json.includes('data:'), false)
+  assert.equal(compressible.assets.images[0].buffer, undefined)
+  assert.equal(compressible.assets.images[0].compressedBytes, 234624)
+  assert.ok(json.length < 20000, `preflight result should stay small, got ${json.length}`)
+  // compressedSizeBytes alone >1MB blocks all baseline gates
+  const oversized = preflightWechat(baseInput({
+    title: '不可压缩大图',
+    markdown: '# 不可压缩大图\n\n![大图](/images/t9-large.png)',
+    cover: { ok: true },
+    assets: { images: [{ url: '/images/t9-large.png', ok: true, bytes: 2000000, compressedSizeBytes: 1048577, buffer: Buffer.alloc(65536, 9), reason: 'too_large' }] },
+  }))
+  const sizeCheck = oversized.checks.find((c) => c.id === 'wechat.image.size')
+  assert.ok(sizeCheck)
+  assert.equal(sizeCheck.severity, 'block')
+  assert.deepEqual(sizeCheck.blocks, ['export', 'manual', 'draft_push'])
+  assert.equal(oversized.gateStatus.export, false)
+  assert.equal(JSON.stringify(oversized).includes('"buffer"'), false)
+  assert.equal(JSON.stringify(sizeCheck).length < 2000, true)
+  // unresolved entry with buffer also sanitized
+  const unresolved = preflightWechat(baseInput({
+    title: '坏图',
+    markdown: '# 坏图\n\n![坏图](/images/missing.png)',
+    cover: { ok: true },
+    assets: { unresolved: [{ url: '/images/missing.png', reason: 'file_missing', buffer: Buffer.alloc(4096, 1) }], images: [{ url: '/images/missing.png', ok: false, buffer: Buffer.alloc(4096, 2) }] },
+  }))
+  assert.ok(unresolved.checks.some((c) => c.id === 'wechat.assets.unresolved' && c.blocks.includes('export')))
+  assert.equal(JSON.stringify(unresolved).includes('"buffer"'), false)
+  assert.equal(JSON.stringify(unresolved).length < 20000, true)
+})
