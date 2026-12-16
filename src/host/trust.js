@@ -2,11 +2,12 @@
 // Ref: contract §1.4 + §13.2.2 (use connection.admit; no legacy rejection API).
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
-function sendJson(res, status, payload) {
+function sendJson(res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload)
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
+    ...extraHeaders,
     'content-length': Buffer.byteLength(body),
   })
   res.end(body)

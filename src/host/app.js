@@ -21,6 +21,9 @@ import { createArtifactsService } from './domain/artifacts.js'
 import { createExportsService } from './domain/exports.js'
 import { createJobsService } from './domain/jobs.js'
 import { createQueueService } from './domain/queue.js'
+import { createTasksService } from './domain/tasks.js'
+import { createCommentsService } from './domain/comments.js'
+import { createDefaultAdapters } from './channels/index.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
 import { assertTestDataDirAllowed, defaultDataDir, defaultLegacyTokenFile, expandTilde, resolveDirs } from './domain/paths.js'
@@ -199,7 +202,8 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   const resolveActor = deps.resolveActor ?? (() => ({ type: 'ui', id: 'ui:local' }))
   const trust = { ...(merged.trust ?? {}), ...(deps.trust ?? {}) }
   const queue = { ...(merged.queue ?? {}), ...(deps.queue ?? {}) }
-  const adapters = deps.adapters ?? {}
+  const defaultAdapters = createDefaultAdapters({ config: merged })
+  const adapters = deps.adapters ?? defaultAdapters
 
   let secretsRegistry = deps.secretsRegistry ?? createSecretsRegistry()
   if (deps.credentials?.registry) secretsRegistry = deps.credentials.registry
@@ -288,11 +292,15 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   let ideasService = null
   let articlesService = null
   let versionsService = null
+  let tasksService = null
+  let commentsService = null
   if (dbService) {
     linksService = createLinksService({ db: dbService, events: domainEvents, clock, ids, resolveActor })
     ideasService = createIdeasService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService })
     articlesService = createArticlesService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService, reviewProvider })
     versionsService = createVersionsService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService })
+    tasksService = createTasksService({ db: dbService, events: domainEvents, clock, ids, resolveActor, links: linksService })
+    commentsService = createCommentsService({ db: dbService, events: domainEvents, clock, ids, resolveActor })
   }
 
   const services = {
@@ -310,6 +318,10 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     ideas: ideasService,
     articles: articlesService,
     versions: versionsService,
+    tasks: tasksService,
+    comments: commentsService,
+    defaultAdapters,
+    yuqueSource: deps.yuqueSource ?? null,
     config: merged,
     appVersion: merged.appVersion,
     dataDir: merged.dataDir,

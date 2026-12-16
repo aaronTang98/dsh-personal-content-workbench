@@ -45,6 +45,11 @@ export function createQueueService({
     try { return logging.logFilePath(jobId) } catch { return null }
   }
 
+  async function invokeHook(hook, ...args) {
+    if (typeof hook !== 'function') return
+    try { await hook(...args) } catch { /* hooks must not break job state */ }
+  }
+
   function registerHandler(type, handler) {
     if (typeof type !== 'string' || type.length === 0) throw createError('bad_request', 'handler type 必填', { field: 'type' })
     if (typeof handler !== 'function') throw createError('bad_request', 'handler 必须是函数', { field: 'handler' })
@@ -102,7 +107,7 @@ export function createQueueService({
   }
 
   function startJob(row) {
-    const info = meta.get(row.id) ?? { handler: handlersByType.get(row.type) ?? null, key: null, timeoutMs: jobTimeoutDefaults[row.type] ?? defaultTimeoutMs, actor: undefined }
+    const info = meta.get(row.id) ?? { handler: handlersByType.get(row.type) ?? null, key: null, timeoutMs: jobTimeoutDefaults[row.type] ?? defaultTimeoutMs, actor: undefined, hooks: {} }
     let started
     try {
       started = jobs.markStarted(row.id, { actor: info.actor })
@@ -133,7 +138,10 @@ export function createQueueService({
     if (typeof handler !== 'function') {
       log.line('[job] failed: no handler registered')
       if (!disposing) {
-        try { jobs.markFailed(jobId, createError('job_failed', '未注册该类型 job handler'), { actor: info.actor }) } catch { /* ignore */ }
+        try {
+          const failed = jobs.markFailed(jobId, createError('job_failed', '未注册该类型 job handler'), { actor: info.actor })
+          await invokeHook(info.hooks?.onFailed, failed, createError('job_failed', '未注册该类型 job handler'), { timedOut: false, cancelled: false })
+        } catch { /* ignore */ }
       }
       return
     }
@@ -167,20 +175,25 @@ export function createQueueService({
         if (outcome.timedOut) {
           if (!controller.signal.aborted) controller.abort()
           log.line(`[job] timeout after ${timeoutMs}ms`)
-          jobs.markFailed(jobId, createError('job_timeout', `任务超时（${timeoutMs}ms）`), {
+          const timeoutError = createError('job_timeout', `任务超时（${timeoutMs}ms）`)
+          const failedJob = jobs.markFailed(jobId, timeoutError, {
             result: { timedOut: true }, code: 'job_timeout', timedOut: true, actor: info.actor,
           })
+          await invokeHook(info.hooks?.onFailed, failedJob, timeoutError, { timedOut: true, cancelled: false })
         } else {
           log.line('[job] cancelled')
-          jobs.markCancelled(jobId, 'cancelled', { actor: info.actor })
+          const cancelledJob = jobs.markCancelled(jobId, 'cancelled', { actor: info.actor })
+          await invokeHook(info.hooks?.onCancelled, cancelledJob)
         }
       } else if (outcome?.error) {
         const appError = normalizeError(outcome.error, 'job_failed')
         log.line(`[job] failed: ${appError.message}`)
-        jobs.markFailed(jobId, appError, { actor: info.actor })
+        const failedJob = jobs.markFailed(jobId, appError, { actor: info.actor })
+        await invokeHook(info.hooks?.onFailed, failedJob, appError, { timedOut: false, cancelled: false })
       } else {
         log.line('[job] succeeded')
-        jobs.markSucceeded(jobId, outcome?.value ?? null, { actor: info.actor })
+        const succeededJob = jobs.markSucceeded(jobId, outcome?.value ?? null, { actor: info.actor })
+        await invokeHook(info.hooks?.onSucceeded, succeededJob)
       }
     } catch {
       // If DB was closed or job row vanished during shutdown, nothing more can be persisted.
@@ -213,6 +226,7 @@ export function createQueueService({
       articleId: args.articleId ?? null,
       channelId: args.channelId ?? null,
       actor: args.actor,
+      hooks: args.hooks && typeof args.hooks === 'object' ? args.hooks : {},
     })
     pump()
     return record
@@ -249,6 +263,7 @@ export function createQueueService({
     if (row.status === 'queued') {
       meta.delete(jobId)
       const cancelled = jobs.markCancelled(jobId, reason, { actor: info?.actor })
+      await invokeHook(info?.hooks?.onCancelled, cancelled)
       resolveWaitersFor(jobId)
       notifyIdle()
       return cancelled
@@ -282,6 +297,7 @@ export function createQueueService({
       timeoutMs: options.timeoutMs,
       handler: options.handler,
       actor: options.actor,
+      hooks: options.hooks,
     })
   }
 

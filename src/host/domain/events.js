@@ -10,7 +10,7 @@ export const EVENT_ACTIONS = [
   'publication.requested', 'publication.gate_a_challenge_issued', 'publication.gate_a_confirmed', 'publication.gate_a_stage_succeeded', 'publication.gate_a_stage_failed', 'publication.gate_b_challenge_issued', 'publication.gate_b_confirmed', 'publication.cancelled', 'publication.manual_done', 'publication.published', 'publication.failed', 'publication.stale', 'publication.verified',
   'revise.created', 'task.created', 'task.updated', 'task.blocked', 'task.closed',
   'artifact.created', 'job.queued', 'job.started', 'job.succeeded', 'job.failed', 'job.interrupted',
-  'channel.configured', 'credential.updated', 'snapshot.exported', 'snapshot.restored', 'comment.created', 'preflight.completed', 'review.completed', 'link.added', 'link.removed',
+  'channel.configured', 'credential.updated', 'snapshot.exported', 'snapshot.restored', 'comment.created', 'preflight.completed', 'review.completed', 'link.added', 'link.removed', 'tool.invoked',
 ]
 
 const ACTION_SET = new Set(EVENT_ACTIONS)

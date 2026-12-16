@@ -108,7 +108,7 @@ test('index.apply registers one route and is idempotent across consecutive appli
     assert.equal(route.auth, 'anonymous')
     assert.equal(typeof route.handler, 'function')
     assert.equal(listSnapshots(env.snapshotsDir).filter((s) => s.reason === 'pre-migrate').length, 1)
-    assert.equal(fake.tools.size, 0)
+    assert.equal(fake.tools.size, 18, 'T5 populates the 18 content_* tools')
 
     // Simulate configEditor double re-apply: second apply must dispose previous route/workbench without duplicate errors.
     const cleanup2 = apply(fake.ctx, pluginConfig)

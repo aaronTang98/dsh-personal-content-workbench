@@ -49,8 +49,10 @@ test('assertContentToolDefinition validates register shape and rejects malformed
   for (const bad of badDefs) assert.throws(() => assertContentToolDefinition(bad), ToolSchemaError)
 })
 
-test('createContentTools returns an array (empty in T1) and registerContentTools registers/disposes with rollback', () => {
-  assert.deepEqual(createContentTools({}), [])
+test('createContentTools returns the 18 T5 content_* tools and registerContentTools registers/disposes with rollback', () => {
+  const contentTools = createContentTools({})
+  assert.equal(contentTools.length, 18)
+  for (const tool of contentTools) assert.equal(assertContentToolDefinition(tool), true)
   const registered = new Map()
   const ctx = {
     tools: {
