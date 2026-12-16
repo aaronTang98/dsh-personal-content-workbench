@@ -63,9 +63,9 @@ QA 对 `dfbc880` 复验发现 BUG-20261217-09：`runCommand` 传给 `deps.exec.r
 
 - 审校 findings 递归 `redactDeep`（review errors/warnings 中的 token 也脱敏）；新增直接 adapter 日志收集器测试（绕过 queue/logging 二次脱敏）：fixture sync 返回含 TOKEN_PROBE/token stderr/审校 warning token 的 stdout/stderr，直接 log collector 必须收到 stdout/stderr 且不含明文 token，review findings 不含明文 token；同时断言 preview/Gate A 的 jobs/events DB 查询无 token。
 - 负控 `/tmp/pcw-t10-bug09-negative-controls.log` 两类均红后还原：① 去掉输出转发/fallback → 日志断言红（fail 1）；② 去掉 `redactText`/`redactDeep` 脱敏 → 直接收集器测试红（fail 1）；还原后 T10 5/5 绿，原 5+4 项负控保持。
-- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **172/172**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **172/172**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
+- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **173/173**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **173/173**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 70/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
 
 ## T11/T12 后续状态（2026-12-17）
 
 - T11 手工渠道 manual-export（jianshu/generic 真实适配器+每渠道导出包 md/html/meta/images/copy-checklist、图片资产门禁、mark-published 回填校验/幂等/事件、任务/链接/stale 回归）与 T12（18 个 content_* 工具全量接线核对、Client AI 辅助入口/修订任务看板/外部链接 UI/手工导出与回填 UI、dist 重建 sha `f28ae653…`/88214 B）已完成，基于 T10 最终 `aae494d` 新增 T11/T12 commits；未 push/未合并 main，T13 冻结。
-- 最新全量 npm test **172/172**（unit124+contract14+integration30+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 172/172；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 70/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。
+- 最新全量 npm test **173/173**（unit124+contract14+integration31+security4；`/tmp/pcw-t11t12-npmtest.log`）；Node24 173/173；probe 全 true+distMatchesBuild/dirNameIndependent；independence/secret-scan 70/0；T11 负控 `/tmp/pcw-t11-negative-controls.log` 3 项红还原绿；T5/T7/T9/T10 回归保持；真实环境零触碰；报告 `docs/t11-report.md`、`docs/t12-report.md`。

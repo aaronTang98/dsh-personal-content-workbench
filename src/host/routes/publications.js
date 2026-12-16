@@ -713,10 +713,10 @@ export async function requestPendingPublicationTool({ services, config, articleI
   if (!preflight.gateStatus.site) {
     throw createError('preflight_failed', '站点预检存在阻断项', { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: 'site' })
   }
-  if (!hasRecentSitePreview(services, article.id, version)) {
-    throw createError('preview_required', '需要先完成当前版本的站点预览（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
-  }
   const opts = options && typeof options === 'object' ? options : {}
+  if (!(await previewMatchesCurrentRepo(services, { articleId: article.id, version, channel, options: opts }))) {
+    throw createError('preview_required', '需要先完成当前版本的站点预览且真实仓库状态未变化（site.preview_build）', { articleId: article.id, versionId: version.id, contentHash: version.contentHash })
+  }
   const idempotencyKey = `${article.id}:${version.contentHash}:${channel.id}`
   const existing = services.db.get('SELECT * FROM publications WHERE idempotency_key = ?', idempotencyKey)
   const activeStatuses = ['pending', 'queued', 'published', 'draft_pushed', 'manual_done', 'stale']

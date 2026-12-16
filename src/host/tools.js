@@ -293,7 +293,8 @@ export function createContentTools(services = {}) {
     const channel = findChannel(services, channelId)
     const version = article.currentVersionId ? services.versions.get(article.currentVersionId) : null
     const targetGate = prepareTargetGateFor(channel)
-    const toolPreflightOptions = channel.id === 'wechat' ? { ...(args.options && typeof args.options === 'object' ? args.options : {}), resolveAssets: true } : args.options
+    const isManualExportChannel = channel.id === 'wechat' || channel.id === 'jianshu' || channel.id === 'generic' || channel.adapterId === 'manual-export'
+    const toolPreflightOptions = isManualExportChannel ? { ...(args.options && typeof args.options === 'object' ? args.options : {}), resolveAssets: true } : args.options
     const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: targetGate }, options: toolPreflightOptions })
     if (!preflight.gateStatus[targetGate]) {
       throw createError('preflight_failed', `渠道预检存在阻断项（gate=${targetGate}）`, { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: targetGate })
