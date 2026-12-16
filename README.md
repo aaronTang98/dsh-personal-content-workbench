@@ -27,6 +27,7 @@ npm run test:contract
 npm run test:integration
 npm run test:security
 npm run test:e2e            # T13 E2E 演练（选题导入→修订→站点/公众号/手工闭环，不触真实环境）
+npm run smoke:ui            # T13 真实浏览器 smoke（隔离 DSH_HOME/profile+临时 dataDir+Chrome CDP；证据 /tmp/pcw-t13-smoke）
 npm run check:independence  # 独立性扫描（不依赖其它 DSH 插件/微信 API/凭证入口/定时器）
 npm run test:secret-scan    # 密钥扫描（0 命中）
 npm run check:wechat-html -- test/fixtures/wechat/article-positive.html
@@ -87,7 +88,7 @@ npm run snapshot:restore -- --data-dir <dir> --in <file> --yes [--allow-prod]
 - 微信公众号：Phase 1 仅本地导出/复制页/人工回填（`manual_done`）；草稿箱/素材上传/群发/API/凭证入口/mock API 为 M5 后置，`canDraft=false`。
 - 真实 deploy/push 不自动执行：验收使用注入 fake deploy runner（L3）；真实 `npm run deploy` 与 push 公开仓库需 owner 在 L4 窗口逐次确认。
 - 真实语雀外部演练（创建/修改/清理专用测试 doc `blog:false/status:draft`）需 owner 授权与单独窗口确认，本仓库测试不触真实语雀写接口，仅只读 fixture/mock。
-- 真实浏览器 UI 点击/表单 E2E 未纳入自动测试（当前为静态契约 + 纯函数单测 + 构建检查 + HTTP/CLI 探针）；可在 T13 后由 QA Chrome smoke 或后续里程碑补充。
+- 真实浏览器 UI 覆盖：T13 已新增隔离 DSH+Chrome CDP 的 `npm run smoke:ui`（覆盖 6 视图、文章详情修订提示/任务看板/外部链接、AI 辅助提示词+hostBridge/降级、手工导出+回填、WechatCopyPage 复制/预览、Gate A/B 入口；证据 `/tmp/pcw-t13-smoke`）；真实浏览器剪辑板持久化/跨浏览器差异仍以实际环境为准，复杂交互可后续补更多场景。
 - T9 无真实浏览器复制页端到端；封面字体默认系统候选（可用 `wechat.fontPath/fontPaths` 覆盖），缺失时报错。
 - 不做自动云备份/自动定时快照/运维看板/多主题/多封面模板/内嵌 AI 生成。
 

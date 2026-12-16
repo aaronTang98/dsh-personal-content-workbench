@@ -6,8 +6,8 @@ const LINK_KINDS = [
   { id: 'requirement', label: '需求' },
   { id: 'engineering', label: '工程' },
 ]
-const TASK_NEXT = { todo: 'in_progress', in_progress: 'done', blocked: 'in_progress', done: 'todo' }
-const TASK_STATUSES = ['todo', 'in_progress', 'blocked', 'done']
+const TASK_NEXT = { todo: 'doing', doing: 'review', review: 'done', blocked: 'doing', done: 'todo' }
+const TASK_STATUSES = ['todo', 'doing', 'blocked', 'review', 'done']
 
 export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) {
   const [detail, setDetail] = React.useState(null)

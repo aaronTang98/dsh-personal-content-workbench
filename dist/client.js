@@ -652,8 +652,8 @@ var LINK_KINDS = [
   { id: "requirement", label: "需求" },
   { id: "engineering", label: "工程" }
 ];
-var TASK_NEXT = { todo: "in_progress", in_progress: "done", blocked: "in_progress", done: "todo" };
-var TASK_STATUSES = ["todo", "in_progress", "blocked", "done"];
+var TASK_NEXT = { todo: "doing", doing: "review", review: "done", blocked: "doing", done: "todo" };
+var TASK_STATUSES = ["todo", "doing", "blocked", "review", "done"];
 function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) {
   const [detail, setDetail] = React5.useState(null);
   const [error, setError] = React5.useState(null);
@@ -1054,14 +1054,30 @@ function ConfirmDialog({ api, publicationId, gate = "A", open, onClose, onComple
 // src/client/components/WechatCopyPage.jsx
 var React9 = __toESM(require("react"), 1);
 var import_jsx_runtime9 = require("react/jsx-runtime");
-function fallbackCopy(text) {
+async function fallbackCopy(text) {
   try {
     if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      return navigator.clipboard.writeText(String(text ?? ""));
+      await navigator.clipboard.writeText(String(text ?? ""));
+      return true;
     }
   } catch {
   }
-  return Promise.resolve(false);
+  try {
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      const ta = document.createElement("textarea");
+      ta.value = String(text ?? "");
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = typeof document.execCommand === "function" ? document.execCommand("copy") : false;
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    }
+  } catch {
+  }
+  return false;
 }
 async function copyRichHtml(html, plainText) {
   try {
@@ -1088,12 +1104,22 @@ function WechatCopyPage({ data }) {
   const hasShort = Boolean(page.shortTitle);
   const title = useShort && hasShort ? page.shortTitle : page.effectiveTitle;
   const onCopyHtml = async () => {
-    const ok = await copyRichHtml(page.html, page.plainText);
-    setNotice(ok ? "已复制富文本内容" : "已复制纯文本内容（浏览器不支持富文本剪贴板时回退）");
+    let ok = false;
+    try {
+      ok = await copyRichHtml(page.html, page.plainText);
+    } catch {
+      ok = false;
+    }
+    setNotice(ok ? "已复制富文本内容" : "已尝试复制并回退纯文本；若剪贴板被浏览器限制，请在预览中手动复制");
   };
   const onCopyMarkdown = async () => {
-    await fallbackCopy(page.markdown);
-    setNotice("已复制 Markdown 内容");
+    let ok = false;
+    try {
+      ok = await fallbackCopy(page.markdown);
+    } catch {
+      ok = false;
+    }
+    setNotice(ok ? "已复制 Markdown 内容" : "剪贴板不可用，已保留 Markdown 预览（请手动复制）");
   };
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-pcw-wechat-copy": "", style: { display: "flex", flexDirection: "column", gap: 8, fontSize: 12 }, children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
