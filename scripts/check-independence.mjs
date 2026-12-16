@@ -20,6 +20,9 @@ const ALLOWED_IMPORTS = [
   /^react\/jsx-runtime$/,
   /^react-dom$/,
   /^react-dom\/client$/,
+  /^markdown-it$/,
+  /^@resvg\/resvg-js$/,
+  /^sharp$/,
 ]
 
 function parseRoot(argv) {

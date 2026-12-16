@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { renderWechatArticle, renderMarkdown } from '../../src/host/wechat/renderer.js'
+import { validateTokens } from '../../src/host/wechat/design-tokens.js'
+import { checkHtml } from '../../src/host/wechat/gate.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const POSITIVE_MD = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'wechat', 'article-positive.md'), 'utf8')
+
+test('T8 renderer: covers headings/quote/lists/code/table/image/hr/emphasis/link/footnote with inline styles, no class, deterministic', () => {
+  const first = renderWechatArticle(POSITIVE_MD)
+  const second = renderWechatArticle(POSITIVE_MD)
+  assert.equal(first.html, second.html, 'same input + same tokens must be byte-identical')
+  assert.equal(first.blocked, false)
+  assert.deepEqual(first.unsupported, [])
+  assert.equal(first.stats.headings >= 4, true)
+  assert.equal(first.stats.images, 1)
+  assert.equal(first.stats.footnotes, 1)
+  assert.equal(/<h1\b/i.test(first.html), true)
+  assert.equal(/<h2\b/i.test(first.html), true)
+  assert.equal(/<h3\b/i.test(first.html), true)
+  assert.equal(/<blockquote\b/i.test(first.html), true)
+  assert.equal(/<ul\b/i.test(first.html), true)
+  assert.equal(/<ol\b/i.test(first.html), true)
+  assert.equal(/<li\b/i.test(first.html), true)
+  assert.equal(/<pre\b/i.test(first.html), true)
+  assert.equal(/<code\b/i.test(first.html), true)
+  assert.equal(/<table\b/i.test(first.html), true)
+  assert.equal(/<thead\b/i.test(first.html), true)
+  assert.equal(/<tbody\b/i.test(first.html), true)
+  assert.equal(/<th\b/i.test(first.html), true)
+  assert.equal(/<td\b/i.test(first.html), true)
+  assert.equal(/<img\b/i.test(first.html), true)
+  assert.equal(/<hr\b/i.test(first.html), true)
+  assert.equal(/<strong\b/i.test(first.html), true)
+  assert.equal(/<em\b/i.test(first.html), true)
+  assert.equal(/<a\b[^>]*href="https:\/\/example\.com\/read"/i.test(first.html), true)
+  assert.equal(/<section\b[^>]*data-pcw-footnotes="1"/i.test(first.html), true)
+  assert.equal(/fn-note/.test(first.html), true)
+  assert.equal(/PCWFOOTNOTEREF/.test(first.html), false)
+  assert.equal(/\sclass\s*=/.test(first.html), false, 'no class dependency')
+  assert.equal(/\sstyle\s*=/.test(first.html), true, 'visible styles must be inline')
+  assert.equal(first.html.includes('font-size:16px'), true)
+  assert.equal(first.html.includes('max-width:100%'), true)
+  assert.equal(first.html.includes('#07C160'), true)
+  assert.equal(renderMarkdown(POSITIVE_MD), first.html)
+  const gate = checkHtml(first.html, { sourceCounts: first.stats })
+  assert.equal(gate.ok, true, JSON.stringify(gate.violations))
+  for (const bad of ['<div', '<style', '<script', '<iframe', '<form', 'onclick=', 'onerror=', 'javascript:']) {
+    assert.equal(first.html.includes(bad), false, `renderer must not output ${bad}`)
+  }
+})
+
+test('T8 renderer: dangerous raw HTML/attrs/URLs cleaned; raw HTML inside code fence stays escaped; invalid tokens still render safely with warnings', () => {
+  const dangerous = [
+    '# 危险输入',
+    '',
+    '<div onclick="alert(1)">原文 div</div>',
+    '<script>alert("xss")</script>',
+    '<img src=x onerror="alert(1)">',
+    '<iframe src="https://evil.test"></iframe>',
+    '<style>p{display:none}</style>',
+    '[危险链接](javascript:alert(1))',
+    '![危险图](javascript:alert(2))',
+    '',
+    '```html',
+    '<div>code sample</div>',
+    '```',
+  ].join('\n')
+  const result = renderWechatArticle(dangerous)
+  assert.equal(/\sclass\s*=/.test(result.html), false)
+  for (const bad of ['<script', '<div', '<iframe', '<style', 'onerror=', 'onclick=', 'javascript:']) {
+    assert.equal(result.html.includes(bad), false, `must sanitize ${bad}`)
+  }
+  assert.equal(result.html.includes('&lt;div&gt;code sample&lt;/div&gt;'), true, 'code fence content is escaped text')
+  const invalidTokens = renderWechatArticle('# 标题\n\n## 二级\n\n> 引用\n\n正文', { tokens: { schema_version: 1, colors: { primary: 'bad' }, fontSize: { body: 10 }, imageWidth: 500 } })
+  assert.ok(invalidTokens.warnings.length >= 3)
+  assert.equal(invalidTokens.html.includes('#07C160'), true)
+  assert.equal(invalidTokens.html.includes('font-size:16px'), true)
+  assert.equal(validateTokens(invalidTokens.tokens).ok, true)
+})
+
+test('T8 renderer: Mermaid/ECharts fences are marked blocked/unsupported, omitted as fences, and HTML gate still passes on placeholder', () => {
+  const md = '# 图表\n\n```mermaid\ngraph TD\nA-->B\n```\n\n正文\n\n```echarts\n{"series":[]}\n```\n'
+  const result = renderWechatArticle(md)
+  assert.equal(result.blocked, true)
+  assert.deepEqual(result.unsupported.map((item) => item.language), ['mermaid', 'echarts'])
+  assert.equal(result.html.includes('data-pcw-render-blocked="chart"'), true)
+  assert.equal(/mermaid|echarts/i.test(result.html), false)
+  assert.equal(result.html.includes('```'), false)
+  assert.equal(checkHtml(result.html, { sourceCounts: result.stats }).ok, true)
+})

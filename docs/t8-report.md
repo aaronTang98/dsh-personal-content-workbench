@@ -1,0 +1,73 @@
+# T8 交付报告：公众号设计 tokens + renderer + HTML gate + preflight（纯函数）
+
+> 分支：`m1/t1-foundation`（T6 修复 `5108284` 之上；T8 首个 commit 为 OBS-07 docs 补丁 `48b8094`，随后 T8 实现/测试/文档 commit）
+> Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
+> 日期：2026-12-17
+> 范围依据：契约 v1.0 §9.2 T8、§5.1/§5.3、§2.3/§12.4、§3.1；QA 测试策略 v1.3。
+> 边界：纯函数，无微信 API/凭证/网络/下载/图片处理/多主题/docx/定时器；不接 prepare（T9）；所有测试/CLI 仅 `/tmp` 临时文件；真实 `~/.dsh`/数据/凭证/`vitepress-blog` 未触碰；未 push/未合并 main。
+
+## 1. 实现范围与文件
+
+- `src/host/wechat/design-tokens.js` + `src/host/wechat/themes/default.json`：
+  - 仅 1 套主题 `default`（`THEME_IDS=['default']`，主题目录仅 `default.json`，`schema_version:1`；`THEME_ID='default'`）；
+  - 校验/安全回退：颜色必须 6 位 hex；正文 `fontSize.body ≥15px`（其余 10–72px）；行高 1–3；间距 0–200px；图片宽度 1–100（数字或 `%` 字符串）→ `imageWidth` 数字；图片圆角 0–32；字体族拒绝 `;{}<>`；`schema_version` 非 1 时回退默认主题；未知主题回退 default；非法值不抛错，逐项回退并产生 `{id,field,message,fallback}` warnings；导出 `validateTokens`/`resolveDesignTokens`/`loadTheme`/`listThemes`/`THEMES`/`DEFAULT_THEME` 等。
+- `src/host/wechat/renderer.js`：
+  - `markdown-it` + 自定义渲染：标题 h1–h6、段落、引用、有序/无序/嵌套列表、代码块/行内代码、表格、图片、分割线、粗体/斜体/删除线、链接、脚注（`[^id]`/`[^id]: note`，编号按首次引用顺序，文末脚注 section + 回链）；
+  - 可见样式全部内联 `style="..."`，不输出 `class` 属性/依赖；固定 tokens 下同输入两次输出逐字节一致；无时间戳/随机；
+  - 危险内容清洗：markdown 中 raw script/style/iframe/form/object/embed 等块与 raw HTML 标签/注释、危险 `javascript:`/`vbscript:`/`data:` 链接/图片 scheme 清洗；代码围栏内内容保持转义文本；`html:false` 防 raw HTML 执行；
+  - Mermaid/ECharts（含大小写）围栏 → `blocked:true`、`unsupported:[{language,line}]`，输出安全占位 section（`data-pcw-render-blocked="chart"`，不残留围栏/语言字样）；仍可过 HTML 门禁但 preflight `wechat.render.unsupported` 阻断基线；
+  - 导出 `renderWechatArticle`（返回 `{html,themeId,tokens,warnings,tokenWarnings,blocked,unsupported,stats}`）、`renderMarkdown`（返回 html 字符串）、`render`；`tokens`/`themeId` 参数兼容直接 tokens 或 `{tokens}`；返回 `stats{headings,sections,links,images,paragraphs,footnotes}` 供 gate 数量对比。
+- `src/host/wechat/gate.js`：
+  - `checkHtml(html, options?)`（别名 `checkWechatHtml`/`validateHtml`/`validateWechatHtml`；`analyzeHtml`/`countHtmlContent`）：
+    - 禁止标签 `div/style/script/iframe/form/object/embed/applet/base/noscript/template`、事件属性 `on*`、`<link>` 外部 stylesheet、`@import`/`url(`/`expression(`/`javascript:`/`position:fixed` 等不安全 style 属性；
+    - 正文流元素 `main/article/section/p/h1-6/blockquote/ol/ul/li` 禁止 px 固定宽高（style 的 width/height/min/max px 与 width/height 数值属性）；非流元素（如 img）允许 `max-width:100%;height:auto`；
+    - 根容器（首个根元素或 html/body）禁止固定水平居中 margin（`margin: 0 auto`/`margin-left:auto` 等）；
+    - 内容数量对比（`sourceCounts`/`sourceHtml`/`sourceMarkdown`/第二参数 sourceHtml 字符串）：标题/章节/链接/图片数量不得少于源 → `content_count_reduced`；
+    - 残留围栏（```/~~~、mermaid/echarts 字样）、内部内容（HTML 注释、审稿/SEO 内部标记）、空输出、非 UTF-8 风险（U+FFFD/NUL/孤立代理项）、危险 URL scheme → 各自违规 id；违规含 `{id,ruleId,message,detail?}`；
+  - 返回 `{ok,violations,counts,sourceCounts,rulesChecked}`。
+- `src/host/wechat/preflight.js`：
+  - 纯函数 `preflightWechat(input, options?)`（别名 `runWechatPreflight`/`runPreflight`/`preflight`/`createWechatPreflight`），导出 `buildGateStatus`/`WECHAT_CHECK_IDS`；
+  - 输入灵活：`{title, markdown/body, author, digest, channelOverrides/channelTitleOverrides, tokens/themeId, assets, cover, brandName, config, version/article/canonicalJson, versionMissing, html/renderedHtml, sourceCounts, unsupported, imageResults...}`；`version.canonicalJson` 自动解出 title/body/meta；frontmatter author 回退；
+  - §5.3 检查项全覆盖与门禁分级：
+    - 基线 `export/manual/draft_push` blockers：`meta.title.empty`/`meta.body.empty`、`wechat.assets.unresolved`、`wechat.image.size`（>1MB/不可转）、`wechat.html.gate`、`wechat.render.unsupported`、`wechat.cover.missing`；`meta.version.missing` 在显式 versionMissing/version:null 时 block 全 gate（含 site）；
+    - 仅 `draft_push` blockers（对基线仅告警、`gateStatus.export/manual=true`）：`wechat.title.length`（有效标题=已保存合法短标题否则原题；>32 码点触发，32 通过；message 按契约；`detail {currentLength,limit:32,suggestedShortTitle=原题前32码点}`）、`wechat.short_title.invalid`（已保存短标题为空/纯空白/>32/非字符串）、`wechat.author.length`(>16)、`wechat.digest.length`(>120)、`wechat.content.chars`(≥20000 渲染后 HTML 字符数)、`wechat.content.bytes`(≥1048576 UTF-8 字节)；
+    - warn（不阻断）：`wechat.alt.empty`、`wechat.external_links`（http(s) 外链，mp.weixin.qq.com 除外）、`wechat.brand.missing`（空/占位“账号名”）；
+    - info：`wechat.draft.capability`；
+  - `cover` 状态（`cover: true`/`{ok:true}`/`{width:900,height:383|900}`/`hasCover`/`coverAvailable` 等；缺省/无效/尺寸错=missing）；`assets` 状态（`unresolved/failed/errors/oversized/images[{ok,resolved,sizeBytes,compressedSizeBytes,formatSupported}]` 等；另对 Markdown/HTML 空图/危险 scheme 纯语法级 `assets.unresolved`）；
+  - 返回 `{checks,gateStatus:{export,manual,draft_push},rendered:{html,blocked,unsupported,stats,themeId,tokens,warnings},html,unsupported,tokenWarnings,themeId,sourceCounts,gateResult,assets,cover}`；`gateStatus(gate)=!checks.some(severity=block && blocks.includes(gate))`；确定性、无文件/网络/子进程副作用。
+- `scripts/check-wechat-html.mjs`：CLI 接入 gate/renderer；`node scripts/check-wechat-html.mjs <file.html> [--source <md>] [--source-counts <json>] [--source-html <file>]`；退出码 0 通过 / 1 违规 / 2 用法或读文件错误；非法 UTF-8 字节→ violation `invalid_utf8` exit 1；输出 JSON `{ok,file,violations,counts,sourceCounts?,rulesChecked}`；仅依赖 `node:fs` 与同插件相对模块，不依赖其它插件/运行服务。
+- `scripts/check-independence.mjs`：源码 import 允许列表补入已白名单运行时依赖 `markdown-it`/`@resvg/resvg-js`/`sharp`（与 package.json ALLOWED_RUNTIME_DEPS 对齐，T8 renderer 使用 markdown-it 所需；无新增依赖）。
+- `test/fixtures/wechat/`：正面 `article-positive.md`/`article-positive.html` 与坏 HTML（div/style-tag/style-attr/script/event-attr/iframe/form/external-stylesheet/fixed-dimension/root-centered/residual-fence/empty/internal/counts）。
+- 测试：`test/unit/wechat-design-tokens.test.mjs`、`wechat-renderer.test.mjs`、`wechat-gate.test.mjs`、`wechat-preflight.test.mjs`、`test/contract/t8-wechat-contract.test.mjs`。
+
+## 2. 验收对应
+
+- tokens：主题数量=1（目录仅 default.json）+ schema_version=1；颜色/正文≥15px/间距/图片宽度/字体族非法值安全回退+warnings 且不崩；部分覆盖合法保留；未知主题/schema 2 回退；测试 2 条。
+- renderer：覆盖标题/引用/列表/代码块/表格/图片/分割线/强调/链接/脚注；两次输出逐字节一致；内联 style、无 class；危险标签/属性/URL 清洗、代码围栏转义；Mermaid/ECharts 围栏 marked blocked/unsupported 且占位可过 gate；测试 3 条。
+- gate：正面 fixture + source counts 通过；每个坏 fixture 单测红并命中对应规则（div/style-tag/style-attr/script/on*/iframe/form/外部样式/固定 px 尺寸/根居中 margin/数量减少/残留围栏/空输出/内部内容）；UTF-8 风险（U+FFFD/NUL/孤立代理/CLI 非法字节）；安全 style 允许、非流元素允许；CLI exit 0/1/2 与 `--source` 数量对比；测试 2 条。
+- preflight：检查项 id/severity/blocks 全覆盖；基线 blockers 阻断 export/manual/draft_push；API 限制仅阻断 draft_push 且对基线 export/manual=true；53 字 Orca 标题基线仅告警（message/detail/suggestedShortTitle 前 32 码点），32/33、16/17、120/121、19999/20000 chars、1048575/1048576 bytes 全部边界；短标题合法→draft_push 通过、空/空白/33 码点→`short_title.invalid`；缺封面/坏图/图片>1MB/HTML 门禁/不支持渲染阻断基线；空 alt/外链/brand 缺失 warn、draft capability info；错误 tokens 不崩且 warning 呈现；纯函数确定性 + fetch 禁用仍工作；测试 3 条。
+- 负控（`/tmp/pcw-t8-negative-controls.log`，均红后还原）：
+  1. 放宽 gate 允许 `<div>` → gate 单测红（bad-div 不再命中，fail 2，exit 1）；还原后绿；
+  2. 去掉 title 长度边界判断（`if (false && draftLength > 32)`）→ preflight/契约测试红（fail 2，exit 1）；还原后绿；
+  3. 把 API 限制 `wechat.title.length` 改为阻断基线 `export/manual/draft_push` → 53 字标题基线测试红（fail 2，exit 1）；还原后绿。
+
+## 3. 验证（T8 实现 commit 之上）
+
+- 新增测试 12 条：unit 10（tokens 2 + renderer 3 + gate 2 + preflight 3）、contract 2（`t8-wechat-contract.test.mjs`）。
+- 全量 `npm test` exit 0：unit **107/107** + contract **11/11** + integration **21/21** + security **4/4** = **143/143**；suite-guard `{"ok":true,"existsBefore":false,"existsAfter":false,"unchanged":true,...}`；日志 `/tmp/pcw-t8-final-npmtest.log`。
+- 嵌入 Node 24.22.3 全量 **143/143** exit 0；日志 `/tmp/pcw-t8-final-node24.log`。
+- `npm run probe:dsh`：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent=true`；dist 仍 `9b4225ab9f5a08b4c98afbb619de6bafc5d679be06379f69e904f20cc9059774`（T8 未改 client）；日志 `/tmp/pcw-t8-final-probe.log`。
+- `node scripts/check-independence.mjs`：62 files，0 违规（`/tmp/pcw-t8-final-indep.json`）；`node scripts/secret-scan.mjs`：62 files，0 hits（`/tmp/pcw-t8-final-secret-scan.log`）。
+- CLI：`npm run check:wechat-html -- test/fixtures/wechat/article-positive.html` exit 0（`/tmp/pcw-t8-final-cli-positive.log`）；bad-div exit 1（`/tmp/pcw-t8-final-cli-bad.log`）；unit gate 测试覆盖 usage/missing exit 2、非法 UTF-8 exit 1、`--source` 数量减少 exit 1。
+- OBS-07：T8 首个 commit `48b8094` 重放 t1–t4 报告的 T6/T7 131 状态补丁；T8 文档提交同步最新 143 状态（见各报告追加段）。
+- 边界：真实 `~/.dsh/personal-content-workbench` 前后不存在；真实 profile/凭证未变；`vitepress-blog` git 干净；main 仍 `526b1d5`；分支未 push/未合并；无 `/tmp/pcw-test-*` 残留。
+
+## 4. 偏差/风险与后续（T9 交接）
+
+1. T8 为纯函数阶段，未接 `prepare`/adapter/路由/`content_*` 工具（T9 接线）；现有 wechat adapter 仍是 T5 stub（preflight 旧 stub 逻辑保留），T9 将替换为 `preflightWechat`/renderer/cover/export 并接 `wechat.prepare`。
+2. `preflightWechat` 输入采用显式状态字段：`cover` 缺省视为 missing（T9 传实际封面校验结果）；`assets` 仅按传入结果与纯语法级坏图引用判定（T9 传资产下载/压缩结果）。T9 需将 assets/cover 结果按本报告字段传入。
+3. HTML gate 允许安全的**内联 style 属性**（renderer 可见样式内联要求）；禁止 `<style>` 标签与不安全 style 属性（url/@import/expression/javascript/position:fixed）；`style` 属性内的固定 px 宽高仅在流元素/非图片元素按规则命中。此解释与契约 §5.1（内联样式）+ 负例 `style 标签/属性`（`<style>` 与危险 style 属性）一致。
+4. 数量不减少对比需要源计数（`sourceCounts`/`sourceHtml`/`sourceMarkdown` 或 CLI `--source`）；无源信息时 gate 仅做结构与规则检查。T9/preflight 已自动传 renderer stats。
+5. 主题/封面模板：T8 仅 `themes/default.json`（唯一）；封面模板 `templates/cover/default.svg` 按 DAG 属 T9（当前未创建，T9 实现并断言数量=1）。
+6. `check-independence.mjs` import 允许列表补齐运行时白名单依赖；未新增 package.json 依赖；`markdown-it` 已在 T1 白名单依赖中。
+7. 未实现/不涉及：微信 API/token/凭证/网络/图片下载/封面/导出/多主题/docx/定时器/内嵌 AI；T9 再做 assets/cover/export/复制页/prepare staging 接线。
