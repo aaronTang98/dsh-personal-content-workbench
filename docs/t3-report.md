@@ -1,0 +1,27 @@
+# T3 确认门与审计 — 实现报告
+
+- 分支：`m1/t1-foundation`（基于 T2 `ea4a56f`；本地提交，不 push/不合并）
+- 范围：`src/host/domain/confirm.js`、`domain/events.js`、`domain/actors.js`；`confirm_tokens` 读写、digest、事件白名单/脱敏/actor。不做 Gate 业务编排。
+
+## 交付
+- `domain/actors.js`：`ACTOR_TYPES=['ui','agent','system','test']`、`DEFAULT_UI_ACTOR={type:'ui',id:'ui:local'}`、`isValidActor/normalizeActor/assertValidActor/actorString`；非法形状 400 `bad_request`；规范化仅保留 `{type,id}`。
+- `domain/events.js`：§2.7 全量 45 个 action 白名单（`EVENT_ACTIONS`/`isAllowedEventAction`）；`createEventsService({db,clock,ids,secretsRegistry})` 提供 `emit/record/write/list`；写入前校验白名单/实体/actor/payload 对象可序列化，并递归脱敏（注册的密钥值 + `access_token=`/`secret=`/`X-Auth-Token`/`Authorization` 正则 + 敏感键名 token/secret/password/authorization/cookie/apiKey），写后 `assertNoSecrets` 双保险；不合法 action/actor/payload 400 且不落库；返回 DTO。
+- `domain/confirm.js`：`GATES=['A','B']`、32 字节 base64url 明文 token；DB 仅存 `sha256` hash；`issueToken({publicationId,gate,digest,ttlMs,actor})` 返回 `{token,expiresAt,tokenHash,tokenId,...}`，默认 TTL 用 config.confirmTtlMs，当前 token 明文注册进 secretsRegistry；`verifyAndConsume` 校验存在/未用/未作废/过期（`now >= expiresAt`）/publication/gate → `confirm_invalid(410)`，digest 不匹配 → `confirm_digest_mismatch(409)` 且不消费，成功置 `used_at`；`invalidateTokens(publicationId,reason,{gate?})` 幂等作废未用 token；`listTokens`；模块级与 service 方法导出 `computeActionDigest`（v:1 + publication/article/version/contentHash/channel/adapter/gate/options，可选 buildEvidenceHash）与 `buildEvidenceHash`（contentHash/commitBefore/commitAfter/changedFiles/artifactPaths，任一变化敏感）。
+- `app.js` 接入：默认创建真实 `services.events` 与 `services.confirm`（注入 `deps.events` 时保留 fake collector 供 T2 单测；`services.secretsRegistry` 共享给 confirm/events）。
+
+## 测试
+- 新增：`test/unit/actors.test.mjs`、`test/unit/events-audit.test.mjs`、`test/unit/confirm.test.mjs`（9 条）。
+- 红证：实现前 3 文件全部 ERR_MODULE_NOT_FOUND 失败（`/tmp/pcw-t3-red.log`）；实现中 1 条事件测试因测试文章初始状态写错修正后绿。
+- 绿：`npm test` 全绿（unit 69 + contract 1 + integration 1 + security 4 = 75）；`check:independence` 0 违规。
+- 负控变异（`/tmp/pcw-t3-negative-controls.log`，已还原）：
+  1. 去掉过期检查 → TTL 边界用例红；
+  2. 去掉重放保护（used 检查 + 条件更新）→ 重放用例红；
+  3. 去掉摘要检查 → digest 不匹配用例红；
+  4. DB 写 token 明文 → 明文扫描/哈希断言红；
+  5. 关闭事件脱敏 → 哨兵事件用例红。
+- 额外内置负控：TTL 边界 9999ms 有效 / 10000ms 失效；digest 不匹配不置 used_at（可用正确 digest 重试成功）；跨 publication/gate 拒绝；作废只影响未用 token；token 明文/哨兵不落 SQLite 主库/WAL/events/confirm_tokens。
+
+## 说明/偏差
+- `confirm_tokens.gate` 存储契约值 `'A'|'B'`（T1 单测 fixture 用 `gate-a` 不冲突；无迁移变更）。
+- `confirm_tokens.actor` 存储 `${type}:${id}` 字符串（如 `ui:ui:local`），保留 actor 可追溯性；未提供 actor 时为 NULL。
+- `issueToken` 除了契约要求字段外返回 `tokenId/tokenHash/digest/actionDigest/createdAt/actor` 供 T5 challenge 使用。

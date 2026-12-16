@@ -14,6 +14,8 @@ import { createLinksService } from './domain/links.js'
 import { createIdeasService } from './domain/ideas.js'
 import { createArticlesService } from './domain/articles.js'
 import { createVersionsService } from './domain/versions.js'
+import { createEventsService } from './domain/events.js'
+import { createConfirmService } from './domain/confirm.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
 import { assertTestDataDirAllowed, expandTilde, resolveDirs, defaultDataDir } from './domain/paths.js'
@@ -238,7 +240,11 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     snapshotService = null
   }
 
-  const domainEvents = deps.events ?? null
+  const eventsService = deps.events !== undefined
+    ? deps.events
+    : (dbService ? createEventsService({ db: dbService, clock, ids, secretsRegistry }) : null)
+  const domainEvents = eventsService
+  const confirmService = dbService ? createConfirmService({ db: dbService, clock, ids, randomBytes, config: merged, secretsRegistry }) : null
   const reviewProvider = deps.reviewProvider
   let linksService = null
   let ideasService = null
@@ -252,7 +258,8 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   }
 
   const services = {
-    events: domainEvents,
+    events: eventsService,
+    confirm: confirmService,
     reviewProvider,
     links: linksService,
     ideas: ideasService,
