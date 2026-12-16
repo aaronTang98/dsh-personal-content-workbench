@@ -126,3 +126,19 @@ test('T8 renderer security: malicious fontFamily falls back with warnings; rende
   const fixtureHtml = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'wechat', 'article-positive.html'), 'utf8')
   assert.equal(renderWechatArticle(POSITIVE_MD).html + '\n', fixtureHtml)
 })
+
+test('T8 renderer OBS-08: quoted alt/title/link title values are dynamically HTML-attribute-escaped (no attribute escape/unclosed attrs)', () => {
+  const md = '# 引号\n\n![图 "带引号"](https://e.com/a.png "图片标题 \\"引号\\"")\n\n![图 " onerror=alert](https://e.com/b.png "标题 \\"x\\" <b>")\n\n[链接](https://e.com/x "链接标题 \\"引号\\"")\n'
+  const r = renderWechatArticle(md)
+  assert.ok(r.html.includes('alt="图 &quot;带引号&quot;"'), 'alt double quotes escaped as &quot;')
+  assert.ok(r.html.includes('title="图片标题 &quot;引号&quot;"'), 'image title escaped')
+  assert.ok(r.html.includes('title="链接标题 &quot;引号&quot;"'), 'link title escaped')
+  assert.equal(r.html.includes('alt="图 "'), false, 'no raw quote closing alt attribute')
+  assert.equal(r.html.includes('title="图片标题 "'), false, 'no raw quote closing title attribute')
+  assert.equal(/alt="[^"]*"\s+onerror=/i.test(r.html), false, 'escaped alt must not create new onerror attribute')
+  assert.equal(r.html.includes('onerror="alert'), false)
+  for (const tag of r.html.match(/<[^>]+>/g) ?? []) {
+    assert.equal((tag.match(/"/g) ?? []).length % 2, 0, `unbalanced attribute quotes in ${tag}`)
+  }
+  assert.equal(checkHtml(r.html, { sourceCounts: r.stats }).ok, true)
+})
