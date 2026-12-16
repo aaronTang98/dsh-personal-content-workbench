@@ -1,10 +1,12 @@
-// Secret registry + text redaction shared by credential store, logging and snapshots.
+// Secret registry + text/value redaction shared by credential store, logging, events, artifacts and snapshots.
 const VALUE_PATTERNS = [
-  [/access_token=[^&\s]+/gi, 'access_token=[REDACTED]'],
-  [/secret=[^&\s]+/gi, 'secret=[REDACTED]'],
-  [/X-Auth-Token\s*[:=]\s*[^\s,;]+/gi, 'X-Auth-Token: [REDACTED]'],
-  [/Authorization\s*:\s*[^\r\n]+/gi, 'Authorization: [REDACTED]'],
+  [/access_token=(?!\[REDACTED\])[^&\s"']+/gi, 'access_token=[REDACTED]'],
+  [/secret=(?!\[REDACTED\])[^&\s"']+/gi, 'secret=[REDACTED]'],
+  [/X-Auth-Token\s*[:=]\s*(?!\[REDACTED\])[^\s,;"']+/gi, 'X-Auth-Token: [REDACTED]'],
+  [/Authorization\s*:\s*(?!\[REDACTED\])[^\r\n"']+/gi, 'Authorization: [REDACTED]'],
 ]
+
+const SENSITIVE_KEY_PATTERN = /(token|secret|password|authorization|cookie|api[_-]?key)/i
 
 export function createSecretsRegistry() {
   const values = new Set()
@@ -48,6 +50,21 @@ export function redactText(text, registryOrValues = []) {
     output = output.replace(pattern, replacement)
   }
   return output
+}
+
+// Recursively redact a JSON-like value (nested objects/arrays) for logs, events, artifacts and export meta.
+export function redactValue(value, registryOrValues = [], key = null) {
+  if (key !== null && SENSITIVE_KEY_PATTERN.test(String(key))) return '[REDACTED]'
+  if (typeof value === 'string') return redactText(value, registryOrValues)
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, registryOrValues))
+  if (value && typeof value === 'object') {
+    const out = {}
+    for (const [childKey, childValue] of Object.entries(value)) {
+      out[childKey] = redactValue(childValue, registryOrValues, childKey)
+    }
+    return out
+  }
+  return value
 }
 
 export function assertNoSecrets(text, registryOrValues = []) {

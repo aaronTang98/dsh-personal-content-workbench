@@ -1,0 +1,32 @@
+# T4 队列/jobs/日志/脱敏/产物存储 — 实现报告
+
+- 分支：`m1/t1-foundation`（基于 T3 `2275f76`；本地提交，不 push/不合并）
+- 范围：`src/host/domain/{queue,jobs,logging,redact,artifacts,exports}.js`；不做具体渠道 job 执行逻辑。
+
+## 交付
+- `domain/redact.js`：保留 T1 哨兵/正则脱敏，新增 `redactValue` 递归脱敏（敏感键名 token/secret/password/authorization/cookie/apiKey 及嵌套对象/数组），正则幂等且不破坏 JSON（忽略已 `[REDACTED]`，不吞引号/换行）。
+- `domain/logging.js`：`createLoggingService({logsDir,secretsRegistry,dataDir,maxFileBytes,maxJobLogs,defaultTailBytes,maxReadBytes,fsOps})`；每 job 独立 `<logsDir>/<jobId>.log`（jobId 白名单校验，禁路径穿越）；写入前 `redactText`；单文件默认上限 5MB（超限保留尾部 UTF-8 边界 + `[truncated]` 标记）；`readTail(jobId,{offset,limit})` 默认尾读 64KB / 最大 256KB，返回 `{offset,nextOffset,truncated,text}`，offset 分块与 UTF-8 边界对齐（不产生 U+FFFD、不丢字符）；`prune()` 保留最近 200 份（按 mtime 裁剪）；日志路径相对 dataDir 写入 jobs.log_path。
+- `domain/jobs.js`：`createJobsService` 持久化/事件/状态机：`createRecord/get/getRow/findByKey/list/listQueuedRows/listActive/listRecent/countByStatuses/markStarted/markProgress/markSucceeded/markFailed/markCancelled/markInterrupted/recoverInterrupted`；payload/result/error 脱敏后落库；事件 `job.queued`/`job.started`/`job.succeeded`/`job.failed`/`job.interrupted`（actor 默认 `{type:'system',id:'queue'}`）；启动 `recoverInterrupted()` 将遗留 queued/running 置 `interrupted` + `finished_at` + error，写 `job.interrupted`，不自动重跑。
+- `domain/queue.js`：`createQueueService({jobs,logging,clock,ids,queueConfig})`；默认并发 2（读取 `queue.maxConcurrent`）；同 `(articleId,channelId)` 串行（不同键可并行，容量空出后 FIFO）；`enqueue` 入队/事件/调度；`waitForJob/waitForIdle` 无定时器；超时用 `AbortSignal.timeout` + `AbortSignal.any` kill/abort 并将 job 置 `failed`（`job_timeout`，`result.timedOut=true`，写日志）；`cancel` 支持 queued/running → `cancelled`，running 触发 abort；`retryPrepare(jobId,{handler})` 仅允许 `site.preview_build|wechat.prepare|manual-export.prepare`（失败/中断/取消态），其它类型（含 `site.deploy`、`site.sync_build`）409 `not_retryable`；`dispose()` 中断活动中 job 并清理内存 handler/waiters；服务对象保留 `maxConcurrent/jobTimeoutDefaults` 兼容 T1 `services.queue` 断言，`services.queueConfig` 为原始配置。
+- `domain/exports.js`：`assertSafeRelativePath`（拒空/绝对/反斜杠/`..`/`.`/空段/NUL）、`isPathInside`、`resolveSafePath`（符号链接逐段校验并解析真实路径在根内，返回保留词法根的路径）、`validateExportChannelId/Date/Slug/Filename`、`resolveExportDirPath`；`createExportsService({exportDir,dataDir,secretsRegistry,fsOps})`：`resolveDir` 按 `<exportDir>/<channelId>/<YYYY-MM-DD>-<slug>`，`resolveFile` 后缀白名单（html/md/json/png/jpg/jpeg/webp/txt/log），`ensureDir`、`writeTextFile`/`writeMeta` 写入前脱敏（meta 递归脱敏，无哨兵），`writeBinaryFile`；拒绝符号链接逃逸。
+- `domain/artifacts.js`：`createArtifactsService`：`register` 校验 kind 白名单、相对路径安全、meta 递归脱敏，落 artifacts 表并写 `artifact.created`；`list/get`；`resolveFile(id)` 要求相对路径经 dataDir 安全解析后真实文件位于 artifactsDir 或 exportsDir 内、后缀白名单、拒符号链接逃逸，返回 `{path,mime,size,relativePath,suffix}`（路径保留词法根，真实路径做根校验）。
+- `app.js` 接入：`services.logs/logging`、`services.artifacts`、`services.exports`、`services.jobs`、`services.queue`（队列服务）、`services.queueConfig`、`services.recoveredJobs`；启动恢复 running/queued → interrupted；`dispose()` 先 `queue.dispose()` 再关闭 DB。
+
+## 测试
+- 新增：`test/unit/queue.test.mjs`（5）、`test/unit/jobs-log.test.mjs`（5）、`test/unit/artifacts-exports.test.mjs`（3），共 13 条。
+- 红证：实现前 3 文件 7 条全失败（`/tmp/pcw-t4-red.log`：模块缺失/服务未接入）；实现中修正脱敏正则幂等（避免二次脱敏破坏 JSON）、artifact 返回词法路径、`retryPrepare` 改 async 后全绿。
+- 绿：`npm test` 全绿（unit 82 + contract 1 + integration 1 + security 4 = 88）；`check:independence` 0 违规；嵌入 Node 24.22.3 unit 82/82。
+- 负控变异（`/tmp/pcw-t4-negative-controls.log`，已还原）：
+  1. 并发强制改 1 → 并发用例红；
+  2. 去掉同 `(articleId,channelId)` 锁 → 串行用例红；
+  3. 关闭脱敏 → 哨兵/日志用例红；
+  4. 允许 `..` 路径穿越 → 路径安全用例红；
+  5. 去掉 `retry-prepare` 白名单 → 不可逆 job 重试用例红；
+  6. 去掉 UTF-8 边界对齐 → 分块读取用例红。
+- 内置负控：超时 abort（handler 永不 resolve 仍被标记 failed + timedOut）、取消 queued/running、重启 running/queued → interrupted 不重跑、日志跨 UTF-8 分块无损重组、单文件截断标记/保留裁剪、符号链接逃逸与后缀白名单拒绝、meta/日志/事件/错误无哨兵。
+
+## 说明/偏差
+- 事件白名单（§2.7）没有 `job.cancelled`：队列取消写 `job.failed`（payload `{cancelled:true,reason}`），job 状态为 `cancelled`。
+- 启动恢复把 `queued` 与 `running` 都置 `interrupted`（避免重启后卡在 queued；契约明确 running→interrupted，本实现更保守且不自动续跑）。
+- `jobs` 表无 channel_id 列：`(articleId,channelId)` 串行锁仅在队列进程内存维护（入队/运行期间有效；重启后不自动重跑，无需恢复锁）；payload/payload_json 不注入 channelId。
+- 日志/导出/产物均用注入 `fsOps` 合并真实 fs；路径安全测试覆盖 `/tmp`（macOS `/private/tmp`）符号链接/真实路径比较。

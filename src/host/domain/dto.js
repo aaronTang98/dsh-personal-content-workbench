@@ -245,3 +245,32 @@ export function artifactToDto(row) {
     createdAt: row.created_at,
   }
 }
+
+export function jobToDto(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    type: row.type,
+    payload: parseJson(row.payload_json, {}),
+    status: row.status,
+    progress: row.progress,
+    logPath: row.log_path,
+    log_path: row.log_path,
+    result: parseJson(row.result_json, null),
+    resultJson: row.result_json,
+    result_json: row.result_json,
+    error: row.error,
+    publicationId: row.publication_id,
+    publication_id: row.publication_id,
+    articleId: row.article_id,
+    article_id: row.article_id,
+    idempotencyKey: row.idempotency_key,
+    idempotency_key: row.idempotency_key,
+    createdAt: row.created_at,
+    created_at: row.created_at,
+    startedAt: row.started_at,
+    started_at: row.started_at,
+    finishedAt: row.finished_at,
+    finished_at: row.finished_at,
+  }
+}

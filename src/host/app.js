@@ -16,6 +16,11 @@ import { createArticlesService } from './domain/articles.js'
 import { createVersionsService } from './domain/versions.js'
 import { createEventsService } from './domain/events.js'
 import { createConfirmService } from './domain/confirm.js'
+import { createLoggingService } from './domain/logging.js'
+import { createArtifactsService } from './domain/artifacts.js'
+import { createExportsService } from './domain/exports.js'
+import { createJobsService } from './domain/jobs.js'
+import { createQueueService } from './domain/queue.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
 import { assertTestDataDirAllowed, expandTilde, resolveDirs, defaultDataDir } from './domain/paths.js'
@@ -246,6 +251,27 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   const domainEvents = eventsService
   const confirmService = dbService ? createConfirmService({ db: dbService, clock, ids, randomBytes, config: merged, secretsRegistry }) : null
   const reviewProvider = deps.reviewProvider
+  const loggingService = dbService
+    ? createLoggingService({ logsDir: dirs.logsDir, secretsRegistry, fsOps, dataDir: dirs.dataDir, ...(merged.logs ?? {}) })
+    : null
+  const artifactsService = dbService
+    ? createArtifactsService({ db: dbService, events: eventsService, clock, ids, dataDir: dirs.dataDir, artifactsDir: dirs.artifactsDir, exportsDir: dirs.exportsDir, secretsRegistry, fsOps, resolveActor, ...(deps.artifacts ?? {}) })
+    : null
+  const exportsService = createExportsService({ exportDir: dirs.exportsDir, dataDir: dirs.dataDir, secretsRegistry, fsOps })
+  const jobsService = dbService
+    ? createJobsService({ db: dbService, events: eventsService, clock, ids, logging: loggingService, dataDir: dirs.dataDir, secretsRegistry, resolveActor })
+    : null
+  const jobQueue = jobsService
+    ? createQueueService({ jobs: jobsService, logging: loggingService, clock, ids, queueConfig: queue, secretsRegistry })
+    : null
+  let recoveredJobs = 0
+  if (jobsService) {
+    try {
+      recoveredJobs = jobsService.recoverInterrupted({ actor: { type: 'system', id: 'queue' } })
+    } catch (error) {
+      if (!initError) initError = error
+    }
+  }
   let linksService = null
   let ideasService = null
   let articlesService = null
@@ -259,6 +285,13 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
 
   const services = {
     events: eventsService,
+    jobs: jobsService,
+    logs: loggingService,
+    logging: loggingService,
+    artifacts: artifactsService,
+    exports: exportsService,
+    /** Queue service (keeps T1 config fields maxConcurrent/jobTimeoutDefaults on the same object). */
+    queue: jobQueue,
     confirm: confirmService,
     reviewProvider,
     links: linksService,
@@ -279,7 +312,8 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     credentials,
     secretsRegistry,
     trust,
-    queue,
+    queueConfig: queue,
+    recoveredJobs,
     resolveActor,
     adapters,
     channels: channelsList,
@@ -298,6 +332,7 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
   const dispose = () => {
     if (disposed) return
     disposed = true
+    try { jobQueue?.dispose?.() } catch { /* ignore */ }
     try {
       if (dbService) dbService.close()
       else if (conn) conn.close()

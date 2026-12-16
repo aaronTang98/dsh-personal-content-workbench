@@ -51,5 +51,6 @@ export function isPublishedPublication(status) {
 
 export const TASK_TYPES = ['revise', 'content']
 export const TASK_STATUSES = ['todo', 'doing', 'blocked', 'review', 'done']
-export const JOB_TYPES = ['site.preview_build', 'site.deploy', 'wechat.prepare', 'manual-export.prepare', 'yuque.refresh']
+export const JOB_TYPES = ['site.preview_build', 'site.sync_build', 'site.deploy', 'wechat.prepare', 'manual-export.prepare', 'yuque.refresh']
+export const RETRYABLE_PREPARE_JOB_TYPES = ['site.preview_build', 'wechat.prepare', 'manual-export.prepare']
 export const JOB_STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted']
