@@ -41,7 +41,7 @@
 | `src/host/tools.js` | `createContentTools(services)`（T1 返回 `[]`，T5 填充 18 个 content_*）、`registerContentTools(ctx, tools)`（校验+注册+失败回滚+disposer） |
 | `src/host/dsh/credentials.js` | `createCredentialStore({backend,filePath,legacyTokenFile,secretsRegistry,allowedKeys,dsh})` → `{get,set,delete,has,describe}`；默认 `file`（`<dataDir>/secrets.json` 0600、目录 0700、tmp+rename 原子写、拒绝过宽权限）；`memory` 测试后端；可选 `dsh` 后端仅合法键映射（默认 record `personal-content-workbench/yuque-token`，支持 ref `YUQUE_TOKEN`，`yuque.token` 映射直接拒绝）；legacy 只读回退；逻辑键白名单仅 `yuque.token` |
 | `src/host/dsh/config.js` | `savePluginConfig`（优先 `configEditor.edit`；EACCES/权限错误干净降级 `<dataDir>/config.json` 原子写 0600；非权限错误上抛）、`readConfigFallback`/`writeConfigFallback` |
-| `src/host/domain/schema.js` | 表/快照常量、`DEFAULT_CHANNELS` 种子（site-vitepress/wechat/jianshu/generic；wechat `canDraft:false/secretKeys:[]/draftPushImplemented:false`） |
+| `src/host/domain/schema.js` | 表/快照常量、`DEFAULT_CHANNELS` 种子（site-vitepress/wechat/jianshu/generic；site-vitepress `canUpdate:true`/`irreversibleActions:['deploy']`，wechat `canDraft:false/secretKeys:[]/draftPushImplemented:false/note:'仅导出（草稿推送后置）'`） |
 | `src/host/domain/migrations/001_initial.sql` | Phase 1 全部表与索引（含 `ideas.column/source_refs/visual_note`、`articles.channel_overrides`、`tasks.type`、`confirm_tokens.action_digest`、`publications` 部分唯一索引、`article_versions` 唯一、`entity_links` 唯一、`tasks.idempotency_key` 唯一等） |
 | `src/host/domain/db.js` | `openDatabase`（`journal_mode=WAL`、`busy_timeout=5000`、`foreign_keys=ON`）、`migrationsFromDisk`/`runMigrations`（迁移前快照、事务、失败回滚且抛 `migration_failed`）、`seedChannels`/`loadChannels`、`createDbService`（`transaction(fn)` 成功后 `meta.revision+1` + `updated_at`，失败回滚）、`initializeDatabase`（迁移+种子+startup 快照） |
 | `src/host/domain/snapshot.js` | `pcw-snapshot/v1` 构建/校验/序列化/写盘（注册哨兵命中即拒绝 `secret_leak` 且不落盘）、`storeSnapshot`（文件名按 reason，裁剪统一保留最近 10 份）、`listSnapshots`/`readSnapshotFile`/`readSnapshotById`（防路径穿越）、`restoreSnapshot`（confirm:true、pre-restore 快照、单事务清空+导入、discard confirm_tokens、清空 jobs、`meta.revision = revision+1`、写 `snapshot.restored` 事件）、`applyStartupSnapshot`（仅 revision != last_snapshot_revision 时写并更新 last_snapshot_revision） |
@@ -86,7 +86,8 @@
 | §13 信任栅栏两层（有/无 connection，401/403 映射，无 requestRejection） | ✅ | `trust-fence.test.mjs`：无 connection 四项正负控；有 connection `admit` 事实形状/401/403/owner/非 owner/异常；仅含 requestRejection 的假 connection 不会被调用；HTTP 正负控；栅栏失败无 events/revision 变化；503 `migration_failed` |
 | §13 configEditor 双热重载幂等 + EACCES 降级 | ✅ | `scope-guards.test.mjs` 连续两次 `apply` 仅 1 条路由、无重复迁移/快照、旧 DB 关闭、cleanup 移除路由；`savePluginConfig` EACCES → `config.json` 0600；config.json 读取与优先级测试 |
 | §13 启动早期服务未就绪不崩 | ✅ | `scope-guards.test.mjs` 缺失 webServer/tools/connection 时 apply 正常；connection + connection.authentication 晚到后懒生效（401→200）；数据层与 credentials 的 lazy 取值不依赖 DSH credentials |
-| §13 工具 raw JSON Schema 子集 + 注册形状 | ✅ | `tool-schema.test.mjs` 允许/拒绝关键字；`assertContentToolDefinition`；`registerContentTools` 注册/清理/无效回滚；`createContentTools` 为数组（T5 填充） |
+| 渠道种子 capabilities 契约（§4.1） | ✅ | `db-migration.test.mjs`/`db-contract.test.mjs`：site-vitepress `canUpdate:true`、`irreversibleActions:['deploy']`；wechat `note:'仅导出（草稿推送后置）'`、`tier:'export'`、`canDraft/canPublish/canUpdate/draftPushImplemented:false`、`secretKeys:[]` |
+| §13 工具 raw JSON Schema + 注册形状 | ✅ | `tool-schema.test.mjs` 允许/拒绝关键字；`assertContentToolDefinition`；`registerContentTools` 注册/清理/无效回滚；`createContentTools` 为数组（T5 填充） |
 | §13 客户端模块 id 动态解析与构建守卫 | ✅ | `build:client` 复现 sha256；`probe:dsh` 断言 `assertDynamicModuleId` 拒绝写死 id、dist 与 build 一致、cordis patch name 逐字一致；M0 真浏览器双 id/负控证据见 `docs/m0-probe-report.md` |
 | 隔离真实 DSH 宿主冒烟 | ✅ | `/tmp/pcw-t1-smoke`：ping 200（带 cookie）/401（无 cookie）/坏 Host 403/跨站 403/未知路由 404；数据目录 `/tmp`，无真实 profile/data 改动 |
 

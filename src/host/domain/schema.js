@@ -51,7 +51,8 @@ export const DEFAULT_CHANNELS = [
       tier: 'auto',
       canDraft: false,
       canPublish: true,
-      canUpdate: false,
+      canUpdate: true,
+      irreversibleActions: ['deploy'],
       draftPushImplemented: false,
       secretKeys: [],
       verifiedAt: null,
@@ -73,6 +74,7 @@ export const DEFAULT_CHANNELS = [
       draftPushImplemented: false,
       secretKeys: [],
       verifiedAt: null,
+      note: '仅导出（草稿推送后置）',
     },
   },
   {

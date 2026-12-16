@@ -57,6 +57,15 @@ test('contract: schema constraints (unique keys, partial publications index) and
         services.db.run('INSERT INTO entity_links (id, entity_type, entity_id, kind, label, url, created_at) VALUES (?,?,?,?,?,?,?)', 'l2', 'article', 'a1', 'external', 'Orca2', 'https://example.com', now)
       })
     })
+    const channels = services.channels
+    const site = channels.find((channel) => channel.id === 'site-vitepress')
+    const wechat = channels.find((channel) => channel.id === 'wechat')
+    assert.equal(site.capabilities.canUpdate, true)
+    assert.deepEqual(site.capabilities.irreversibleActions, ['deploy'])
+    assert.equal(wechat.capabilities.note, '仅导出（草稿推送后置）')
+    assert.equal(wechat.capabilities.canDraft, false)
+    assert.deepEqual(wechat.capabilities.secretKeys, [])
+
     const snap = services.snapshot.build({ reason: 'manual' })
     assert.equal(snap.format, SNAPSHOT_FORMAT)
     assert.deepEqual(Object.keys(snap.tables).sort(), [...SNAPSHOT_TABLES].sort())
