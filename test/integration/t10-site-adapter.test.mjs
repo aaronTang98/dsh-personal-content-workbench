@@ -462,3 +462,46 @@ test('T10 review fixes: missing/read-error yuque.token fail-closed before sync/b
     } finally { await ctx2.host.close() }
   } finally { fs.rmSync(root2, { recursive: true, force: true }) }
 })
+
+test('T10 job log redaction direct adapter: log collector receives stdout/stderr but no token sentinel; review findings redacted', async () => {
+  const { createSecretsRegistry } = await import('../../src/host/domain/redact.js')
+  const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t10-redact-'))
+  const { repo } = makeRepo(root)
+  const real = createExec()
+  const fake = {
+    calls: [],
+    async run(command, args, opts = {}) {
+      const argsList = Array.isArray(args) ? args : []
+      this.calls.push({ command, args: argsList })
+      if (argsList[0] === 'scripts/sync_yuque.mjs') {
+        return { exitCode: 0, stdout: `sync ok\nTOKEN_PROBE=${TOKEN}\n${JSON.stringify({ errors: [], warnings: ['warn ' + TOKEN] })}\n`, stderr: `err ${TOKEN}\n`, timedOut: false }
+      }
+      return real.run(command, argsList, opts)
+    },
+  }
+  const registry = createSecretsRegistry()
+  registry.register(TOKEN)
+  const lines = []
+  const adapter = createSiteVitepressAdapter({
+    config: { blogRepoDir: repo, siteBaseUrl: 'https://example.test' },
+    exec: fake,
+    credentials: { get: async () => TOKEN },
+    secretsRegistry: registry,
+    dirs: { tmpDir: path.join(root, 'tmp'), artifactsDir: path.join(root, 'artifacts') },
+  })
+  try {
+    const out = await adapter.gateA({
+      article: { id: 'a1', title: '测试', slug: 'demo', yuqueDocId: '295429587' },
+      version: { id: 'v1', contentHash: 'h1', canonicalJson: JSON.stringify({ title: '测试', body: BODY, meta: { date: '2026-12-16', slug: 'demo' } }) },
+      options: {}, job: { id: 'job-redact' }, log: { line: (text) => lines.push(String(text)) },
+    })
+    const joined = lines.join('\n')
+    assert.match(joined, /TOKEN_PROBE=/)
+    assert.match(joined, /err /)
+    assert.equal(joined.includes(TOKEN), false, 'direct job log collector must not receive raw token')
+    assert.equal(JSON.stringify(out.review).includes(TOKEN), false, 'review findings must be redacted')
+    assert.match(JSON.stringify(out.review), /warn /)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

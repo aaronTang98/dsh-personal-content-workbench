@@ -58,3 +58,9 @@ QA 对 `dfbc880` 复验发现 BUG-20261217-09：`runCommand` 传给 `deps.exec.r
 回归（T10 集成测试内新增断言）：fixture sync 输出 `sync ok`、`TOKEN_PROBE=<token>`、审校 JSON（warnings `['fixture-warning']`）与 stderr `fixture stderr line` → preview job 日志包含审校 warning/stderr/token probe 行且不含明文 token；Gate A job 日志同样包含输出+stderr 且 token 脱敏；preview 失败 job 日志包含 fixture stderr `sync failed fixture`；Gate B 成功日志包含 `fake deploy ok`、deploy 失败日志包含 `deploy boom`；断言 job 日志长度 >397B（不再只有命令行）。负控 `/tmp/pcw-t10-bug09-negative-controls.log`：去掉 stdout/stderr 转发与 fallback → T10 日志断言红（fail 1），还原后 T10 4/4 绿。
 
 全量（干净新 HEAD）：`npm test` **168/168**（unit123+contract13+integration28+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10bug09-npmtest.log`）；Node24 **168/168**（`/tmp/pcw-t10bug09-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 67/0；原 5+4 项负控保持；T5/T7/T9 回归保持；真实 vitepress-blog/环境零触碰；main 仍 `1b788bd`，未 push/未合并；T11/T12 冻结。
+
+### 6.1 脱敏加固与直接收集器回归（最终补充）
+
+- 审校 findings 递归 `redactDeep`（review errors/warnings 中的 token 也脱敏）；新增直接 adapter 日志收集器测试（绕过 queue/logging 二次脱敏）：fixture sync 返回含 TOKEN_PROBE/token stderr/审校 warning token 的 stdout/stderr，直接 log collector 必须收到 stdout/stderr 且不含明文 token，review findings 不含明文 token；同时断言 preview/Gate A 的 jobs/events DB 查询无 token。
+- 负控 `/tmp/pcw-t10-bug09-negative-controls.log` 两类均红后还原：① 去掉输出转发/fallback → 日志断言红（fail 1）；② 去掉 `redactText`/`redactDeep` 脱敏 → 直接收集器测试红（fail 1）；还原后 T10 5/5 绿，原 5+4 项负控保持。
+- 最终全量：T10 测试 5 条（integration 4 + contract 1）；`npm test` **169/169**（unit123+contract13+integration29+security4；suite-guard false/false/unchanged；`/tmp/pcw-t10-redact-npmtest.log`）；Node24 **169/169**（`/tmp/pcw-t10-redact-node24.log`）；probe 全 true（dist 仍 `35f43e1e…`/68454 B）；independence/secret-scan 67/0；真实环境零触碰；main 仍 `1b788bd`；T11/T12 冻结。
