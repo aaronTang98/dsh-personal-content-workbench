@@ -95,6 +95,8 @@ function createFakeContext({ withWebServer = true, withTools = true } = {}) {
 
 test('index.apply registers one route and is idempotent across consecutive applies; cleanup closes DB and removes route', () => {
   const env = makeTempEnv()
+  const previousHome = process.env.HOME
+  process.env.HOME = env.homeDir
   try {
     const fake = createFakeContext({ withTools: true })
     const pluginConfig = { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }
@@ -132,12 +134,15 @@ test('index.apply registers one route and is idempotent across consecutive appli
     }
     assert.equal(typeof cleanup1, 'function')
   } finally {
+    process.env.HOME = previousHome
     env.cleanup()
   }
 })
 
 test('index.apply tolerates missing connection/credentials at startup and picks up connection lazily', async () => {
   const env = makeTempEnv()
+  const previousHome = process.env.HOME
+  process.env.HOME = env.homeDir
   let cleanup
   let server
   try {
@@ -184,12 +189,15 @@ test('index.apply tolerates missing connection/credentials at startup and picks 
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve))
     if (typeof cleanup === 'function') cleanup()
+    process.env.HOME = previousHome
     env.cleanup()
   }
 })
 
 test('index.apply works when webServer/tools services are absent at startup and degrades cleanly', () => {
   const env = makeTempEnv()
+  const previousHome = process.env.HOME
+  process.env.HOME = env.homeDir
   try {
     const fake = createFakeContext({ withWebServer: false, withTools: false })
     const cleanup = apply(fake.ctx, { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } })
@@ -197,6 +205,7 @@ test('index.apply works when webServer/tools services are absent at startup and 
     assert.equal(fake.tools.size, 0)
     cleanup()
   } finally {
+    process.env.HOME = previousHome
     env.cleanup()
   }
 })

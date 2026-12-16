@@ -13,13 +13,16 @@ export async function makeWorkbench(overrides = {}) {
       ...(baseConfig.yuque ?? {}),
     },
   }
-  const envVars = overrides.envVars ?? {
+  const envVars = {
     ...process.env,
     NODE_ENV: 'test',
+    HOME: env.homeDir,
     PCW_DATA_DIR: dataDir,
+    ...(overrides.envVars ?? {}),
   }
   const deps = {
     env: envVars,
+    homeDir: env.homeDir,
     ...(overrides.deps ?? {}),
   }
   const workbench = createWorkbench({ config, deps })

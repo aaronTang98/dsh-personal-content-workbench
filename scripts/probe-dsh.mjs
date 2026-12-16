@@ -7,18 +7,30 @@ import { fileURLToPath } from 'node:url'
 import { wrapClient, assertDynamicModuleId } from './build-client.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const tmp1 = path.join(process.env.TMPDIR || '/tmp', `pcw-probe-build-${process.pid}-1.js`)
-const tmp2 = path.join(process.env.TMPDIR || '/tmp', `pcw-probe-build-${process.pid}-2.js`)
+const tmp1 = path.join('/tmp', `pcw-probe-build-${process.pid}-1.js`)
+const tmp2 = path.join('/tmp', `pcw-probe-build-${process.pid}-2.js`)
 
-function run(args) {
-  return spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' })
+function run(args, cwd = ROOT) {
+  return spawnSync(process.execPath, args, { cwd, encoding: 'utf8' })
 }
 
 function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
-let failed = false
+function prepareSyntheticCheckout(dirName) {
+  const parent = path.join('/tmp', `pcw-probe-checkout-${process.pid}-${dirName}`)
+  const root = path.join(parent, dirName)
+  fs.rmSync(parent, { recursive: true, force: true })
+  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'src', 'client'), { recursive: true })
+  fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(root, 'package.json'))
+  fs.copyFileSync(path.join(ROOT, 'scripts/build-client.mjs'), path.join(root, 'scripts/build-client.mjs'))
+  fs.copyFileSync(path.join(ROOT, 'src/client/index.jsx'), path.join(root, 'src/client/index.jsx'))
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir')
+  return { parent, root }
+}
+
 try {
   const r1 = run(['scripts/build-client.mjs', '--out', tmp1])
   const r2 = run(['scripts/build-client.mjs', '--out', tmp2])
@@ -28,26 +40,52 @@ try {
   const hd = fs.existsSync(dist) ? sha(dist) : null
   let guardRejectsHardcoded = false
   try {
-    const wrapper = wrapClient({ bundleCode: 'module.exports={}', packageName: 'dsh-personal-content-workbench', dirName: 'dir', hardcodedId: 'dsh-personal-content-workbench' })
+    const wrapper = wrapClient({ bundleCode: 'module.exports={}', packageName: 'dsh-personal-content-workbench', hardcodedId: 'dsh-personal-content-workbench' })
     try { assertDynamicModuleId(wrapper) } catch { guardRejectsHardcoded = true }
   } catch { /* ignore */ }
+
+  // OBS-01: build output must not depend on checkout directory basename.
+  const checkouts = []
+  let hashesByDir = []
+  try {
+    for (const dirName of ['checkout-alpha-dir', 'completely-different-dir-beta']) {
+      const checkout = prepareSyntheticCheckout(dirName)
+      checkouts.push(checkout)
+      const outRel = path.join('dist', 'client.js')
+      const res = run(['scripts/build-client.mjs', '--out', outRel], checkout.root)
+      const outFile = path.join(checkout.root, outRel)
+      const hash = res.status === 0 && fs.existsSync(outFile) ? sha(outFile) : null
+      const text = res.status === 0 && fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : ''
+      hashesByDir.push({ dirName, hash, status: res.status, leaksDirName: dirName.length > 0 && text.includes(dirName) })
+    }
+  } finally {
+    for (const checkout of checkouts) {
+      try { fs.rmSync(checkout.parent, { recursive: true, force: true }) } catch { /* ignore */ }
+    }
+  }
+  const dirNameIndependent = hashesByDir.length === 2 &&
+    hashesByDir.every((item) => item.status === 0 && item.hash !== null && item.leaksDirName === false) &&
+    hashesByDir[0].hash === hashesByDir[1].hash &&
+    hd !== null && hashesByDir[0].hash === hd
+
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   const cordis = fs.readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8')
   const checks = {
     buildRepeatable: r1.status === 0 && r2.status === 0 && h1 !== null && h1 === h2,
     distMatchesBuild: hd !== null && hd === h1,
+    dirNameIndependent,
     dynamicIdGuard: guardRejectsHardcoded,
     packageName: pkg.name === 'dsh-personal-content-workbench',
     bundlePatch: pkg.dsh?.bundle?.patch === './cordis.patch.yml',
     cordisPatchName: /name:\s*'dsh-personal-content-workbench'/.test(cordis),
   }
-  failed = Object.values(checks).some((value) => value !== true)
-  console.log(JSON.stringify({ ok: !failed, checks, hashes: { build1: h1, build2: h2, dist: hd } }, null, 2))
+  const failed = Object.values(checks).some((value) => value !== true)
+  console.log(JSON.stringify({ ok: !failed, checks, hashes: { build1: h1, build2: h2, dist: hd, synthetic: hashesByDir }, hashesByDir }, null, 2))
+  if (failed) process.exitCode = 1
 } catch (error) {
-  failed = true
   console.error(String(error?.stack ?? error))
+  process.exitCode = 1
 } finally {
   try { fs.rmSync(tmp1, { force: true }) } catch { /* ignore */ }
   try { fs.rmSync(tmp2, { force: true }) } catch { /* ignore */ }
 }
-if (failed) process.exitCode = 1

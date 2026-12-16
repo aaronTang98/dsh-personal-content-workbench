@@ -1,18 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { createWorkbench, resolveConfig, defaultDataDir, DEFAULT_CONFIG } from '../../src/host/app.js'
+import { createWorkbench, resolveConfig, defaultDataDir, defaultLegacyTokenFile, DEFAULT_CONFIG } from '../../src/host/app.js'
 import { assertTestDataDirAllowed } from '../../src/host/domain/paths.js'
 import { createSecretsRegistry } from '../../src/host/domain/redact.js'
 import { createCredentialStore } from '../../src/host/dsh/credentials.js'
 import { savePluginConfig, readConfigFallback } from '../../src/host/dsh/config.js'
 import { makeTempEnv } from '../helpers/temp-env.mjs'
 import { makeWorkbench } from '../helpers/make-workbench.mjs'
+import { observeRealProd } from '../helpers/real-prod-guard.mjs'
 
 test('defaults are populated without hard-coding user project paths', () => {
-  const cfg = resolveConfig({ config: {}, pluginConfig: {}, env: {} })
+  const env = makeTempEnv()
+  try {
+  const cfg = resolveConfig({ config: {}, pluginConfig: {}, env: {}, homeDir: env.homeDir })
   assert.equal(cfg.confirmTtlMs, 600000)
   assert.equal(cfg.yuque.baseUrl, 'https://www.yuque.com')
   assert.equal(cfg.yuque.repo, 'baitangcoffee/blog')
@@ -23,8 +27,14 @@ test('defaults are populated without hard-coding user project paths', () => {
   assert.equal(cfg.pagesRepoUrl, '')
   assert.equal(cfg.previewTimeoutMs, 300000)
   assert.equal(cfg.deployTimeoutMs, 600000)
-  assert.ok(String(cfg.yuque.legacyTokenFile).endsWith(path.join('.dsh', 'secrets', 'yuque-token')))
+  assert.equal(cfg.dataDir, defaultDataDir(env.homeDir))
+  assert.equal(cfg.dataDir, env.prodDataDir)
+  assert.equal(cfg.yuque.legacyTokenFile, defaultLegacyTokenFile(env.homeDir))
+  assert.ok(cfg.dataDir.startsWith('/tmp/'))
   assert.equal(cfg.appVersion, '0.1.0')
+  } finally {
+    env.cleanup()
+  }
 })
 
 test('config precedence: defaults < plugin config < PCW_* env < direct config; deps.dataDir overrides all', async () => {
@@ -38,6 +48,7 @@ test('config precedence: defaults < plugin config < PCW_* env < direct config; d
       config: { dataDir: directDir, confirmTtlMs: 300 },
       pluginConfig: { dataDir: pluginDir, confirmTtlMs: 100, trust: { allowedHosts: ['from-plugin.local'] } },
       env: { PCW_DATA_DIR: envDir, PCW_CONFIRM_TTL_MS: '200' },
+      homeDir: envRoot.homeDir,
     })
     assert.equal(cfg.dataDir, path.resolve(directDir))
     assert.equal(cfg.confirmTtlMs, 300)
@@ -47,18 +58,20 @@ test('config precedence: defaults < plugin config < PCW_* env < direct config; d
       config: {},
       pluginConfig: { dataDir: pluginDir, confirmTtlMs: 100 },
       env: { PCW_DATA_DIR: envDir, PCW_CONFIRM_TTL_MS: '200' },
+      homeDir: envRoot.homeDir,
     })
     assert.equal(envOverPlugin.dataDir, path.resolve(envDir))
     assert.equal(envOverPlugin.confirmTtlMs, 200)
 
-    const pluginOnly = resolveConfig({ config: {}, pluginConfig: { dataDir: pluginDir, confirmTtlMs: 100 }, env: {} })
+    const pluginOnly = resolveConfig({ config: {}, pluginConfig: { dataDir: pluginDir, confirmTtlMs: 100 }, env: {}, homeDir: envRoot.homeDir })
     assert.equal(pluginOnly.dataDir, path.resolve(pluginDir))
     assert.equal(pluginOnly.confirmTtlMs, 100)
 
     const viaDeps = createWorkbench({
       config: { dataDir: directDir, yuque: { legacyTokenFile: envRoot.legacyTokenFile } },
       deps: {
-        env: { NODE_ENV: 'test', PCW_DATA_DIR: envDir },
+        env: { NODE_ENV: 'test', PCW_DATA_DIR: envDir, HOME: envRoot.homeDir },
+        homeDir: envRoot.homeDir,
         dataDir: depsDir,
       },
     })
@@ -83,6 +96,7 @@ test('plugin config falls back to <dataDir>/config.json when DSH plugin config i
     const cfg = resolveConfig({
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
       env: { NODE_ENV: 'test' },
+      homeDir: env.homeDir,
     })
     assert.equal(cfg.confirmTtlMs, 12345)
     assert.deepEqual(cfg.trust.allowedHosts, ['cfg.local'])
@@ -91,12 +105,13 @@ test('plugin config falls back to <dataDir>/config.json when DSH plugin config i
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
       pluginConfig: { confirmTtlMs: 999 },
       env: { NODE_ENV: 'test' },
+      homeDir: env.homeDir,
     })
     assert.equal(pluginWins.confirmTtlMs, 999)
 
     fs.writeFileSync(path.join(env.dataDir, 'config.json'), '{ not json')
     assert.throws(
-      () => resolveConfig({ config: { dataDir: env.dataDir }, env: { NODE_ENV: 'test' } }),
+      () => resolveConfig({ config: { dataDir: env.dataDir }, env: { NODE_ENV: 'test' }, homeDir: env.homeDir }),
       (error) => error?.code === 'config_invalid',
     )
   } finally {
@@ -104,30 +119,49 @@ test('plugin config falls back to <dataDir>/config.json when DSH plugin config i
   }
 })
 
-test('test isolation guard rejects production dataDir under NODE_ENV=test and allows explicit allow flag check', () => {
-  const prodDir = defaultDataDir()
-  const existedBefore = fs.existsSync(prodDir)
+test('test isolation guard rejects fake production dataDir under NODE_ENV=test and leaves real prod path untouched', () => {
   const env = makeTempEnv()
+  const fakeProdDir = env.prodDataDir
+  const realProdBefore = observeRealProd()
   try {
+    // Guard regression proof: only /tmp fake home paths are passed as inputs.
+    assert.equal(fakeProdDir, path.join(env.homeDir, '.dsh', 'personal-content-workbench'))
+    assert.ok(env.homeDir.startsWith('/tmp/'))
+    assert.ok(fakeProdDir.startsWith(env.homeDir))
+    assert.equal(fs.existsSync(fakeProdDir), false, 'fake production data dir must start absent')
+    assert.equal(realProdBefore.exists, false, 'real production data dir must be absent')
+
     assert.throws(
       () => createWorkbench({
-        config: { dataDir: prodDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-        deps: { env: { NODE_ENV: 'test' } },
+        config: { dataDir: fakeProdDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
+        deps: { env: { NODE_ENV: 'test', HOME: env.homeDir }, homeDir: env.homeDir },
       }),
       (error) => error?.code === 'production_data_dir_forbidden' && /NODE_ENV=test/.test(error.message),
     )
-    assert.equal(fs.existsSync(prodDir), existedBefore, 'guard must reject before creating production directory')
+    assert.equal(fs.existsSync(fakeProdDir), false, 'guard must reject before creating fake production directory')
     assert.throws(
       () => createWorkbench({
-        config: { dataDir: prodDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-        deps: { env: { NODE_ENV: 'test', PCW_ALLOW_PROD_DATA: '0' } },
+        config: { dataDir: fakeProdDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
+        deps: { env: { NODE_ENV: 'test', PCW_ALLOW_PROD_DATA: '0', HOME: env.homeDir }, homeDir: env.homeDir },
       }),
       (error) => error?.code === 'production_data_dir_forbidden',
     )
-    // pure guard check with allow flag does not touch the filesystem
-    assert.equal(assertTestDataDirAllowed(prodDir, { env: { NODE_ENV: 'test', PCW_ALLOW_PROD_DATA: '1' } }), true)
-    assert.equal(fs.existsSync(prodDir), existedBefore)
-    assert.equal(existedBefore, false, 'test must run with no production data directory present')
+    assert.throws(
+      () => assertTestDataDirAllowed(fakeProdDir, { env: { NODE_ENV: 'test' }, homeDir: env.homeDir }),
+      (error) => error?.code === 'production_data_dir_forbidden',
+    )
+    // allow flag pure check does not touch the filesystem
+    assert.equal(assertTestDataDirAllowed(fakeProdDir, { env: { NODE_ENV: 'test', PCW_ALLOW_PROD_DATA: '1' }, homeDir: env.homeDir }), true)
+    assert.equal(fs.existsSync(fakeProdDir), false)
+
+    // defaultDataDir/legacyTokenFile resolve against injected homeDir, never module-load real homedir
+    const cfg = resolveConfig({ config: {}, pluginConfig: {}, env: {}, homeDir: env.homeDir })
+    assert.equal(cfg.dataDir, fakeProdDir)
+    assert.equal(cfg.yuque.legacyTokenFile, defaultLegacyTokenFile(env.homeDir))
+    assert.ok(cfg.yuque.legacyTokenFile.startsWith(env.homeDir))
+    assert.equal(cfg.yuque.legacyTokenFile.includes(os.homedir()), false, 'fake-home config must not embed real homedir')
+
+    assert.deepEqual(observeRealProd(), realProdBefore, 'real production data path metadata must be unchanged')
   } finally {
     env.cleanup()
   }
@@ -252,7 +286,7 @@ test('savePluginConfig falls back to <dataDir>/config.json on EACCES and configE
 
     const wb = createWorkbench({
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } },
+      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir },
     })
     await wb.ready
     try {

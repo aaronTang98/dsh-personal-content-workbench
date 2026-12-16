@@ -23,21 +23,21 @@ import { createJobsService } from './domain/jobs.js'
 import { createQueueService } from './domain/queue.js'
 import { createContentApiHandler } from './http.js'
 import { createContentTools, registerContentTools } from './tools.js'
-import { assertTestDataDirAllowed, expandTilde, resolveDirs, defaultDataDir } from './domain/paths.js'
+import { assertTestDataDirAllowed, defaultDataDir, defaultLegacyTokenFile, expandTilde, resolveDirs } from './domain/paths.js'
 
 export { createContentApiHandler, createContentTools, registerContentTools }
-export { defaultDataDir }
+export { defaultDataDir, defaultLegacyTokenFile }
 
-const DEFAULT_LEGACY_TOKEN_FILE = path.join(os.homedir(), '.dsh', 'secrets', 'yuque-token')
-
+// NOTE: no real homedir is frozen at module load time. dataDir/legacyTokenFile defaults
+// are resolved against `homeDir` (deps.homeDir, default os.homedir()) inside resolveConfig/createWorkbench.
 export const DEFAULT_CONFIG = {
   appVersion: APP_VERSION,
-  dataDir: defaultDataDir(),
+  dataDir: '',
   yuque: {
     baseUrl: 'https://www.yuque.com',
     repo: 'baitangcoffee/blog',
     timeoutMs: 30000,
-    legacyTokenFile: DEFAULT_LEGACY_TOKEN_FILE,
+    legacyTokenFile: '~/.dsh/secrets/yuque-token',
   },
   wechat: { baseUrl: 'https://api.weixin.qq.com' },
   confirmTtlMs: 600000,
@@ -96,14 +96,17 @@ export function configFromEnv(env = process.env) {
  * Merge config layers: defaults < plugin config (or <dataDir>/config.json) < PCW_* env < direct config.
  * `deps.dataDir` is applied by createWorkbench after resolveConfig (highest dataDir override).
  */
-export function resolveConfig({ config = {}, pluginConfig, env = process.env, configFile } = {}) {
+export function resolveConfig({ config = {}, pluginConfig, env = process.env, configFile, homeDir } = {}) {
   const direct = isPlainObject(config) ? config : {}
   const plugin = isPlainObject(pluginConfig) ? pluginConfig : {}
   const envLayer = configFromEnv(env)
+  const resolvedHome = typeof homeDir === 'string' && homeDir.trim() !== '' ? path.resolve(homeDir) : os.homedir()
+  const defaultDir = defaultDataDir(resolvedHome)
+  const defaultLegacy = defaultLegacyTokenFile(resolvedHome)
   const directDataDir = typeof direct.dataDir === 'string' && direct.dataDir.trim() !== '' ? direct.dataDir.trim() : undefined
   const envDataDir = envLayer.dataDir
   const pluginDataDir = typeof plugin.dataDir === 'string' && plugin.dataDir.trim() !== '' ? plugin.dataDir.trim() : undefined
-  const preliminaryDataDir = path.resolve(expandTilde(String(directDataDir ?? envDataDir ?? pluginDataDir ?? DEFAULT_CONFIG.dataDir)))
+  const preliminaryDataDir = path.resolve(expandTilde(String(directDataDir ?? envDataDir ?? pluginDataDir ?? defaultDir), resolvedHome))
   let fileConfig = null
   if (!hasOwnKeys(plugin)) {
     const file = configFile ?? path.join(preliminaryDataDir, 'config.json')
@@ -125,10 +128,17 @@ export function resolveConfig({ config = {}, pluginConfig, env = process.env, co
     }
   }
   const pluginLayer = hasOwnKeys(plugin) ? plugin : fileConfig ?? {}
-  const merged = deepMerge(DEFAULT_CONFIG, pluginLayer, envLayer, direct)
-  merged.dataDir = path.resolve(expandTilde(String(merged.dataDir ?? DEFAULT_CONFIG.dataDir)))
+  const baseConfig = {
+    ...DEFAULT_CONFIG,
+    dataDir: defaultDir,
+    yuque: { ...DEFAULT_CONFIG.yuque, legacyTokenFile: defaultLegacy },
+  }
+  const merged = deepMerge(baseConfig, pluginLayer, envLayer, direct)
+  if (typeof merged.dataDir !== 'string' || merged.dataDir.trim() === '') merged.dataDir = defaultDir
+  merged.dataDir = path.resolve(expandTilde(String(merged.dataDir), resolvedHome))
+  merged.homeDir = resolvedHome
   if (typeof merged.yuque?.legacyTokenFile === 'string') {
-    merged.yuque.legacyTokenFile = expandTilde(merged.yuque.legacyTokenFile)
+    merged.yuque.legacyTokenFile = expandTilde(merged.yuque.legacyTokenFile, resolvedHome)
   }
   merged.appVersion = String(merged.appVersion ?? APP_VERSION)
   merged.confirmTtlMs = Number.isFinite(Number(merged.confirmTtlMs)) ? Number(merged.confirmTtlMs) : 600000
@@ -158,17 +168,19 @@ function ensureDirs(dirs, fsOps) {
 
 export function createWorkbench({ config = {}, deps = {} } = {}) {
   const env = deps.env ?? process.env
+  const homeDir = typeof deps.homeDir === 'string' && deps.homeDir.trim().length > 0 ? path.resolve(deps.homeDir) : os.homedir()
   const directConfig = deepMerge(isPlainObject(config) ? config : {}, isPlainObject(deps.config) ? deps.config : {})
   const merged = resolveConfig({
     config: directConfig,
     pluginConfig: deps.pluginConfig,
     env,
     configFile: deps.configFile,
+    homeDir,
   })
-  if (typeof deps.dataDir === 'string' && deps.dataDir.length > 0) merged.dataDir = path.resolve(expandTilde(deps.dataDir))
+  if (typeof deps.dataDir === 'string' && deps.dataDir.length > 0) merged.dataDir = path.resolve(expandTilde(deps.dataDir, homeDir))
   const nodeEnv = env.NODE_ENV ?? process.env.NODE_ENV
   const allowProd = (env.PCW_ALLOW_PROD_DATA ?? process.env.PCW_ALLOW_PROD_DATA) === '1'
-  assertTestDataDirAllowed(merged.dataDir, { env: { NODE_ENV: nodeEnv, PCW_ALLOW_PROD_DATA: allowProd ? '1' : '0' } })
+  assertTestDataDirAllowed(merged.dataDir, { env: { NODE_ENV: nodeEnv, PCW_ALLOW_PROD_DATA: allowProd ? '1' : '0' }, homeDir })
 
   const dirs = resolveDirs(merged, {
     snapshotsDir: deps.snapshotsDir,
@@ -177,7 +189,7 @@ export function createWorkbench({ config = {}, deps = {} } = {}) {
     logsDir: deps.logsDir,
     cacheDir: deps.cacheDir,
     tmpDir: deps.tmpDir,
-  })
+  }, { homeDir })
   const clock = normalizeClock(deps.clock)
   const ids = deps.ids ?? { next: (prefix = '') => `${prefix ? `${prefix}_` : ''}${crypto.randomUUID()}` }
   const randomBytes = deps.randomBytes ?? ((size) => crypto.randomBytes(size))

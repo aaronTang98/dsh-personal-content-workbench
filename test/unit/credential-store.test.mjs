@@ -115,7 +115,7 @@ test('memory backend stores sentinel and reports configured without touching dis
     store.set('yuque.token', SENTINEL)
     assert.equal(store.get('yuque.token'), SENTINEL)
     assert.equal(store.has('yuque.token'), true)
-    assert.deepEqual(store.describe(), { 'yuque.token': { configured: true, source: 'file' } })
+    assert.deepEqual(store.describe(), { 'yuque.token': { configured: true, source: 'memory' } })
     assert.ok(registry.list().includes(SENTINEL))
     assert.equal(redactText(`Authorization: Bearer ${SENTINEL}`, registry).includes(SENTINEL), false)
     assert.equal(store.delete('yuque.token'), true)

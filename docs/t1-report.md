@@ -1,6 +1,7 @@
 # T1 可测性基座与数据层 — 实现报告
 
-> 任务：Phase 1 / T1（契约 §9.2 T1 + §13 M0 裁决修订 + QA 测试策略 v1.4）
+> 任务：Phase 1 / T1（契约 §9.2 T1 + §13 M0 裁决修订 + §13.3 测试隔离硬防护 + QA 测试策略 v1.4）
+> 历史与修复提交：`m1/t1-foundation` 保留 `afb0487`→`8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`（不改写/不重排已有提交）；T1 测试隔离硬防护修复 commit 位于 `4be0efb` 之上（含 §13.3 + OBS-01 + OBS-03；详见 §6）。按 CEO 指示 T2–T4 提交保留在分支上，待 T1 修复复核通过后再由 sa 评审。
 > 分支：`m1/t1-foundation`（从 `main` `13db977` 新建独立 worktree `/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`；本地提交，不 push）
 > 日期：2026-12-17
 > 范围：本轮只做 T1；未实现 T2 领域状态机、T5 业务路由、渠道适配器、client 6 视图或任何微信 API/凭证。
@@ -8,15 +9,15 @@
 ## 1. 结论摘要
 
 - **T1 全部验收点通过**：
-  - 测试：`unit 40/40`、`contract 1/1`、`integration 1/1`、`security 4/4`（共 46 条，`npm test` exit 0）。
-  - 同一套 `test/unit` 在 DSH 宿主嵌入 Node **24.22.3** 下也通过（40/40）。
+  - 测试：全分支 `npm test`（含 T2–T4 测试 + 安全网包装）exit 0：`unit 87/87`、`contract 1/1`、`integration 1/1`、`security 4/4`（共 93 条）；其中 T1 层 unit 45/45（原 40 + 隔离/构建回归 5 条）。`npm test` 经 `scripts/run-tests.mjs` 包装，输出 `[suite-guard] ok:true, unchanged:true, existsBefore:false, existsAfter:false`。
+  - 全部 `test/unit` 在 DSH 宿主嵌入 Node **24.22.3** 下也通过（87/87）。
   - `npm run check:independence` exit 0（仅扫描 `package.json` + `src/`，0 命中；空 src 通过、注入违规可红）。
   - `npm run test:secret-scan` exit 0（17 files 0 hits；临时哨兵正控 exit 1）。
-  - `npm run probe:dsh` exit 0（build 可重复、dist 一致、动态 module id 守卫、bundle 字段）。
-  - `npm run build:client` 产出 `dist/client.js` 8068 B，sha256 `b26163273c3ca7dcb7ff323d5554eb15d5c8f597a688cbfc6581e802a7d063f8`，两次构建一致。
+  - `npm run probe:dsh` exit 0（build 可重复、dist 一致、`dirNameIndependent:true`、动态 module id 守卫、bundle 字段）。
+  - `npm run build:client` 产出 `dist/client.js` 7941 B，sha256 `620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea`；同代码在两个不同 checkout 目录名下构建逐字节一致（见 §6 OBS-01）。
   - 隔离 DSH 0.3.0-rc.2 真实宿主冒烟通过：T1 bundle 经 `/tmp` 隔离 profile 加载，带 token cookie `GET /content-api/ping` → 200 JSON；无 cookie → 401 `unauthorized` JSON；坏 Host → DSH 层 403 `forbidden`；跨站 Origin POST → 403 `forbidden`；未知路由 → 404 `not_found`；数据目录建在 `/tmp`（证据 `/tmp/pcw-t1-smoke/host.log`）。
 - **负控全部有红证**：5 项变异负控（临时改坏实现 → 对应用例必红 → 还原）全部被测试抓住，日志 `/tmp/pcw-t1-negative-controls.log`；另有内置负控用例（损坏迁移、快照夹带哨兵、生产路径守卫、`yuque.token` 直写 DSH 凭证映射、信任栅栏缺失头等）。
-- **边界状态**：最终 `~/.dsh/personal-content-workbench` 不存在；真实 `~/.dsh/profiles/desktop/{package.json,cordis.patch.yml}` 未修改（mtime 仍为 02:27:35 / 01:19:46）；无 `/tmp/pcw-test-*` 残留。说明：在「禁用守卫」变异负控运行期间，守卫测试的生产路径用例曾短暂创建 `~/.dsh/personal-content-workbench/`（只有新库 `workbench.db` 与 `pre-migrate-v0` 快照），已立即删除并确认不存在（见 §6）。
+- **边界状态**：最终 `~/.dsh/personal-content-workbench` 不存在；真实 `~/.dsh/profiles/desktop/{package.json,cordis.patch.yml}` 未修改（mtime 仍为 02:27:35 / 01:19:46）；无 `/tmp/pcw-test-*` 残留。§13.3 测试隔离硬防护已落地：所有测试/helper 只用 `/tmp` fake home；`npm test` 经 `scripts/run-tests.mjs` 在四层测试前后核对真实 prod path 存在/元数据，变化即非零失败且不自动删除；「禁用守卫」变异已用 fake home 重跑，真实路径前后均不存在（证据见 §6）。
 
 ## 2. 环境与隔离
 
@@ -26,7 +27,9 @@
 | 测试运行器 | Node 内置 `node --test`；系统 Node v26.5.0；同时验证宿主嵌入 Node 24.22.3 |
 | Worktree | `/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`（分支 `m1/t1-foundation`，基于 main `13db977`） |
 | 真实 profile/数据 | `~/.dsh` 未改；未创建 `~/.dsh/personal-content-workbench`；未触碰 `vitepress-blog`、外部写接口、微信凭证/API |
-| 测试隔离 | `test/helpers/temp-env.mjs` 用 `fs.mkdtempSync('/tmp/pcw-test-')`；`process.once('exit')` 兜底清理；测试结束 `/tmp/pcw-test-*` 残留 0 |
+| 测试隔离 | `test/helpers/temp-env.mjs` 用 `fs.mkdtempSync('/tmp/pcw-test-')`，提供 `env.homeDir=<root>/home` 与 fake prod path `env.prodDataDir=<root>/home/.dsh/personal-content-workbench`；`makeWorkbench/createTestHost` 传 `deps.homeDir` 且环境/子进程 `HOME=env.homeDir`；`process.once('exit')` 兜底清理；残留 0 |
+| 套件级安全网 | `npm test` → `scripts/run-tests.mjs`：四层测试前后用 `test/helpers/real-prod-guard.mjs` 记录真实 `~/.dsh/personal-content-workbench` 存在/递归元数据；被创建/修改即非零退出并报错（`refusing to delete`），不自动删真实目录；支持 `--home-dir`/`--glob` 供正/负控自测 |
+| 真实路径观测 | 测试中仅在 `observeRealProd()` 中观测真实 prod path 元数据做前后断言，不作为任何 createWorkbench/CLI 输入；`scripts/run-tests.mjs` 默认对真实 `os.homedir()` 生效 |
 | 隔离宿主冒烟 | `DSH_HOME=/tmp/pcw-t1-smoke/dshhome`、`PCW_DATA_DIR=/tmp/pcw-t1-smoke/data`，profile `t1probe` 用 `link:` 指向 T1 worktree；测后已停进程，证据 `/tmp/pcw-t1-smoke/host.log` |
 | 依赖 | 运行时按契约锁定：`markdown-it@15.1.0`、`@resvg/resvg-js@2.6.2`、`sharp@0.35.6`；dev：`esbuild@0.28.2` |
 
@@ -34,29 +37,31 @@
 
 | 文件 | 内容 |
 |---|---|
-| `src/host/app.js` | `createWorkbench({config,deps})` 容器（返回 `{services, handler, tools, dispose, ready}`）、`resolveConfig`（默认值 < 插件配置/`<dataDir>/config.json` < `PCW_*` env < 直接 config；`deps.dataDir` 最终覆盖）、DEFAULT_CONFIG、目录解析、测试守卫 |
+| `src/host/app.js` | `createWorkbench({config,deps})` 容器（返回 `{services, handler, tools, dispose, ready}`）、`resolveConfig({...,homeDir})`（默认值 < 插件配置/`<dataDir>/config.json` < `PCW_*` env < 直接 config；`deps.dataDir` 最终覆盖）、`deps.homeDir` 注入；DEFAULT_CONFIG 不固化真实 homedir（dataDir 空串/legacyTokenFile `~` 模板），dataDir/legacy 在 resolveConfig/createWorkbench 内按 homeDir 解析；目录解析、测试守卫 |
 | `src/host/http.js` | `createContentApiHandler({services,config})`：T1 骨架（信任栅栏 → `/content-api/ping` 200 → 404/405/503/500 JSON 封套；无审计写入） |
 | `src/host/trust.js` | 四项本地栅栏（Host/Origin-Referer/X-PCW/JSON Content-Type）+ 可选 `sessionChecker` + `connection.admit({method,headers,socket,url})`（401/403/owner 映射）；无 `requestRejection` |
 | `src/host/tools/schema.js` | raw JSON Schema 子集校验（`type/oneOf/properties/required/additionalProperties/items/enum/const` + annotations）与 `assertContentToolDefinition` |
 | `src/host/tools.js` | `createContentTools(services)`（T1 返回 `[]`，T5 填充 18 个 content_*）、`registerContentTools(ctx, tools)`（校验+注册+失败回滚+disposer） |
-| `src/host/dsh/credentials.js` | `createCredentialStore({backend,filePath,legacyTokenFile,secretsRegistry,allowedKeys,dsh})` → `{get,set,delete,has,describe}`；默认 `file`（`<dataDir>/secrets.json` 0600、目录 0700、tmp+rename 原子写、拒绝过宽权限）；`memory` 测试后端；可选 `dsh` 后端仅合法键映射（默认 record `personal-content-workbench/yuque-token`，支持 ref `YUQUE_TOKEN`，`yuque.token` 映射直接拒绝）；legacy 只读回退；逻辑键白名单仅 `yuque.token` |
+| `src/host/dsh/credentials.js` | `createCredentialStore({backend,filePath,legacyTokenFile,secretsRegistry,allowedKeys,dsh})` → `{get,set,delete,has,describe}`；默认 `file`（`<dataDir>/secrets.json` 0600、目录 0700、tmp+rename 原子写、拒绝过宽权限）；`memory` 测试后端（OBS-03：`describe().source='memory'`）；可选 `dsh` 后端仅合法键映射（默认 record `personal-content-workbench/yuque-token`，支持 ref `YUQUE_TOKEN`，`yuque.token` 映射直接拒绝）；legacy 只读回退；逻辑键白名单仅 `yuque.token` |
 | `src/host/dsh/config.js` | `savePluginConfig`（优先 `configEditor.edit`；EACCES/权限错误干净降级 `<dataDir>/config.json` 原子写 0600；非权限错误上抛）、`readConfigFallback`/`writeConfigFallback` |
 | `src/host/domain/schema.js` | 表/快照常量、`DEFAULT_CHANNELS` 种子（site-vitepress/wechat/jianshu/generic；site-vitepress `canUpdate:true`/`irreversibleActions:['deploy']`，wechat `canDraft:false/secretKeys:[]/draftPushImplemented:false/note:'仅导出（草稿推送后置）'`） |
 | `src/host/domain/migrations/001_initial.sql` | Phase 1 全部表与索引（含 `ideas.column/source_refs/visual_note`、`articles.channel_overrides`、`tasks.type`、`confirm_tokens.action_digest`、`publications` 部分唯一索引、`article_versions` 唯一、`entity_links` 唯一、`tasks.idempotency_key` 唯一等） |
 | `src/host/domain/db.js` | `openDatabase`（`journal_mode=WAL`、`busy_timeout=5000`、`foreign_keys=ON`）、`migrationsFromDisk`/`runMigrations`（迁移前快照、事务、失败回滚且抛 `migration_failed`）、`seedChannels`/`loadChannels`、`createDbService`（`transaction(fn)` 成功后 `meta.revision+1` + `updated_at`，失败回滚）、`initializeDatabase`（迁移+种子+startup 快照） |
 | `src/host/domain/snapshot.js` | `pcw-snapshot/v1` 构建/校验/序列化/写盘（注册哨兵命中即拒绝 `secret_leak` 且不落盘）、`storeSnapshot`（文件名按 reason，裁剪统一保留最近 10 份）、`listSnapshots`/`readSnapshotFile`/`readSnapshotById`（防路径穿越）、`restoreSnapshot`（confirm:true、pre-restore 快照、单事务清空+导入、discard confirm_tokens、清空 jobs、`meta.revision = revision+1`、写 `snapshot.restored` 事件）、`applyStartupSnapshot`（仅 revision != last_snapshot_revision 时写并更新 last_snapshot_revision） |
 | `src/host/domain/redact.js` | `createSecretsRegistry` / `redactText`（已知值 + `access_token=`/`secret=`/`X-Auth-Token`/`Authorization` 正则）/ `assertNoSecrets` |
-| `src/host/domain/paths.js` | 默认数据目录、生产目录守卫（`NODE_ENV=test` + 生产路径且无 `PCW_ALLOW_PROD_DATA=1` 抛 `production_data_dir_forbidden`；CLI `--allow-prod`）、目录派生/覆盖 |
+| `src/host/domain/paths.js` | `defaultDataDir(homeDir)`、`defaultLegacyTokenFile(homeDir)`、`expandTilde(value,homeDir)`、`isProductionDataDir(dir,{homeDir})`、`assertTestDataDirAllowed(dataDir,{env,homeDir})`、`assertNotProductionDataDir(dataDir,{allowProd,homeDir})`、`resolveDirs(config,overrides,{homeDir})`；生产守卫 `NODE_ENV=test` + 生产路径且无 `PCW_ALLOW_PROD_DATA=1` 抛 `production_data_dir_forbidden`；CLI `--allow-prod` |
 | `src/host/domain/exec.js` | 默认 `{run(cmd,args,{cwd,env,timeoutMs,onLog}) -> {exitCode,stdout,stderr,timedOut,signal}}`（`AbortSignal.timeout` 超时，无 `setTimeout`） |
 | `src/host/index.js` | DSH 薄适配入口：`name='personal-content-workbench'` + `apply(ctx, pluginConfig)`；`ctx.inject(['connection','connection.authentication'])` 懒作用域、`ctx.inject(['webServer'])` 注册 `/content-api`（`auth:'anonymous'`）、`ctx.inject(['tools'])` 注册工具、`ctx.effect` 清理；连续 apply 幂等（先清理旧 workbench/route/tool）；早期 `connection`/credentials 不可用不崩 |
 | `src/client/index.jsx`、`scripts/build-client.mjs`、`icon.svg`、`cordis.patch.yml` | 复用 M0 最小 bundle 骨架（侧栏+主面板占位；动态 module id 包装 + `assertDynamicModuleId` 守卫；产物已构建提交） |
-| `scripts/snapshot-export.mjs` / `scripts/snapshot-restore.mjs` | 独立 CLI；`--data-dir`/`--out`/`--in`/`--yes`；生产目录无 `--allow-prod` 拒绝且不创建；restore 写 pre-restore 快照并校验 `format/schema_version` |
+| `scripts/snapshot-export.mjs` / `scripts/snapshot-restore.mjs` | 独立 CLI；`--data-dir`/`--out`/`--in`/`--yes`；按 `HOME || os.homedir()` 解析生产目录（测试子进程传 `HOME=env.homeDir`），无 `--allow-prod` 拒绝且不创建；restore 写 pre-restore 快照并校验 `format/schema_version` |
 | `scripts/check-independence.mjs` | 仅扫描 `package.json` + `src/`；支持 `--root <dir>`；禁止其它插件名/未允许依赖/非白名单 import/定时器/`ctx.schedule`/`requestRejection`；空 src 通过 |
 | `scripts/secret-scan.mjs` | 默认扫描 `src/`+`package.json`；支持传路径；哨兵/常见 key/私钥模式；发现命中 exit 1 |
-| `scripts/probe-dsh.mjs` | T1 轻量 bundle/build 契约探针（完整 M0 DSH 探针报告保留在 `docs/m0-probe-report.md`） |
+| `scripts/probe-dsh.mjs` | T1 轻量 bundle/build 契约探针（完整 M0 DSH 探针报告保留在 `docs/m0-probe-report.md`）；新增 `dirNameIndependent`：在 `checkout-alpha-dir` 与 `completely-different-dir-beta` 两个临时目录名构建并断言与 dist 哈希一致、不泄漏目录名 |
+| `scripts/run-tests.mjs` | 套件级安全网包装脚本：默认跑 unit/contract/integration/security 四层，前后记录真实 `~/.dsh/personal-content-workbench` 元数据；支持 `--home-dir`/`--glob` 做正/负控自测 |
+| `scripts/build-client.mjs` | 移除 `DIR_NAME=basename(root)`；bundle 只含 `PACKAGE_NAME`，运行期从 `__DSH_BOOT__.entries`/script src 动态解析；输出与 checkout 目录名无关 |
 | `scripts/check-wechat-html.mjs` | T8 前的基线 HTML 门禁占位（禁 script/style/iframe/form/div/style=/on*） |
-| `test/helpers/{temp-env,make-workbench,create-test-host}.mjs` | `makeTempEnv()` / `makeWorkbench()` / `createTestHost()`（真 `127.0.0.1:0` HTTP server，返回 `{url,port,close,services,handler,workbench,request,env}`） |
-| `test/unit/*.test.mjs` | db-migration、injection-config、credential-store、trust-fence、snapshot、snapshot-cli、scope-guards、tool-schema、exec |
+| `test/helpers/{temp-env,make-workbench,create-test-host,real-prod-guard}.mjs` | `makeTempEnv()` 返回 `{root,homeDir,prodDataDir,fakeProdDataDir,dataDir,...}`；`makeWorkbench()`/`createTestHost()` 传 `deps.homeDir` 与 `HOME=env.homeDir`；`real-prod-guard.mjs` 只读观测真实 prod path 元数据（`observePath/observeRealProd/prodPathForHome`） |
+| `test/unit/*.test.mjs` | db-migration、injection-config、credential-store、trust-fence、snapshot、snapshot-cli、scope-guards、tool-schema、exec；新增 `suite-guard.test.mjs`（homeDir API + 安全网正/负控）、`build-client-independence.test.mjs`（双目录名构建逐字节一致） |
 | `test/contract/db-contract.test.mjs`、`test/integration/backup-restore.test.mjs`、`test/security/secret-leak.test.mjs` | 契约约束/真 HTTP 集成+重启/安全与哨兵扫描 |
 | `docs/m0-probe-report.md` | 从 M0 分支保留的探针报告（历史证据） |
 | `docs/t1-report.md` | 本报告 |
@@ -75,20 +80,20 @@
 | 快照无凭证 | ✅ | file 后端写哨兵后 SQLite 二进制、导出快照、stored 快照均不含哨兵；`secrets.json` 0600 且仅在 secrets 文件；故意夹带哨兵被拒绝且不落盘 |
 | 恢复前自动 `pre-restore` | ✅ | 恢复前写 `pre-restore-*.json`（含被改前状态），`preRestoreSnapshotId` 返回 |
 | 保留 10 份裁剪 | ✅ | 写 12 份混合 reason 快照后目录仅 10 份，最旧 pre-migrate 被裁剪 |
-| 测试隔离 `makeTempEnv()` mkdtemp | ✅ | `temp-env.mjs`；所有测试在 `/tmp/pcw-test-*`，跑完残留 0 |
+| 测试隔离硬防护（§13.3） | ✅ | `temp-env.mjs` 提供 `/tmp` fake home + fake prod path；所有测试/helper/CLI 用 fake home（`HOME=env.homeDir` / `deps.homeDir`），无测试把真实 prod path 作为输入；`suite-guard.test.mjs` 正控通过、负控（创建/修改 fake prod）均非零失败且不自动删；`injection-config`/`snapshot-cli` 回归断言真实 prod path 前后元数据未变；`npm test` 包装脚本输出 `[suite-guard] ok:true, unchanged:true, existsBefore:false, existsAfter:false` |
 | 守卫 `NODE_ENV=test` 生产目录抛错 | ✅ | `production_data_dir_forbidden`；拒绝发生在创建目录前；allow 标志纯函数校验；变异负控可红 |
 | 注入 clock/ids/credentials(memory)/fetch/exec/channels stub 等 | ✅ | `injection-config.test.mjs` 覆盖 clock/ids/randomBytes/fetch/exec/credentials/adapters/channels/resolveActor/trust/queue/fsOps/openDb/deps.config/sessionChecker/exportDir；默认 exec 测试覆盖正常/超时/退出码 |
 | `test:unit`/`test:contract` 可空跑通过 | ✅ | `node --test "test/<layer>/**/*.test.mjs"` 无匹配时 exit 0（已验证空 glob）；当前两层有真实测试 |
 | `check:independence` 对空 src 通过 | ✅ | `scope-guards.test.mjs` 建临时空 src root → exit 0；注入违规 → exit 1 并命中对应 violations |
 | 快照 CLI 临时目录可用 + 拒绝无 `--allow-prod` 写生产目录 | ✅ | `snapshot-cli.test.mjs`：export/restore 往返；无 `--yes` 拒绝；生产路径无 `--allow-prod` 拒绝且不创建目录 |
-| §13 credentials 默认 file/0600/0700/原子/重启可读/legacy 只读 | ✅ | `credential-store.test.mjs` 全项；过宽权限文件被拒绝；legacy 文件不被修改；`describe().source ∈ file/legacy-file/none/dsh`（memory 后端报告 `file` 以符合枚举） |
+| §13 credentials 默认 file/0600/0700/原子/重启可读/legacy 只读 | ✅ | `credential-store.test.mjs` 全项；过宽权限文件被拒绝；legacy 文件不被修改；`describe().source ∈ file/legacy-file/memory/none/dsh`（OBS-03：memory 后端报告 `memory`，契约 §2.6 枚举已扩为含 `memory`） |
 | §13 dsh 后端合法键映射 + 禁原样 `yuque.token` | ✅ | record/ref 映射往返；adapter 永不收到 `yuque.token`；raw 映射创建即抛 `invalid_dsh_credential_key`；变异负控可红 |
 | §13 信任栅栏两层（有/无 connection，401/403 映射，无 requestRejection） | ✅ | `trust-fence.test.mjs`：无 connection 四项正负控；有 connection `admit` 事实形状/401/403/owner/非 owner/异常；仅含 requestRejection 的假 connection 不会被调用；HTTP 正负控；栅栏失败无 events/revision 变化；503 `migration_failed` |
 | §13 configEditor 双热重载幂等 + EACCES 降级 | ✅ | `scope-guards.test.mjs` 连续两次 `apply` 仅 1 条路由、无重复迁移/快照、旧 DB 关闭、cleanup 移除路由；`savePluginConfig` EACCES → `config.json` 0600；config.json 读取与优先级测试 |
 | §13 启动早期服务未就绪不崩 | ✅ | `scope-guards.test.mjs` 缺失 webServer/tools/connection 时 apply 正常；connection + connection.authentication 晚到后懒生效（401→200）；数据层与 credentials 的 lazy 取值不依赖 DSH credentials |
 | 渠道种子 capabilities 契约（§4.1） | ✅ | `db-migration.test.mjs`/`db-contract.test.mjs`：site-vitepress `canUpdate:true`、`irreversibleActions:['deploy']`；wechat `note:'仅导出（草稿推送后置）'`、`tier:'export'`、`canDraft/canPublish/canUpdate/draftPushImplemented:false`、`secretKeys:[]` |
 | §13 工具 raw JSON Schema + 注册形状 | ✅ | `tool-schema.test.mjs` 允许/拒绝关键字；`assertContentToolDefinition`；`registerContentTools` 注册/清理/无效回滚；`createContentTools` 为数组（T5 填充） |
-| §13 客户端模块 id 动态解析与构建守卫 | ✅ | `build:client` 复现 sha256；`probe:dsh` 断言 `assertDynamicModuleId` 拒绝写死 id、dist 与 build 一致、cordis patch name 逐字一致；M0 真浏览器双 id/负控证据见 `docs/m0-probe-report.md` |
+| §13 客户端模块 id 动态解析与构建守卫 + OBS-01 | ✅ | 移除 `DIR_NAME`；`build:client` 两次构建及 `checkout-alpha-dir`/`completely-different-dir-beta` 双目录名构建逐字节一致（sha256 `620352b3…`）；`probe:dsh` 的 `distMatchesBuild=true`/`dirNameIndependent=true`，`assertDynamicModuleId` 拒绝写死 id，cordis patch name 逐字一致；M0 真浏览器双 id/负控证据见 `docs/m0-probe-report.md` |
 | 隔离真实 DSH 宿主冒烟 | ✅ | `/tmp/pcw-t1-smoke`：ping 200（带 cookie）/401（无 cookie）/坏 Host 403/跨站 403/未知路由 404；数据目录 `/tmp`，无真实 profile/data 改动 |
 
 ## 5. 关键行为与契约确认
@@ -119,29 +124,36 @@
   4. 禁用 `X-PCW` 校验 → 信任栅栏用例红；
   5. 绕过 DSH 键语法校验 → poison 映射用例红（adapter 收到非法键）。
   每次变异后已 `cp` 还原实现文件；还原后全套测试重新全绿。
-- **负控副作用与清理**：第 1 项变异（禁用守卫）运行时，守卫测试传入生产路径，被变异实现错误放行并短暂创建了 `~/.dsh/personal-content-workbench/`（仅含新库与 pre-migrate 快照）；随后测试因 `existedBefore=false, actual=true` 失败暴露，已立即 `rm -rf` 删除该目录并确认 `~/.dsh/personal-content-workbench` 不存在；真实 desktop profile 的 `package.json`/`cordis.patch.yml` 未被触碰（mtime 保持不变）。教训：涉及生产路径的变异负控应配合 fake fs 或断言前检查，避免真实写入。
+- **测试隔离硬防护（BUG-20261217-01 / 契约 §13.3）**：T1 初版曾因守卫变异负控把真实 `defaultDataDir()` 作为 guard 测试输入而短暂创建真实生产目录（事后已清理；sa/QA 已复核无残留）。本次修复提交从根因消除该风险：
+  1. **homeDir 可注入**：`paths.js` 的 `defaultDataDir(homeDir)`/`defaultLegacyTokenFile(homeDir)`/`expandTilde(value,homeDir)`/`isProductionDataDir(dir,{homeDir})`/`assertTestDataDirAllowed`/`assertNotProductionDataDir`/`resolveDirs(...,{homeDir})` 与 `resolveConfig({...,homeDir})`/`createWorkbench({deps:{homeDir}})`；`DEFAULT_CONFIG` 不再在模块加载时固化真实 homedir（dataDir 空串、legacyTokenFile `~` 模板，均在 resolveConfig/createWorkbench 按 homeDir 展开）；CLI 按 `HOME || os.homedir()` 解析生产路径。
+  2. **所有测试/helper 只用 /tmp fake home**：`makeTempEnv()` 提供 `env.homeDir=<root>/home` 与 fake prod path `env.prodDataDir=<root>/home/.dsh/personal-content-workbench`；`makeWorkbench`/`createTestHost`/`scope-guards` 传 `deps.homeDir` 且 `HOME=env.homeDir`；`injection-config`/`snapshot-cli` 守卫用例只传 fake prod path，CLI 子进程 `HOME=env.homeDir`；真实 prod path 仅由 `observeRealProd()` 做前后元数据观测，不作为输入。
+  3. **套件级安全网**：`npm test` → `scripts/run-tests.mjs`；四层前后用 `observePath` 记录真实 `~/.dsh/personal-content-workbench` 存在/递归元数据；变化即非零退出并在 stderr 报 `VIOLATION`/`refusing to delete`，不自动删除真实目录；自测覆盖正控（不变 exit 0）、负控（测试创建/修改 fake prod → wrapper exit 1 且保留文件、真实路径不变）。
+  4. **禁用守卫变异重跑证据**（`/tmp/pcw-t1-isolation-mutation.log`）：临时禁用 `assertTestDataDirAllowed` 守卫 → `injection-config.test.mjs` exit 1（`Missing expected exception`）；在禁用守卫下用 fake home 独占探针确认仅 `/tmp/pcw-fake-home-mutation-*/home/.dsh/personal-content-workbench` 被创建（含 workbench.db），真实 `~/.dsh/personal-content-workbench` 在变异前/期间/清理后均为 `exists:false` 且元数据相同；还原后 guard 用例 7/7 绿。
 
 ## 7. 复跑命令与结果
 
 ```bash
 cd /Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1
 npm install
-npm run build:client                 # 8068 B; sha256 b26163273c3ca7dcb7ff323d5554eb15d5c8f597a688cbfc6581e802a7d063f8
-npm test                             # unit 40 + contract 1 + integration 1 + security 4, exit 0
+npm run build:client                 # 7941 B; sha256 620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea
+npm test                             # 包装脚本四层（全分支含 T2–T4）：unit 87 + contract 1 + integration 1 + security 4 = 93, exit 0
+                                     # [suite-guard] ok:true, existsBefore:false, existsAfter:false, unchanged:true
 node scripts/check-independence.mjs  # ok, violations []
-node scripts/secret-scan.mjs         # ok, hits []
-npm run probe:dsh                    # ok, buildRepeatable/distMatchesBuild/dynamicIdGuard/...
+node scripts/secret-scan.mjs         # ok, 17 files / 0 hits
+npm run probe:dsh                    # ok, buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard...
 # 嵌入 Node 24.22.3 复核：
 DSH_DESKTOP_NODE_EXECUTABLE="/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness" \
-  "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/bin/node" --test "test/unit/**/*.test.mjs"  # 40/40
+  "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/bin/node" --test "test/unit/**/*.test.mjs"  # 87/87
 ```
 
 - 真实宿主冒烟：`/tmp/pcw-t1-smoke/host.log`（隔离 DSH_HOME/profile，`link:` T1 worktree；接口结果见 §1）。
-- 变异负控日志：`/tmp/pcw-t1-negative-controls.log`。
+- 变异负控日志：`/tmp/pcw-t1-negative-controls.log`；禁用守卫 fake-home 重跑：`/tmp/pcw-t1-isolation-mutation.log`；构建双目录名一致证据：`/tmp/pcw-t1-build-independence.log`；`npm test` 套件安全网输出：`/tmp/pcw-t1-fix-combined-npmtest-final.log`；profile 观察日志：`/tmp/pcw-t1-profile-guard.log`。
 
 ## 8. 边界、清理确认与风险
 
-- **边界确认**：未改 main、未 push、未合并；未触碰 `vitepress-blog`、外部写接口、微信凭证/API、其它插件数据目录；`~/.dsh/profiles/desktop/{package.json,cordis.patch.yml}` 未改；`~/.dsh/personal-content-workbench` 最终不存在（见 §6 负控副作用说明）；无 `/tmp/pcw-test-*` 残留；隔离宿主进程已停止，证据保留在 `/tmp/pcw-t1-smoke`（可 `rm -rf /tmp/pcw-t1-smoke` 清理）。
+- **边界确认**：未改 main、未 push、未合并；未触碰 `vitepress-blog`、外部写接口、微信凭证/API、其它插件数据目录；`~/.dsh/profiles/desktop/cordis.patch.yml` 未改（mtime 02:27:35/size 2154）；`~/.dsh/profiles/desktop/package.json` 与 `.dsh-market/` 在 03:11 出现 mtime/size 更新，与运行中的 DSH/Orca 宿主自身活动一致（同时间段宿主也在写 `~/.dsh/storages/session_projcache`、skills 等；本仓库 test/src/scripts 无写入 profile 路径，测试全部使用 `/tmp` fake home/temp；证据 `/tmp/pcw-t1-profile-guard.log`；未手动改真实 profile）；`~/.dsh/personal-content-workbench` 不存在（`npm test` 安全网记录 `existsBefore:false, existsAfter:false, unchanged:true`；禁用守卫变异重跑前后均不存在，见 §6）；无 `/tmp/pcw-test-*` 残留；隔离宿主进程已停止，证据保留在 `/tmp/pcw-t1-smoke`（可 `rm -rf /tmp/pcw-t1-smoke` 清理）。
+- **分支与修复 commit 范围**：按 CEO 指示，`m1/t1-foundation` 保留既有提交顺序 `8797f79`→T2 `ea4a56f`→T3 `2275f76`→T4 `4be0efb`，T1 隔离修复 commit 叠加在 `4be0efb` 之上（不重排/不改写已有提交）；修复 commit 含 T1 文件（paths/app/credentials/CLI/build-client/probe/run-tests/helpers/guard 与回归/suite-guard/build 测试、docs/t1-report.md、dist/client.js），并按 CEO 要求把 T2–T4 新增测试（queue.test 的 restart 用例）也改用 fake home；T2–T4 的既有提交未改动、等待 T1 修复复核通过后由 sa 评审（DTO 双命名、T4 cancel 事件、启动恢复 queued、本地 createVersion stale 等偏差均等 sa 裁决，不自行改契约）。
+- **OBS 裁决落实**：OBS-01 已在本修复 commit 修复（构建与目录名无关 + 重新生成 dist + 双目录测试/probe）；OBS-03 已修复（memory source `'memory'` + 契约 §2.6 枚举说明 + 测试）；OBS-02（T5/T10 真宿主冒烟 HTTP 结果摘要写入 `host.log`）按裁决留待 T5/T10，不在 T1 扩展。
 - **留给后续任务的范围边界**：T2 业务状态机/hash/ideas/articles/links 服务；T5 18 个 `content_*` 工具与全部 `/content-api/*` 路由（T1 仅 `/content-api/ping` + 404 骨架）；T6 Client 6 视图；T8 完整微信 HTML gate（当前 `check:wechat-html` 为基线占位）；T10 站点 exec 使用 `exec` 默认实现。
 - **风险/注意**：
   1. `configEditor` 双热重载已用连续 apply 模拟通过，但 DSH 真实 profile 热重载（写 `cordis.patch.yml` + watcher）在 T1 未再次跑（M0 已验证 configEditor 行为）；T5 接线设置保存时应重跑隔离 DSH 冒烟。

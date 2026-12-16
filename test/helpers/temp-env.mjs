@@ -3,6 +3,9 @@ import path from 'node:path'
 
 export function makeTempEnv(prefix = 'pcw-test-') {
   const root = fs.mkdtempSync(path.join('/tmp', prefix))
+  const homeDir = path.join(root, 'home')
+  fs.mkdirSync(homeDir, { recursive: true, mode: 0o700 })
+  const prodDataDir = path.join(homeDir, '.dsh', 'personal-content-workbench')
   const dataDir = path.join(root, 'data')
   const dirs = {
     dataDir,
@@ -21,5 +24,14 @@ export function makeTempEnv(prefix = 'pcw-test-') {
     try { fs.rmSync(root, { recursive: true, force: true }) } catch { /* ignore */ }
   }
   process.once('exit', cleanup)
-  return { root, ...dirs, legacyTokenFile, cleanup, isCleaned: () => cleaned }
+  return {
+    root,
+    homeDir,
+    prodDataDir,
+    fakeProdDataDir: prodDataDir,
+    ...dirs,
+    legacyTokenFile,
+    cleanup,
+    isCleaned: () => cleaned,
+  }
 }

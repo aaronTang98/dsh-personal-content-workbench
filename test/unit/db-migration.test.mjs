@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { createWorkbench, defaultDataDir } from '../../src/host/app.js'
+import { createWorkbench } from '../../src/host/app.js'
 import { PHASE1_TABLES, DEFAULT_CHANNELS } from '../../src/host/domain/schema.js'
 import { listTables, readSchemaVersion } from '../../src/host/domain/db.js'
 import { listSnapshots } from '../../src/host/domain/snapshot.js'
@@ -86,7 +86,7 @@ test('fresh workbench creates all Phase 1 tables, pragmas, meta row, channel see
 test('migration is idempotent on reopen: data preserved, no duplicate seeds, no new pre-migrate snapshot', async () => {
   const env = makeTempEnv()
   try {
-    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } } })
+    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir } })
     await first.ready
     first.services.db.transaction(() => {
       first.services.db.run('INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?)', 'ui.lastView', JSON.stringify('overview'), 100)
@@ -94,7 +94,7 @@ test('migration is idempotent on reopen: data preserved, no duplicate seeds, no 
     const before = listSnapshots(first.services.dirs.snapshotsDir).map((item) => item.fileName)
     first.dispose()
 
-    const second = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } } })
+    const second = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir } })
     await second.ready
     try {
       const row = second.services.db.get('SELECT value_json FROM settings WHERE key = ?', 'ui.lastView')
@@ -150,7 +150,7 @@ test('startup snapshot is written only when meta.revision != last_snapshot_revis
   const open = () => {
     const wb = createWorkbench({
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir }, clock },
+      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir, clock },
     })
     return wb
   }
@@ -188,7 +188,7 @@ test('startup snapshot is written only when meta.revision != last_snapshot_revis
 test('migration guard: corrupt migration script fails startup and leaves original DB unchanged (negative control)', async () => {
   const env = makeTempEnv()
   try {
-    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } } })
+    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir } })
     await first.ready
     first.services.db.transaction(() => {
       first.services.db.run('INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?)', 'keep-me', JSON.stringify('original'), 123)
@@ -205,7 +205,7 @@ test('migration guard: corrupt migration script fails startup and leaves origina
     fs.writeFileSync(path.join(brokenDir, '002_broken.sql'), 'CREATE TABLE broken_table (\n  id TEXT PRIMARY KEY\n')
     const broken = createWorkbench({
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir }, migrationsDir: brokenDir },
+      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir, migrationsDir: brokenDir },
     })
     await assert.rejects(broken.ready, (error) => error?.code === 'migration_failed')
     assert.ok(broken.services.initError)

@@ -34,7 +34,7 @@
     "test:contract": "node --test \"test/contract/**/*.test.mjs\"",
     "test:integration": "node --test \"test/integration/**/*.test.mjs\"",
     "test:security": "node --test \"test/security/**/*.test.mjs\"",
-    "test": "npm run test:unit && npm run test:contract && npm run test:integration && npm run test:security",
+    "test": "node scripts/run-tests.mjs",
     "test:secret-scan": "node scripts/secret-scan.mjs",
     "check:independence": "node scripts/check-independence.mjs",
     "check:wechat-html": "node scripts/check-wechat-html.mjs",

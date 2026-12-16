@@ -2,11 +2,13 @@
 // window.__ModuleLoader__.load({ id, factory }). The module id is resolved at
 // runtime from window.__DSH_BOOT__.entries (or the script URL); the wrapper is
 // checked so a hardcoded registration id cannot ship by accident.
+// NOTE: the output must be independent of the checkout directory name; do not
+// embed basename(root) in the bundle.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { realpathSync } from 'node:fs'
-import { dirname, basename, join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -38,11 +40,10 @@ export function assertDynamicModuleId(wrapper) {
   return true
 }
 
-export function wrapClient({ bundleCode, packageName, dirName, hardcodedId }) {
+export function wrapClient({ bundleCode, packageName, hardcodedId }) {
   const idExpr = hardcodedId !== undefined ? JSON.stringify(hardcodedId) : 'pcwModuleId()'
   const wrapper = `;(function () {
   var PACKAGE_NAME = ${JSON.stringify(packageName)};
-  var DIR_NAME = ${JSON.stringify(dirName)};
   function tailOf(name) {
     var parts = String(name).split('/');
     return parts[parts.length - 1];
@@ -50,7 +51,6 @@ export function wrapClient({ bundleCode, packageName, dirName, hardcodedId }) {
   function pcwModuleId() {
     var candidates = [];
     if (PACKAGE_NAME) candidates.push(PACKAGE_NAME);
-    if (DIR_NAME) candidates.push(DIR_NAME);
     var boot = typeof window === 'undefined' ? null : window.__DSH_BOOT__;
     var entries = boot && Array.isArray(boot.entries) ? boot.entries : [];
     for (var c = 0; c < candidates.length; c += 1) {
@@ -87,7 +87,7 @@ export function wrapClient({ bundleCode, packageName, dirName, hardcodedId }) {
     }
     for (var k = 0; k < entries.length; k += 1) {
       var entry2 = entries[k];
-      if (entry2 && typeof entry2.id === 'string' && (entry2.id === PACKAGE_NAME || entry2.id === DIR_NAME)) return entry2.id;
+      if (entry2 && typeof entry2.id === 'string' && entry2.id === PACKAGE_NAME) return entry2.id;
     }
     return PACKAGE_NAME;
   }
@@ -126,7 +126,6 @@ async function main() {
   const wrapper = wrapClient({
     bundleCode,
     packageName: pkg.name,
-    dirName: basename(root),
     hardcodedId: args.hardcodedId,
   })
   const outPath = resolve(root, args.out)
@@ -141,7 +140,6 @@ async function main() {
     bytes: Buffer.byteLength(wrapper),
     sha256,
     packageName: pkg.name,
-    dirName: basename(root),
     hardcodedId: args.hardcodedId ?? null,
     guard: args.hardcodedId === undefined ? 'dynamic-id-ok' : 'hardcoded-test-variant',
   }, null, 2))

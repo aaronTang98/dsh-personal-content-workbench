@@ -135,7 +135,7 @@ export function createCredentialStore({
       describe() {
         const out = {}
         for (const key of keys) out[key] = values.has(key) && typeof values.get(key) === 'string' && values.get(key).length > 0
-          ? { configured: true, source: 'file' }
+          ? { configured: true, source: 'memory' }
           : { configured: false, source: 'none' }
         return out
       },

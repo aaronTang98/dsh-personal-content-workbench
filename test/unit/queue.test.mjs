@@ -217,7 +217,7 @@ test('retry-prepare only allows read-only/local prepare/preview job types; irrev
 test('restart recovery marks leftover running/queued jobs interrupted, writes events, and never auto-runs them', async () => {
   const env = makeTempEnv()
   try {
-    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } } })
+    const first = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir } })
     await first.ready
     const now = first.services.clock.now()
     first.services.db.transaction(() => {
@@ -226,7 +226,7 @@ test('restart recovery marks leftover running/queued jobs interrupted, writes ev
     })
     first.dispose()
 
-    const second = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } } })
+    const second = createWorkbench({ config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } }, deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir } })
     await second.ready
     try {
       for (const id of ['job_running', 'job_queued']) {

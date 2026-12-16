@@ -4,16 +4,20 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { defaultDataDir, createWorkbench } from '../../src/host/app.js'
+import { createWorkbench } from '../../src/host/app.js'
 import { makeTempEnv } from '../helpers/temp-env.mjs'
-import { makeWorkbench } from '../helpers/make-workbench.mjs'
+import { observeRealProd } from '../helpers/real-prod-guard.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const EXPORT = path.join(ROOT, 'scripts/snapshot-export.mjs')
 const RESTORE = path.join(ROOT, 'scripts/snapshot-restore.mjs')
 
-function runCli(script, args) {
-  return spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8' })
+function runCli(script, args, env) {
+  return spawnSync(process.execPath, [script, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, HOME: env.homeDir },
+  })
 }
 
 test('snapshot-export and snapshot-restore CLI roundtrip on a temp dataDir', async () => {
@@ -28,7 +32,7 @@ test('snapshot-export and snapshot-restore CLI roundtrip on a temp dataDir', asy
     first.workbench.dispose()
 
     const out = path.join(env.root, 'cli-backup.json')
-    const exported = runCli(EXPORT, ['--data-dir', env.dataDir, '--out', out])
+    const exported = runCli(EXPORT, ['--data-dir', env.dataDir, '--out', out], env)
     assert.equal(exported.status, 0, exported.stderr)
     const exportJson = JSON.parse(exported.stdout)
     assert.equal(exportJson.ok, true)
@@ -47,11 +51,11 @@ test('snapshot-export and snapshot-restore CLI roundtrip on a temp dataDir', asy
     })
     second.workbench.dispose()
 
-    const denied = runCli(RESTORE, ['--data-dir', env.dataDir, '--in', out])
+    const denied = runCli(RESTORE, ['--data-dir', env.dataDir, '--in', out], env)
     assert.notEqual(denied.status, 0)
     assert.match(denied.stderr, /--yes/)
 
-    const restored = runCli(RESTORE, ['--data-dir', env.dataDir, '--in', out, '--yes'])
+    const restored = runCli(RESTORE, ['--data-dir', env.dataDir, '--in', out, '--yes'], env)
     assert.equal(restored.status, 0, restored.stderr)
     const restoreJson = JSON.parse(restored.stdout)
     assert.equal(restoreJson.ok, true)
@@ -76,25 +80,29 @@ test('snapshot-export and snapshot-restore CLI roundtrip on a temp dataDir', asy
   }
 })
 
-test('snapshot CLI refuses production dataDir without --allow-prod and does not create it', () => {
+test('snapshot CLI refuses fake production dataDir (HOME=fake home) without --allow-prod and leaves real prod path untouched', () => {
   const env = makeTempEnv()
-  const prodDir = defaultDataDir()
-  const existedBefore = fs.existsSync(prodDir)
+  const prodDir = env.prodDataDir
+  const realProdBefore = observeRealProd()
   try {
+    assert.equal(prodDir, path.join(env.homeDir, '.dsh', 'personal-content-workbench'))
+    assert.ok(env.homeDir.startsWith('/tmp/'))
+    assert.equal(fs.existsSync(prodDir), false)
+    assert.equal(realProdBefore.exists, false, 'real production data path must be absent')
     const out = path.join(env.root, 'prod-export.json')
-    const exported = runCli(EXPORT, ['--data-dir', prodDir, '--out', out])
+    const exported = runCli(EXPORT, ['--data-dir', prodDir, '--out', out], env)
     assert.notEqual(exported.status, 0)
     assert.match(exported.stderr, /allow-prod/)
     assert.equal(fs.existsSync(out), false)
-    assert.equal(fs.existsSync(prodDir), existedBefore)
+    assert.equal(fs.existsSync(prodDir), false)
 
     const fakeBackup = path.join(env.root, 'fake-snapshot.json')
     fs.writeFileSync(fakeBackup, JSON.stringify({ format: 'pcw-snapshot/v1', schema_version: 1, app_version: '0.1.0', revision: 0, created_at: new Date().toISOString(), reason: 'manual', tables: { ideas: [], articles: [], article_versions: [], channels: [], publications: [], confirm_tokens: [], tasks: [], comments: [], events: [], artifacts: [], entity_links: [], settings: [], meta: [] } }))
-    const restored = runCli(RESTORE, ['--data-dir', prodDir, '--in', fakeBackup, '--yes'])
+    const restored = runCli(RESTORE, ['--data-dir', prodDir, '--in', fakeBackup, '--yes'], env)
     assert.notEqual(restored.status, 0)
     assert.match(restored.stderr, /allow-prod/)
-    assert.equal(fs.existsSync(prodDir), existedBefore)
-    assert.equal(existedBefore, false)
+    assert.equal(fs.existsSync(prodDir), false)
+    assert.deepEqual(observeRealProd(), realProdBefore, 'real production data path metadata must be unchanged')
   } finally {
     env.cleanup()
   }
@@ -104,7 +112,7 @@ function createWorkbenchDirect(env) {
   return {
     workbench: createWorkbench({
       config: { dataDir: env.dataDir, yuque: { legacyTokenFile: env.legacyTokenFile } },
-      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir } },
+      deps: { env: { NODE_ENV: 'test', PCW_DATA_DIR: env.dataDir, HOME: env.homeDir }, homeDir: env.homeDir },
     }),
   }
 }

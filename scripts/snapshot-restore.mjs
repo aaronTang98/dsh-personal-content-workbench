@@ -1,5 +1,6 @@
 // CLI: npm run snapshot:restore -- --data-dir <dir> --in <file> --yes [--allow-prod]
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { APP_VERSION } from '../src/host/domain/schema.js'
@@ -36,9 +37,10 @@ function readKnownSecrets(dataDir) {
 
 try {
   const args = parseArgs(process.argv.slice(2))
-  const dataDir = path.resolve(expandTilde(args.dataDir))
-  assertNotProductionDataDir(dataDir, { allowProd: args.allowProd })
-  const snapshot = readSnapshotFile(path.resolve(expandTilde(args.inFile)))
+  const homeDir = process.env.HOME || os.homedir()
+  const dataDir = path.resolve(expandTilde(args.dataDir, homeDir))
+  assertNotProductionDataDir(dataDir, { allowProd: args.allowProd, homeDir })
+  const snapshot = readSnapshotFile(path.resolve(expandTilde(args.inFile, homeDir)))
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   const clock = { now: () => Date.now(), nowIso: () => new Date().toISOString() }
   const ids = { next: (prefix = '') => `${prefix ? `${prefix}_` : ''}${crypto.randomUUID()}` }

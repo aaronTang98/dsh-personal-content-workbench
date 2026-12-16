@@ -1,5 +1,6 @@
 // CLI: npm run snapshot:export -- --data-dir <dir> --out <file> [--allow-prod]
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { APP_VERSION } from '../src/host/domain/schema.js'
@@ -33,15 +34,16 @@ function readKnownSecrets(dataDir) {
 
 try {
   const args = parseArgs(process.argv.slice(2))
-  const dataDir = path.resolve(expandTilde(args.dataDir))
-  assertNotProductionDataDir(dataDir, { allowProd: args.allowProd })
+  const homeDir = process.env.HOME || os.homedir()
+  const dataDir = path.resolve(expandTilde(args.dataDir, homeDir))
+  assertNotProductionDataDir(dataDir, { allowProd: args.allowProd, homeDir })
   const dbPath = path.join(dataDir, 'workbench.db')
   if (!fs.existsSync(dbPath)) throw new Error(`database not found: ${dbPath}`)
   const conn = new DatabaseSync(dbPath)
   try {
     const clock = { now: () => Date.now(), nowIso: () => new Date().toISOString() }
     const snapshot = buildSnapshot({ conn, reason: 'manual', clock, appVersion: APP_VERSION })
-    const written = writeSnapshotFile({ snapshot, filePath: path.resolve(expandTilde(args.out)), secretValues: readKnownSecrets(dataDir) })
+    const written = writeSnapshotFile({ snapshot, filePath: path.resolve(expandTilde(args.out, homeDir)), secretValues: readKnownSecrets(dataDir) })
     console.log(JSON.stringify({ ok: true, out: written.path, bytes: written.bytes, revision: snapshot.revision, reason: snapshot.reason, schema_version: snapshot.schema_version }, null, 2))
   } finally {
     try { conn.close() } catch { /* ignore */ }
