@@ -209,3 +209,8 @@ export function loadArticleVersion(services, articleId, versionId) {
   if (version.articleId !== articleId) throw createError('not_found', `版本不属于文章：${versionId}`, { versionId })
   return version
 }
+
+export function preparePreflightOptionsForChannel(channel, options) {
+  const isManualExport = channel?.id === 'wechat' || channel?.id === 'jianshu' || channel?.id === 'generic' || channel?.adapterId === 'manual-export'
+  return isManualExport ? { ...(options && typeof options === 'object' ? options : {}), resolveAssets: true } : options
+}

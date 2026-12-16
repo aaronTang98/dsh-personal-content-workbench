@@ -20,3 +20,5 @@
 ## T12 QA 复验缺陷修复（BUG-20261217-10，2026-12-17；最终以本节为准）
 
 - `content_prepare_channel` manual-export 渠道与 HTTP 一致 resolveAssets 预检（远程 404 抛 `preflight_failed` 无 job/export）；`content_request_publish` site 复用 `previewMatchesCurrentRepo`（repo 漂移抛 `preview_required` 无 pending publication/token）；新增 `test/integration/t12-tools-gates.test.mjs`；负控 `/tmp/pcw-t12-bug10-negative-controls.log` 2 项红还原绿；全量 173/173（unit124+contract14+integration31+security4；/tmp/pcw-t12bug10-npmtest.log）、Node24 173/173、probe 全 true（dist 不变 f28ae653…/88214 B）、independence/secret-scan 70/0；详见 docs/t11-report.md BUG-10 修复节。
+
+- 共享 helper 落实：`routes/helpers.js` 导出 `preparePreflightOptionsForChannel(channel, options)`，HTTP `/prepare` 与 `content_prepare_channel` 共用（wechat/jianshu/generic/manual-export 均 resolveAssets:true）；`previewMatchesCurrentRepo` 在 publications.js 同模块供 HTTP request/challenge/Gate A confirm 与 `requestPendingPublicationTool` 共用；审计其它工具（preflight/import_topic_pool/refresh_yuque 等）均调用同一领域/路由 helper，无同类绕过。

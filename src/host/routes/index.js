@@ -27,6 +27,7 @@ import {
   validateHttpUrl,
   versionDetail,
   versionSummary,
+  preparePreflightOptionsForChannel,
 } from './helpers.js'
 
 const TARGET_GATE_BY_CHANNEL = { 'site-vitepress': 'site', wechat: 'export' }
@@ -303,8 +304,7 @@ function createHandlers(services, config) {
     const channel = findChannel(services, channelId)
     const version = article.currentVersionId ? services.versions.get(article.currentVersionId) : null
     const targetGate = prepareTargetGateFor(channel)
-    const isManualExport = channel.id === 'wechat' || channel.id === 'jianshu' || channel.id === 'generic' || channel.adapterId === 'manual-export'
-    const preflightOptions = isManualExport ? { ...(body.options && typeof body.options === 'object' ? body.options : {}), resolveAssets: true } : body.options
+    const preflightOptions = preparePreflightOptionsForChannel(channel, body.options)
     const preflight = await preflightForChannel(services, { article, version, channel, target: { channelId: channel.id, gate: targetGate }, options: preflightOptions })
     if (!preflight.gateStatus[targetGate]) {
       throw createError('preflight_failed', `渠道预检存在阻断项（gate=${targetGate}）`, { checks: preflight.checks, gateStatus: preflight.gateStatus, channelId: channel.id, gate: targetGate })
