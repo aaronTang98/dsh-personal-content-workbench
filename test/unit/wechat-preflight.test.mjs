@@ -228,3 +228,27 @@ test('T8 preflight security: malicious inline style injection HTML is rejected b
   assert.equal(dup.gateStatus.export, false)
   assert.ok(dup.checks.some((c) => c.id === 'wechat.html.gate'))
 })
+
+test('T8 preflight BUG-20261217-06: prose Mermaid/ECharts/审稿意见/SEO 报告 and escaped code sample pass baseline gates (no html.gate block)', () => {
+  const positives = [
+    '# 工具选型\n\nMermaid 适合画流程图，ECharts 适合交互图表。',
+    '# 流程\n\n审稿意见、审稿记录、内部审稿和 SEO 报告都只是普通正文说明。',
+    '# 代码样例\n\n~~~text\n```mermaid\ngraph TD\nA-->B\n```\n~~~\n',
+  ]
+  for (const markdown of positives) {
+    const r = preflightWechat(baseInput({ title: '标题', markdown, cover: { ok: true }, brandName: '品牌' }))
+    assert.equal(r.checks.some((c) => c.id === 'wechat.html.gate'), false, `unexpected html.gate for: ${markdown}`)
+    assert.equal(r.gateStatus.export, true, markdown)
+    assert.equal(r.gateStatus.manual, true, markdown)
+    assert.equal(r.gateStatus.draft_push, true, markdown)
+    assert.equal(r.gateResult.ok, true, markdown)
+    assert.equal(r.gateResult.violations.some((v) => ['residual_fence', 'internal_content'].includes(v.id)), false)
+  }
+  // real residual/internal markers still block baseline export/manual/draft_push
+  const residual = preflightWechat(baseInput({ markdown: '正文', html: '<section><p>```mermaid</p></section>', sourceCounts: { headings: 0, sections: 0, links: 0, images: 0 }, cover: { ok: true } }))
+  assert.ok(residual.checks.some((c) => c.id === 'wechat.html.gate' && c.blocks.includes('export')))
+  assert.equal(residual.gateStatus.export, false)
+  const internal = preflightWechat(baseInput({ markdown: '正文', html: '<section data-pcw-internal="1"><p>正文</p></section>', sourceCounts: { headings: 0, sections: 0, links: 0, images: 0 }, cover: { ok: true } }))
+  assert.ok(internal.checks.some((c) => c.id === 'wechat.html.gate' && c.blocks.includes('export')))
+  assert.equal(internal.gateStatus.export, false)
+})

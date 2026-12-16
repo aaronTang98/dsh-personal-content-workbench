@@ -119,3 +119,47 @@ test('T8 gate: UTF-8 risk detection, styles safe/unsafe, fixed px only on flow e
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('T8 gate BUG-20261217-06: prose Mermaid/ECharts/审稿意见/SEO 报告 and escaped code-block fence sample pass; real residual fence/internal markers still fail', () => {
+  // Positive 1: ordinary prose words Mermaid/ECharts (not a fence) must pass
+  const proseCharts = renderWechatArticle('# 工具选型\n\nMermaid 适合画流程图，ECharts 适合交互图表。')
+  const gateCharts = checkHtml(proseCharts.html, { sourceCounts: proseCharts.stats })
+  assert.equal(gateCharts.ok, true, JSON.stringify(gateCharts.violations))
+  assert.equal(gateCharts.violations.some((v) => v.id === 'residual_fence'), false)
+  assert.equal(checkHtml('<section><p>Mermaid 和 ECharts 只是普通正文。</p></section>').ok, true)
+
+  // Positive 2: ordinary prose 审稿意见/审稿记录/内部审稿/SEO 报告 must pass
+  const proseInternal = renderWechatArticle('# 流程\n\n审稿意见、审稿记录、内部审稿和 SEO 报告都只是普通正文说明。')
+  const gateInternal = checkHtml(proseInternal.html, { sourceCounts: proseInternal.stats })
+  assert.equal(gateInternal.ok, true, JSON.stringify(gateInternal.violations))
+  assert.equal(gateInternal.violations.some((v) => v.id === 'internal_content'), false)
+  assert.equal(checkHtml('<section><p>审稿意见和 SEO 报告只是正常内容。</p></section>').ok, true)
+
+  // Positive 3: Markdown code block showing a ```mermaid fence sample (escaped inside pre/code) must pass
+  const codeSampleMd = '# 代码样例\n\n~~~text\n```mermaid\ngraph TD\nA-->B\n```\n~~~\n'
+  const codeSample = renderWechatArticle(codeSampleMd)
+  assert.equal(/<pre\b[^>]*>[\s\S]*?```mermaid[\s\S]*?<\/pre>/i.test(codeSample.html), true, 'code sample fence is escaped inside pre')
+  const gateCode = checkHtml(codeSample.html, { sourceCounts: codeSample.stats })
+  assert.equal(gateCode.ok, true, JSON.stringify(gateCode.violations))
+  assert.equal(gateCode.violations.some((v) => v.id === 'residual_fence'), false)
+
+  // Negative: real residual fences outside pre/code (raw ``` / ~~~ and language markers) still fail
+  assert.ok(checkHtml('<section><p>```mermaid</p><p>graph TD</p></section>').violations.some((v) => v.id === 'residual_fence'))
+  assert.ok(checkHtml('<section><p>~~~echarts</p></section>').violations.some((v) => v.id === 'residual_fence'))
+  assert.ok(checkHtml('<section><p>```js</p></section>').violations.some((v) => v.id === 'residual_fence'))
+  assert.ok(checkHtml('<section data-language="mermaid"><p>正文</p></section>').violations.some((v) => v.id === 'residual_fence'))
+  const residualFixture = checkHtml(readFixture('bad-residual-fence.html'))
+  assert.equal(residualFixture.ok, false)
+  assert.ok(residualFixture.violations.some((v) => v.id === 'residual_fence'))
+  // literal triple backticks outside pre/code in an otherwise valid positive fixture must fail
+  const positiveHtml = readFixture('article-positive.html')
+  assert.ok(checkHtml(positiveHtml.replace('<h1', '<p>```mermaid</p><h1')).violations.some((v) => v.id === 'residual_fence'))
+
+  // Negative: explicit internal markers (HTML comments / data-pcw-internal) still fail
+  assert.ok(checkHtml('<section><!-- internal report --><p>正文</p></section>').violations.some((v) => v.id === 'internal_content'))
+  assert.ok(checkHtml('<section data-pcw-internal="1"><p>正文</p></section>').violations.some((v) => v.id === 'internal_content'))
+  assert.ok(checkHtml('<section data-internal="true"><p>正文</p></section>').violations.some((v) => v.id === 'internal_content'))
+  const internalFixture = checkHtml(readFixture('bad-internal.html'))
+  assert.equal(internalFixture.ok, false)
+  assert.ok(internalFixture.violations.some((v) => v.id === 'internal_content'))
+})

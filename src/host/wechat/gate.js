@@ -7,7 +7,6 @@ const FORBIDDEN_TAGS = new Set(['div', 'style', 'script', 'iframe', 'form', 'obj
 const FLOW_TAGS = new Set(['main', 'article', 'section', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'ol', 'ul', 'li'])
 const ROOT_SKIP_TAGS = new Set(['html', 'head', 'body', 'meta', 'title', 'link'])
 const DANGEROUS_URL = /^(?:javascript|vbscript|data:text\/html|data:application\/xhtml)/i
-const INTERNAL_TEXT = /(?:审稿意见|审稿记录|内部审稿|SEO\s*(?:内部|报告|检查|关键词|优化报告))/i
 const SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 
 function decodeEntities(value) {
@@ -119,6 +118,12 @@ function resolveSourceCounts(options = {}) {
   }
 }
 
+function stripCodeAndPre(html) {
+  return String(html)
+    .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, ' ')
+    .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, ' ')
+}
+
 export function checkHtml(html, options = {}) {
   if (typeof options === 'string') options = { sourceHtml: options }
   if (!options || typeof options !== 'object') options = {}
@@ -139,19 +144,20 @@ export function checkHtml(html, options = {}) {
   if (html.includes('\uFFFD') || html.includes('\u0000') || SURROGATE.test(html)) {
     add('invalid_utf8', 'HTML 含非 UTF-8 风险字符（替换符/NUL/孤立代理项）')
   }
-  if (/```+|~~~+\s*(?:mermaid|echarts)/i.test(html) || /```|~~~/i.test(html)) {
-    add('residual_fence', 'HTML 含残留 Markdown 围栏')
+  // BUG-20261217-06: only real unescaped residual fences/language markers OUTSIDE <pre>/<code>.
+  // Code samples rendered escaped inside <pre>/<code>, and ordinary prose words like Mermaid/ECharts are allowed.
+  const outsideCode = stripCodeAndPre(html)
+  if (/```|~~~/i.test(outsideCode) || /(?:language|lang)-(?:mermaid|echarts)\b/i.test(outsideCode) || /\bdata-(?:language|lang)\s*=\s*["']?(?:mermaid|echarts)\b/i.test(outsideCode)) {
+    add('residual_fence', 'HTML 含未转义的残留 Markdown 围栏/围栏语言标记')
   }
-  if (/\b(?:mermaid|echarts)\b/i.test(html)) {
-    add('residual_fence', 'HTML 含残留 Mermaid/ECharts 围栏内容')
-  }
+  // internal_content: only explicit internal markers (HTML comments / data-pcw-internal), not ordinary prose words.
   if (/<!--[\s\S]*?-->/.test(html)) {
     add('internal_content', 'HTML 含注释/内部内容')
   }
-  const visibleText = html.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ')
-  if (INTERNAL_TEXT.test(visibleText) || /\bdata-pcw-internal\b/i.test(html)) {
-    add('internal_content', 'HTML 含审稿/SEO 内部内容')
+  if (/\bdata-(?:pcw-)?internal\b/i.test(html)) {
+    add('internal_content', 'HTML 含明确内部标记 data-pcw-internal')
   }
+  const visibleText = html.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ')
   if (visibleText.replace(/\s+/g, '').length === 0 && !/<img\b/i.test(html)) {
     add('empty_output', 'HTML 无可见文本内容')
   }
