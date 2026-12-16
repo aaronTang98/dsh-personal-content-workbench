@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const clientFiles = ['src/client/components/AiAssistEntry.jsx', 'src/client/pages/ArticleDetail.jsx', 'src/client/pages/PublishRun.jsx', 'src/client/api.js']
+const clientFiles = ['src/client/aiAssistPrompt.js', 'src/client/components/AiAssistEntry.jsx', 'src/client/pages/ArticleDetail.jsx', 'src/client/pages/PublishRun.jsx', 'src/client/api.js']
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('T12 client contract: AI assist/revise task board/links UI/manual export+mark-published present; no embedded AI/iframe/credentials/wechat API/network calls in client UI', () => {
@@ -14,13 +14,17 @@ test('T12 client contract: AI assist/revise task board/links UI/manual export+ma
     assert.equal(src.includes(text), true, `missing UI label: ${text}`)
   }
   assert.match(src, /buildAiAssistPrompt/)
+  assert.match(src, /发布需人工确认/)
+  assert.match(src, /content_prepare_channel/)
+  assert.match(src, /openAiAssistSession/)
+  assert.equal(/dispatchEvent|CustomEvent|dsh:open-session/.test(src), false, 'must not rely on unverified dispatchEvent session opening')
   assert.match(src, /不能确认 Gate A\/B/)
   assert.equal(/<iframe|dangerouslySetInnerHTML|WebSocket|EventSource/.test(src), false, 'no iframe/raw HTML/websocket/SSE in client')
   assert.equal(/type=["']password["']|access_token|appSecret|mp\.weixin|api\.weixin|Authorization|Bearer /.test(src), false, 'no credential/wechat API surface in client')
   assert.equal(/\b(openai|anthropic|langchain|generateContent)\b/i.test(src), false, 'no embedded AI SDK/generation')
   const distPath = path.join(ROOT, 'dist', 'client.js')
   const dist = fs.readFileSync(distPath, 'utf8')
-  for (const text of ['AI 辅助', '打开 DSH 会话', '复制提示词', '修订任务', '修订提示', '外部链接', '添加外部链接', '生成手工导出包', '回填发布链接']) {
+  for (const text of ['AI 辅助', '打开 DSH 会话', '复制提示词', '修订任务', '修订提示', '外部链接', '添加外部链接', '生成手工导出包', '回填发布链接', '发布需人工确认', 'content_prepare_channel']) {
     assert.equal(dist.includes(text), true, `dist missing UI label: ${text}`)
   }
   assert.equal(/<iframe|access_token|appSecret|api\.weixin/.test(dist), false, 'dist has no iframe/wechat credential surface')

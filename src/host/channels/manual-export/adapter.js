@@ -265,7 +265,22 @@ export function createManualExportAdapter(deps = {}) {
       const root = exportRoot()
       const checks = []
       let fatal = false
-      try { fs.mkdirSync(root, { recursive: true, mode: 0o700 }) } catch { fatal = true; checks.push(makeCheck('manual.export_dir.unavailable', 'block', [], `导出目录不可用：${root}`)) }
+      try {
+        if (!fs.existsSync(root)) {
+          const parent = path.dirname(root)
+          const parentOk = fs.existsSync(parent) && fs.statSync(parent).isDirectory()
+          checks.push(makeCheck('manual.export_dir.missing', 'warn', [], parentOk ? `导出目录尚不存在（首次导出时创建）：${root}` : `导出目录父路径不可用：${parent}`))
+        } else if (!fs.statSync(root).isDirectory()) {
+          fatal = true
+          checks.push(makeCheck('manual.export_dir.unavailable', 'block', [], `导出路径不是目录：${root}`))
+        } else {
+          fs.accessSync(root, fs.constants.R_OK | fs.constants.W_OK)
+          checks.push(makeCheck('manual.export_dir.ready', 'info', [], '导出目录可读写'))
+        }
+      } catch {
+        fatal = true
+        checks.push(makeCheck('manual.export_dir.unavailable', 'block', [], `导出目录不可读写：${root}`))
+      }
       return { ok: !fatal, checks, healthy: !fatal }
     },
   }

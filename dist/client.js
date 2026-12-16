@@ -516,7 +516,28 @@ var React5 = __toESM(require("react"), 1);
 
 // src/client/components/AiAssistEntry.jsx
 var React4 = __toESM(require("react"), 1);
-var import_jsx_runtime4 = require("react/jsx-runtime");
+
+// src/client/aiAssistPrompt.js
+var CONTENT_TOOLS = [
+  "content_list_ideas",
+  "content_create_idea",
+  "content_update_idea",
+  "content_list_articles",
+  "content_get_article",
+  "content_get_version",
+  "content_create_article",
+  "content_refresh_yuque",
+  "content_preflight",
+  "content_prepare_channel",
+  "content_import_topic_pool",
+  "content_request_publish",
+  "content_list_tasks",
+  "content_update_task",
+  "content_add_comment",
+  "content_list_channels",
+  "content_get_job",
+  "content_get_job_log"
+];
 function buildAiAssistPrompt({ article, tasks = [], versions = [] } = {}) {
   const title = article?.title ?? "（未选择文章）";
   const status = article?.status ?? "unknown";
@@ -529,53 +550,91 @@ function buildAiAssistPrompt({ article, tasks = [], versions = [] } = {}) {
     `文章标题：${title}`,
     `文章状态：${status}`,
     `当前版本：${currentVersion ? `${currentVersion.id}（v${currentVersion.versionNo ?? "?"}，hash ${String(currentVersion.contentHash ?? "").slice(0, 12)}）` : "无"}`,
-    `需要修订：${article?.needsRevision || reviseTasks.length > 0 ? "是" : "否"}`,
+    `需要修订：${article?.needsRevision || article?.status === "needs_revision" || article?.sourceUpdated || reviseTasks.length > 0 ? "是" : "否"}`,
     `受影响渠道：${affected.length > 0 ? affected.join(", ") : "（无）"}`,
     `修订任务：${reviseTasks.length > 0 ? reviseTasks.map((task) => `${task.title || task.id}（${task.status}）`).join("；") : "无"}`,
+    ...reviseTasks.map((task) => `  - 任务 ${task.id || task.title}：旧版本 ${task.fromVersionId || "—"} → 新版本 ${task.relatedVersionId || "—"}；受影响渠道 ${(task.channelIds ?? []).join("、") || "—"}`),
     "",
-    "约束：",
-    "- 你不能确认 Gate A/B、不能执行 deploy、不能回填发布链接或写凭证；这些操作必须由人工在工作台确认。",
+    "可用 content_* 工具（共 18 个；以只读查询、本地准备为主；AI 只能调用这些工具，不能执行 confirm/deploy/mark-published/凭证写/恢复/删除）：",
+    CONTENT_TOOLS.join("、"),
+    "",
+    "重要约束：",
+    "- 发布需人工确认：AI 不能确认 Gate A/B、不能 deploy、不能回填发布链接（mark-published）、不能写凭证。",
+    "- 所有发布动作都必须由人工在工作台确认；AI 不得绕过预检/审校门禁。",
     "- 不要请求或输出任何密钥、token、Cookie；不要尝试绕过预检/审校门禁。",
     "- 如需修改文章，请给出具体修订建议/清单，由人工在语雀或工作台完成并重新预检。",
     "- 输出语言：中文。"
   ];
   return lines.join("\n");
 }
-function AiAssistEntry({ article, tasks = [], versions = [] }) {
+async function copyPromptText(prompt, clipboard) {
+  try {
+    if (clipboard && typeof clipboard.writeText === "function") {
+      await clipboard.writeText(prompt);
+      return true;
+    }
+  } catch {
+  }
+  return false;
+}
+async function openAiAssistSession({ prompt = "", hostBridge = null, clipboard = null, copy = copyPromptText } = {}) {
+  const opener = hostBridge && typeof hostBridge.openSession === "function" ? hostBridge.openSession.bind(hostBridge) : null;
+  if (!opener) {
+    const copied = await copy(prompt, clipboard);
+    return {
+      opened: false,
+      copied,
+      promptVisible: true,
+      status: copied ? "未检测到可用的 DSH 会话接口，已降级为复制提示词；请手动打开 DSH 会话并粘贴提示词" : "未检测到可用的 DSH 会话接口，已显示只读提示词；请手动复制后打开 DSH 会话"
+    };
+  }
+  try {
+    const result = await opener({ prompt });
+    if (result === false || result && typeof result === "object" && result.ok === false) {
+      const copied = await copy(prompt, clipboard);
+      return {
+        opened: false,
+        copied,
+        promptVisible: true,
+        status: copied ? "DSH 会话接口暂不可用，已降级为复制提示词；请手动打开 DSH 会话并粘贴提示词" : "DSH 会话接口暂不可用，已显示只读提示词；请手动复制后打开 DSH 会话"
+      };
+    }
+    return { opened: true, copied: false, promptVisible: false, status: "已通过宿主接口请求打开 DSH 会话" };
+  } catch {
+    const copied = await copy(prompt, clipboard);
+    return {
+      opened: false,
+      copied,
+      promptVisible: true,
+      status: copied ? "打开 DSH 会话失败，已降级为复制提示词；请手动打开 DSH 会话并粘贴提示词" : "打开 DSH 会话失败，已显示只读提示词；请手动复制后打开 DSH 会话"
+    };
+  }
+}
+
+// src/client/components/AiAssistEntry.jsx
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function AiAssistEntry({ article, tasks = [], versions = [], hostBridge = null }) {
   const [promptVisible, setPromptVisible] = React4.useState(false);
   const [status, setStatus] = React4.useState("");
   const prompt = React4.useMemo(() => buildAiAssistPrompt({ article, tasks, versions }), [article, tasks, versions]);
+  const getClipboard = () => typeof navigator !== "undefined" && navigator.clipboard ? navigator.clipboard : null;
   const copyPrompt = async () => {
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(prompt);
-        setStatus("提示词已复制");
-        return;
-      }
-    } catch {
-    }
+    const copied = await copyPromptText(prompt, getClipboard());
     setPromptVisible(true);
-    setStatus("无法自动复制，请手动复制下方提示词");
+    setStatus(copied ? "提示词已复制，可粘贴到 DSH 会话" : "无法自动复制，已显示只读提示词，请手动复制");
   };
-  const openSession = () => {
-    let dispatched = false;
-    try {
-      if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
-        window.dispatchEvent(new CustomEvent("dsh:open-session", { detail: { prompt, title: `AI 辅助：${article?.title ?? ""}` } }));
-        dispatched = true;
-      }
-    } catch {
-      dispatched = false;
-    }
-    if (dispatched) setStatus("已请求打开 DSH 会话；若未打开，请使用「复制提示词」降级");
-    else {
-      setPromptVisible(true);
-      copyPrompt();
-    }
+  const openSession = async () => {
+    const result = await openAiAssistSession({
+      prompt,
+      hostBridge: hostBridge ?? (typeof window !== "undefined" ? window.__PCW_HOST_BRIDGE__ : null),
+      clipboard: getClipboard()
+    });
+    if (result.promptVisible) setPromptVisible(true);
+    setStatus(result.status);
   };
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { "data-pcw-ai-assist": "", style: { border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))", borderRadius: 8, padding: 10, display: "flex", flexDirection: "column", gap: 6 }, children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: "AI 辅助" }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { style: { opacity: 0.8 }, children: "准备含文章上下文与约束的提示词，在 DSH 会话中由你手动继续；工作台不内嵌 AI 生成，不保存密钥，也不允许 AI 代为确认/发布。" }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { style: { opacity: 0.8 }, children: "准备含文章上下文、可用 content_* 工具与「发布需人工确认」约束的提示词；宿主未提供可验证会话接口时自动降级为复制提示词/显示只读提示词。工作台不内嵌 AI 生成，不保存密钥，也不允许 AI 代为确认/发布。" }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "data-pcw-ai-open": "", onClick: openSession, children: "打开 DSH 会话" }),
       /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", "data-pcw-ai-copy": "", onClick: copyPrompt, children: "复制提示词" }),

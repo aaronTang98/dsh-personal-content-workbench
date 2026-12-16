@@ -14,3 +14,13 @@
 - 测试：`test/integration/t11-manual-export.test.mjs`（1 条综合覆盖导出包/无 docx 无密钥/generic 预设/mark-published 校验幂等事件/文章 published/site 409/tasks ops/links 事件/stale manual_done+revise 任务/坏图 manual gate 422 无 job/export/publication）。
 - 负控 `/tmp/pcw-t11-negative-controls.log`：① manual-export 输出 article.docx → T11 测试红；② mark-published 跳过 manual gate → 坏图用例红；③ tasks 接受 ops → 测试红；还原 T11+T12 测试 2/2 绿。
 - 验证（T11 commit）：npm test 170/170（unit123+contract13+integration30+security4）；Node24 170/170；T5/T7/T9/T10 回归保持；真实环境零触碰。
+
+## T11/T12 评审修复（2026-12-17；最终以本节为准；修复 commit 见交付消息）
+
+- T11 healthCheck 只读化：`manual-export` `healthCheck` 不再 `mkdirSync`，改为 exists/stat/access 检查：导出目录缺失返回 `manual.export_dir.missing`（warn，healthy=true，不创建），非目录/不可读写返回 block；测试断言缺失目录调用后仍不存在。
+- T12 AI 辅助提示词：新增纯模块 `src/client/aiAssistPrompt.js`，`buildAiAssistPrompt` 明确列出 18 个 `content_*` 工具（说明以只读/本地准备为主、无 confirm/deploy/凭证/删除/恢复）、写入「发布需人工确认」与“AI 不能确认 Gate A/B、不能 deploy、不能回填 mark-published、不能写凭证、不得绕过预检/审校”，并逐条包含 revise 任务旧版本→新版本与受影响渠道。
+- T12 会话打开降级：移除未验证的 `dispatchEvent('dsh:open-session')` 判定；`openAiAssistSession` 仅调用可注入的已验证 `hostBridge.openSession({prompt})`（Promise/返回 ok/false/抛错均处理）；无 bridge/返回 false/抛错时自动复制提示词并显示只读提示词，状态明确写“降级/未检测到接口/打开失败”，绝不宣称已打开；`AiAssistEntry` 支持 `hostBridge` prop/`window.__PCW_HOST_BRIDGE__` 注入。
+- 新增 `test/unit/t12-ai-assist.test.mjs`（1 条）：提示词含 18 工具+发布需人工确认+修订任务旧新版本/渠道；bridge 可用调 bridge 不调复制；无 bridge/复制不可用/bridge 返回 false/抛错均降级复制或只读提示词且不宣称 opened。更新 T12 client contract 断言无 dispatchEvent/CustomEvent 且 dist 含新文案；更新 T11 测试 health 只读。
+- 负控 `/tmp/pcw-t11t12fix-negative-controls.log` 3 项均红后还原绿：① 提示词去工具/发布需人工确认 → unit 红 fail1；② 无 bridge 宣称 opened → unit 红 fail1；③ manual health 创建目录 → T11 红 fail1。
+- 最终验证（干净新 HEAD）：T11 集成 1 + T12 contract 1 + T12 unit 1；全量 npm test **172/172**（unit124+contract14+integration30+security4；suite-guard false/false/unchanged；`/tmp/pcw-t11t12fix-npmtest.log`）；Node24 **172/172**（`/tmp/pcw-t11t12fix-node24.log`）；probe 全 true+distMatchesBuild/dirNameIndependent（dist `f28ae653e9335f8f2d15e42a19c92f134333dae5197ee6b4f86ed0d0e6777de3`/88214 B；`/tmp/pcw-t11t12fix-probe.log`）；independence/secret-scan 实际 **70/0**（新文件 `aiAssistPrompt.js`+`t12-ai-assist.test.mjs`；`/tmp/pcw-t11t12fix-indep.json`、`/tmp/pcw-t11t12fix-secret.log`）；T11 3 项负控保持；真实环境零触碰；T13 冻结。
+- 观察：UI 为静态契约+构建检查+纯逻辑 helper 单测，无真实浏览器 click/表单 E2E（按 sa P3 留 T13 E2E 说明）。

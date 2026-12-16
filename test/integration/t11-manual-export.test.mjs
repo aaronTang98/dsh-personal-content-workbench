@@ -28,6 +28,13 @@ async function createArticle(ctx, { title = '手工导出文章', slug = 'manual
 
 test('T11 manual-export: jianshu/generic export package (md/html/meta/images/copy-checklist, no docx/secrets), mark-published validation/idempotency/events, site 409, tasks ops rejection, links normalize/events, stale manual_done + revise task', async () => {
   const root = fs.mkdtempSync(path.join('/tmp', 'pcw-t11-'))
+  const { createManualExportAdapter } = await import('../../src/host/channels/manual-export/adapter.js')
+  const missingExport = path.join(root, 'never-created-exports')
+  const healthAdapter = createManualExportAdapter({ config: {}, dirs: { dataDir: root, exportDir: missingExport } })
+  const healthResult = await healthAdapter.healthCheck()
+  assert.equal(healthResult.ok, true)
+  assert.equal(healthResult.checks.some((c) => c.id === 'manual.export_dir.missing' && c.severity === 'warn'), true)
+  assert.equal(fs.existsSync(missingExport), false, 'manual healthCheck must be read-only and not create export dir')
   const blog = path.join(root, 'blog')
   fs.mkdirSync(path.join(blog, 'public', 'images'), { recursive: true })
   fs.writeFileSync(path.join(blog, 'public', 'images', 't11.png'), SMALL_PNG)
