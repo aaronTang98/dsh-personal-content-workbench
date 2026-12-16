@@ -13,6 +13,10 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
   const [activeJobId, setActiveJobId] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
   const [wechatCopyPage, setWechatCopyPage] = React.useState(null)
+  const [manualExport, setManualExport] = React.useState(null)
+  const [markUrl, setMarkUrl] = React.useState('')
+  const [markNote, setMarkNote] = React.useState('')
+  const [markResult, setMarkResult] = React.useState(null)
 
   const article = (state?.data?.articles ?? []).find((item) => item.id === articleId) ?? null
   const publications = (article?.publications ?? [])
@@ -66,6 +70,30 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
     setBusy(false)
   }
 
+  const prepareManual = async () => {
+    if (!api || !articleId) return
+    setBusy(true); setError(null); setManualExport(null)
+    const prepared = await api.prepareArticle(articleId, { channelId })
+    if (!prepared.ok) { setError(prepared); setBusy(false); return }
+    setActiveJobId(prepared.data?.jobId ?? null)
+    const polled = await pollJob(prepared.data.jobId, { api, intervalMs: 300 })
+    if (polled.status === 'succeeded') {
+      setManualExport(polled.job?.result?.summary ?? null)
+      onRefreshState?.()
+    } else if (polled.status === 'failed') setError({ code: 'manual_export_failed', message: polled.job?.error || '手工导出包生成失败' })
+    else setError({ code: 'manual_export_timeout', message: '手工导出仍在生成，请稍后查看任务日志' })
+    setBusy(false)
+  }
+
+  const markPublishedManual = async () => {
+    if (!api || !articleId || channelId === 'site-vitepress') return
+    setBusy(true); setError(null); setMarkResult(null)
+    const response = await api.markPublished({ articleId, channelId, url: markUrl, ...(markNote.trim() ? { note: markNote.trim() } : {}) })
+    if (!response.ok) setError(response)
+    else { setMarkResult(response.data.publication); setMarkUrl(''); setMarkNote(''); onRefreshState?.() }
+    setBusy(false)
+  }
+
   const cancelPublication = async (publicationIdToCancel) => {
     if (!api || !publicationIdToCancel) return
     setBusy(true)
@@ -96,11 +124,36 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
           {channelId === 'site-vitepress' && <button type="button" disabled={busy} onClick={requestPublish}>发起发布请求</button>}
         </div>
       )}
+      {(channelId === 'jianshu' || channelId === 'generic') && (
+        <div data-pcw-publish-manual="" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ opacity: 0.85 }}>手工渠道：生成导出包后，在平台后台人工粘贴/发布，再回填最终文章 URL（状态 manual_done）；界面不提供平台账号/Cookie/密钥。</div>
+          <div><button type="button" disabled={busy || !articleId} onClick={prepareManual} data-pcw-manual-prepare="">生成手工导出包</button></div>
+          {manualExport && (
+            <div data-pcw-manual-result="" style={{ border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))', borderRadius: 8, padding: 8 }}>
+              <div>导出目录：{manualExport.exportDir}</div>
+              <div>图片：{manualExport.imageCount} 张 · 文件：{(manualExport.files ?? []).join('、')}</div>
+              <div style={{ opacity: 0.8 }}>请按导出包内 copy-checklist.md 的图片顺序清单与人工发布步骤操作。</div>
+            </div>
+          )}
+        </div>
+      )}
       {channelId === 'wechat' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div data-pcw-publish-wechat-note="" style={{ opacity: 0.85 }}>公众号仅导出（草稿推送后置）：请生成导出产物后人工粘贴发布并回填链接，界面不提供凭证或草稿推送入口。</div>
           <div><button type="button" disabled={busy || !articleId} onClick={prepareWechat} data-pcw-wechat-prepare="">生成公众号导出包</button></div>
           <WechatCopyPage data={wechatCopyPage} />
+        </div>
+      )}
+      {articleId && channelId !== 'site-vitepress' && (
+        <div data-pcw-publish-mark="" style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))', borderRadius: 8, padding: 8 }}>
+          <strong>发布后回填链接（manual_done）</strong>
+          <div style={{ opacity: 0.8 }}>人工在平台发布后，把最终文章 URL 回填到此处；仅接受 http/https 链接，不写入任何账号/密钥。</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input aria-label="已发布文章 URL" placeholder="https://..." value={markUrl} onChange={(event) => setMarkUrl(event.target.value)} data-pcw-mark-url="" />
+            <input aria-label="备注（可选）" placeholder="备注（可选）" value={markNote} onChange={(event) => setMarkNote(event.target.value)} data-pcw-mark-note="" />
+            <button type="button" disabled={busy || !markUrl.trim()} onClick={markPublishedManual} data-pcw-mark-submit="">回填发布链接</button>
+          </div>
+          {markResult && <div role="status" data-pcw-mark-result="">已回填：{markResult.targetUrl}（{markResult.status}）</div>}
         </div>
       )}
       {error && <div role="alert" data-pcw-error={error.code || ''}>{error.message || '操作失败'}</div>}

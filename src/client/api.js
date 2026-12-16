@@ -156,6 +156,10 @@ export function createContentApi({ baseUrl = API_BASE, fetchImpl, origin = null,
     cancelPublication(publicationId, reason) { return request('POST', `/publications/${encode(publicationId)}/cancel`, { body: reason ? { reason } : {} }) },
     verifyPublication(publicationId) { return request('POST', `/publications/${encode(publicationId)}/verify`, { body: {} }) },
     markPublished(payload) { return request('POST', '/publications/mark-published', { body: payload }) },
+    addArticleLink(articleId, payload) { return request('POST', `/articles/${encode(articleId)}/links`, { body: payload }) },
+    deleteLink(linkId) { return request('POST', `/links/${encode(linkId)}/delete`, { body: {} }) },
+    createTask(payload) { return request('POST', '/tasks', { body: payload }) },
+    updateTask(taskId, payload) { return request('POST', `/tasks/${encode(taskId)}`, { body: payload }) },
   }
 }
 
