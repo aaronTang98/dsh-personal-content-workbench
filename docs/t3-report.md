@@ -28,7 +28,7 @@
 - `confirm_tokens.actor` 存储 `${type}:${id}` 字符串（如 `ui:ui:local`），保留 actor 可追溯性；未提供 actor 时为 NULL。
 - `issueToken` 除了契约要求字段外返回 `tokenId/tokenHash/digest/actionDigest/createdAt/actor` 供 T5 challenge 使用。
 
-## T5 后续状态（2026-12-17；含评审修复 c477c6a）
+## T5 后续状态（2026-12-17；含评审修复 c477c6a 与 OBS-05 测试补强 3a125bb）
 
-- 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试 `e7d887d` + 评审修复 `c477c6a` + docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
-- T5 新增 16 条 + 评审修复新增 6 条测试后全量 `npm test`：unit 91/91 + contract 6/6 + integration 16/16 + security 4/4 = **117/117**（suite guard `existsBefore/After:false, unchanged:true`；日志 `/tmp/pcw-t5-fix-npmtest.log`）；嵌入 Node 24.22.3 全量 117/117（`/tmp/pcw-t5-fix-node24-full.log`）；修复 TDD 红证 `/tmp/pcw-t5-fix-red-all.log`、修复负控 `/tmp/pcw-t5-fix-negative-controls.log`；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。
+- 分支 `m1/t1-foundation` 在 T1–T4 最终 HEAD `b45fb9d` 之后叠加 T5 实现/测试 `e7d887d` + 评审修复 `c477c6a` + OBS-05 契约测试 `3a125bb` + docs 同步提交（仅文档，HEAD 见交付消息）；未改写已有历史、未 push/未合并 main（main 仍 `b45fb9d`）。
+- T5 新增 16 条 + 评审修复新增 6 条 + OBS-05 契约补强 1 条后全量 `npm test`：unit 91/91 + contract 7/7 + integration 16/16 + security 4/4 = **118/118**（suite guard `existsBefore/After:false, unchanged:true`；日志 `/tmp/pcw-t5-obs05-npmtest.log`）；嵌入 Node 24.22.3 全量 118/118（`/tmp/pcw-t5-obs05-node24-full.log`）；OBS-05 契约层变异红证 `/tmp/pcw-t5-obs05-negative.log`；修复 TDD 红证 `/tmp/pcw-t5-fix-red-all.log`、修复负控 `/tmp/pcw-t5-fix-negative-controls.log`；`probe:dsh` 全 true；independence 45 files 0 违规；secret-scan 45 files 0 hits；OBS-02 隔离真宿主冒烟 `/tmp/pcw-t5-smoke/host.log`；详见 `docs/t5-report.md`。

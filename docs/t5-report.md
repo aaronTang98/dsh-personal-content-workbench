@@ -2,7 +2,7 @@
 
 > 分支：`m1/t1-foundation`（基于 `b45fb9d` 叠加；未改写已有 T1–T4 提交；本地未 push/未合并 main）
 > Worktree：`/Users/tanglei/github-blog-workspace/dsh-personal-content-workbench-t1`
-> T5 实现/测试提交：`e7d887d`；评审阻塞修复/回归测试提交：`c477c6a`；文档同步提交：`43f8197` + 本 docs 更新提交（仅文档，SHA 见交付消息）。
+> T5 实现/测试提交：`e7d887d`；评审阻塞修复/回归测试提交：`c477c6a`；OBS-05 契约测试补强提交：`3a125bb`；文档同步提交：`43f8197`、`883f724` + 本 docs 更新提交（仅文档，SHA 见交付消息）。
 > 日期：2026-12-17
 > 范围依据：契约 v1.0 §9.2 T5、§3.1/§3.2、§2.6/§2.7、§6、§12.4、§13.2/§13.3；PRD v1.0；qa 测试策略 v1.3。
 > 边界：所有测试/探针使用 `/tmp` fake home + 临时 `dataDir`/blog fixtures；真实 `~/.dsh/personal-content-workbench` 前后不存在；真实 profile/凭证/vitepress-blog 未改；未调用语雀/微信外部写接口；未执行真实 deploy。
@@ -79,7 +79,7 @@
   - `manual-export`：preflight 空标题/正文；prepare stub；`publish()` 抛 `capability_unavailable`。
 - 真实语雀连接器/token 解析/mock fetch 错误矩阵/refresh 真实 source 接线属 T7；本报告范围内 refresh/import 用 `deps.yuqueSource` stub 与本地 fixtures 验证路由/工具/版本绑定；另用真实 `vitepress-blog/docs/topic-pool.md` 的 `/tmp` 副本做只读导入探针：首次 `imported=11, skipped=[]`（#9 published 带 canonical_url），重复 `imported=0, skipped=11`（`already_exists`），未改真实仓库（探针日志见交付消息/复跑命令可复现，未写入真实目录）。
 
-## 6. 测试与验证（最终 HEAD = `c477c6a` 修复 + docs 提交）
+## 6. 测试与验证（最终 HEAD = `3a125bb`（`c477c6a` 修复 + OBS-05 契约测试）+ docs 提交）
 
 - **TDD 红证**：先写 `test/contract/t5-contract.test.mjs`，实现前 4 条中 3 条失败（工具 18 缺失/`/state` 404/wechat 凭证路由未接线），红证 `/tmp/pcw-t5-red.log`；实现后转绿。
 - **初版新增测试**（16 条）：
@@ -91,13 +91,14 @@
   - `test/unit/preflight-site-gate.test.mjs`（2）：partial/legacy `preflight.completed` 无 site-vitepress 结果不能放行 ready 且不能清除既有 site blocker；完整 site clean 才放行；`review.completed` pass 仍合法。
   - `test/integration/t5-preflight-gate.test.mjs`（2）：默认 site 适配器 `blog:false/status:draft` 版本在 `{channelIds:['wechat'],advance:true}` 时并入评估 site-vitepress（结果/事件含 site 结果、`site.meta.draft` blocker）不推进；`{channelIds:[],advance:true}` 返回 400 不推进；完整预检 site 阻断后再 wechat-only 预检仍 `review_blocked`；clean 版本 wechat-only advance 并入 site 通过且只写单条 drafting→ready status_changed；仅 wechat-only 预检事件不能放行 ready；无版本 advance 不推进。
   - `test/integration/t5-gate-a-challenge.test.mjs`（2）：工具 `content_request_publish` 创建 pending（0 token、`gateAChallengeAvailable:true`）→ HTTP `POST /publications/:id/gate-a-challenge` 取 token → 重签作废旧 token（旧 token confirm 410）→ confirm A 成功入队 site.sync_build → 已确认后端点 409/`gateAChallengeAvailable:false`；取消/无预览/版本变化/已确认负例（409 `invalid_state_transition`/`preview_required`/`confirm_digest_mismatch`），事件/整库无 token 明文；request 对活动记录仍 409 conflict；显式非当前 versionId 的 request（409 preview_required）与 mark-published（400 bad_request field=versionId）被拒绝。
+- **OBS-05 契约测试补强（`3a125bb`，仅测试）**：`test/contract/t5-contract.test.mjs` 新增“非空 `/state` 与 article/publication 详情 camelCase-only”用例——先通过真实 HTTP/流程创建 ready article、version、站点预览 job 与 pending publication，再递归断言 `/state`、request 响应、article 详情与 publication 详情无 snake_case 键（保留 `gateStatus.draft_push` 例外）并检查非空 `articles[0].currentVersion/publications`、`jobs.recent`；同时断言 `content_hash/source_updated/adapter_id/channel_title_overrides/gate_a_confirm_by/current_version_id/published_at` 不出现。负控（`/tmp/pcw-t5-obs05-negative.log`）：禁用 `stripSnakeKeys`（helpers.js）→ 契约测试本身红（fail 1，exit 1）；还原后目标测试 12/12 绿。
 - **全量**：`npm test`（`scripts/run-tests.mjs` 包装 + suite guard）exit 0：
-  - unit **91/91** + contract **6/6** + integration **16/16** + security **4/4** = **117/117**；
+  - unit **91/91** + contract **7/7** + integration **16/16** + security **4/4** = **118/118**；
   - `[suite-guard] {"ok":true,"realProdPath":"/Users/tanglei/.dsh/personal-content-workbench","existsBefore":false,"existsAfter":false,"unchanged":true,"layers":[unit/contract/integration/security 均 exitCode:0]}`；
-  - 日志 `/tmp/pcw-t5-fix-npmtest.log`。
-- **嵌入 Node 24.22.3 全量**：unit+contract+integration+security **117/117** exit 0；日志 `/tmp/pcw-t5-fix-node24-full.log`。
-- **`npm run probe:dsh`**：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard/packageName/bundlePatch/cordisPatchName` 全 true；`dist/client.js` sha256 `620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea`（T5 未改客户端，与 T1–T4 一致）；日志 `/tmp/pcw-t5-fix-probe.log`。
-- **独立性/密钥**：`node scripts/check-independence.mjs` → 45 files，0 违规（`/tmp/pcw-t5-fix-indep.json`）；`node scripts/secret-scan.mjs` → 45 files，0 hits（`/tmp/pcw-t5-fix-secret-scan.log`）。
+  - 日志 `/tmp/pcw-t5-obs05-npmtest.log`。
+- **嵌入 Node 24.22.3 全量**：unit+contract+integration+security **118/118** exit 0；日志 `/tmp/pcw-t5-obs05-node24-full.log`。
+- **`npm run probe:dsh`**：ok=true；`buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard/packageName/bundlePatch/cordisPatchName` 全 true；`dist/client.js` sha256 `620352b3be26a64f906b6c340fc3afa7a100d88a9a6e17626167ad3f47a5b4ea`（T5 未改客户端，与 T1–T4 一致）；日志 `/tmp/pcw-t5-obs05-probe.log`。
+- **独立性/密钥**：`node scripts/check-independence.mjs` → 45 files，0 违规（`/tmp/pcw-t5-obs05-indep.json`）；`node scripts/secret-scan.mjs` → 45 files，0 hits（`/tmp/pcw-t5-obs05-secret-scan.log`）。
 - **T5 负控（红证 + 还原绿，`/tmp/pcw-t5-negative-controls.log`）**：
   1. 禁用信任栅栏（`http.js` bypass `checkTrustFence` 结果）→ `trust-fence.test.mjs` + `t5-routes.test.mjs` 红（exit 1，fail 3）；
   2. 禁用跨站检查（`trust.js` 忽略 `sec-fetch-site`）→ 同上红（exit 1，fail 3）；
@@ -134,5 +135,6 @@
 5. **preflight advance 与默认 site 门禁完整性（评审修复 c477c6a）**：drafting→ready 为契约 §2.3 特例（不是状态机通用边），路由写单条 `article.status_changed(from=drafting,to=ready,reason='preflight.advance')`；`advance:true` 始终评估/并入 `site-vitepress`（空 `channelIds` 400；无版本不推进），只有 site-vitepress `gateStatus.site=true` 且状态在 drafting/in_review/needs_revision 才推进；`preflight.completed` 事件只有携带 `site-vitepress` 结果时才可作为 ready 依据，partial/legacy 事件被 `evaluateReview` 跳过且不能清除既有 site blocker（回归测试覆盖 a–d 场景）。
 6. **`tool.invoked`**：契约 §6 审计段明确要求 `tool.invoked` 加入 §2.7 白名单；实现已加入并将所有工具调用（含失败/被拒）写入该 action；此前误以为 §2.7 遗漏的缺口询问已按 §6 原文撤销，无契约改动。
 7. **mark-published 文章状态**：手动回填成功时若文章状态非 `published/needs_revision/archived`，按契约直接置 `published` 并写 `article.status_changed`（因为状态机无 ready→published 通用边）；event payload `reason:'manual_published'`；若已是 published/needs_revision 不改文章状态。
-8. **评审修复项（c477c6a）**：① 新增 `POST /publications/:id/gate-a-challenge` 补齐 Agent/工具创建 pending 的 Gate A 确认链（重签作废旧 token、校验当前版本/预览、事件无明文 token、`gateAChallengeAvailable` 与实际一致）；② 修复 preflight `advance`/site 门禁被 channelIds 子集/空集绕过的问题与 `evaluateReview` 默认 gate 完整性；③ P3：request/mark-published 显式非当前 versionId 分别以 409 `preview_required` / 400 `bad_request(field=versionId)` 拒绝（工具 helper 同步校验）；详见 §6 回归测试与负控。
-9. **未实现/禁止项**：无 `/wechat*` 路由/凭证/工具、无微信 API 客户端文件（静态扫描通过）、无定时器/定时巡检/`ctx.schedule`、无运维看板/`ops` 任务、无备份恢复/删除/凭证写工具、无内嵌 AI、无外部写调用；真实 `deploy` 路径由 T10 用 `deps.exec`/临时 clone 验证，本 T5 未执行真实部署。
+8. **OBS-05（QA P3 测试盲区，已在 `3a125bb` 关闭）**：T5 契约测试原来只断言空库 `/state`，禁用 `stripSnakeKeys` 时契约层仍绿；已改为通过真实流程创建 article/version/preview/publication 后断言非空 state 与详情响应递归 camelCase-only，并用禁用 `stripSnakeKeys` 变异负控证明契约测试本身能红（`/tmp/pcw-t5-obs05-negative.log`）。
+9. **评审修复项（c477c6a）**：① 新增 `POST /publications/:id/gate-a-challenge` 补齐 Agent/工具创建 pending 的 Gate A 确认链（重签作废旧 token、校验当前版本/预览、事件无明文 token、`gateAChallengeAvailable` 与实际一致）；② 修复 preflight `advance`/site 门禁被 channelIds 子集/空集绕过的问题与 `evaluateReview` 默认 gate 完整性；③ P3：request/mark-published 显式非当前 versionId 分别以 409 `preview_required` / 400 `bad_request(field=versionId)` 拒绝（工具 helper 同步校验）；详见 §6 回归测试与负控。
+10. **未实现/禁止项**：无 `/wechat*` 路由/凭证/工具、无微信 API 客户端文件（静态扫描通过）、无定时器/定时巡检/`ctx.schedule`、无运维看板/`ops` 任务、无备份恢复/删除/凭证写工具、无内嵌 AI、无外部写调用；真实 `deploy` 路径由 T10 用 `deps.exec`/临时 clone 验证，本 T5 未执行真实部署。
