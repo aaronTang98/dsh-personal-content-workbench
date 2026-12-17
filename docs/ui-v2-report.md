@@ -1,6 +1,6 @@
 # UI v2 重构 + live bug 修复最终交付报告（dev，第二次收口）
 
-> 分支 `ui/v2`；基线 main `a62a57f`；历史未改写：live bug `5e78ce9` + 测试清理 `4e1c3f4`；UI v2 首版 `ab5f1ad` + 证据元数据 `e1b8244`；最终合规收口 `7f60b5a` + 证据元数据 `687c10a`；**本次 sa CHANGES REQUESTED + QA BLOCK + product-lead A1–A10 汇总修复提交**为 `HEAD`（见交付消息；证据元数据提交随后刷新 manifest/evidence，只改 `docs/ui-v2/**`）。worktree `dsh-personal-content-workbench-ui2` 干净；未 push/未合并；未真实 deploy/真实语雀写/微信写；真实 prod/profile/vitepress 零触碰。
+> 分支 `ui/v2`；基线 main `a62a57f`；历史未改写：live bug `5e78ce9` + 测试清理 `4e1c3f4`；UI v2 首版 `ab5f1ad` + 证据元数据 `e1b8244`；最终合规收口 `7f60b5a` + 证据元数据 `687c10a`；第二次收口 `3784188`（实现 `02a4f0b`）；**最终补充收口 `codeCommit=0ee0c8160ec4ea8fe3c3b338898b72a4b72f538d`**（`manifest.commit` 同值）+ 证据元数据 **`finalHead=ac3100f8ae26b2fc9636cd9e7135183874cde218`**（仅 `docs/ui-v2/**` 证据元数据；代码树/dist/src/98 截图与 codeCommit 相同）；之后仅追加记录 codeCommit/finalHead 字面值与校验的 docs-only 口径提交（当前最终 HEAD 见交付消息）。worktree `dsh-personal-content-workbench-ui2` 干净；未 push/未合并；未真实 deploy/真实语雀写/微信写；真实 prod/profile/vitepress 零触碰。
 > 证据：`docs/ui-v2/`（98 PNG + `manifest.json` 最终 schema + `reports/` 7 份 + `evidence.md` + `negative-controls.md` + `determinism-probe.json`）；日志 `/tmp/pcw-ui2-final2-*.log`、`/tmp/pcw-ui2-smoke-final*.log`、`/tmp/pcw-ui-v2-negative-controls.log`、`/tmp/pcw-t13-smoke/`。
 
 ## 1. 最终验证（exit 均 0）
@@ -10,11 +10,11 @@
 - `npm run test:e2e` **2/2**（suite-guard unchanged；`/tmp/pcw-ui2-final2-e2e.log`）
 - `npm run build:client` ×2 同 sha **`8e38f0da4d1b521fc01934c3c63e284e7a615dd605550ea4171ac38200380c8e`**
 - `npm run probe:dsh` 全 true（metaCss/distMatchesBuild/dirNameIndependent/dynamicIdGuard/localeMeta/filesWhitelist 等）
-- `npm run probe:meta` ok：实际 `createRequire.resolve('dsh-personal-content-workbench/{locale/zh.json,locale/en.json,icon,client,cordis.patch.yml}')` 全部解析成功（`exportsResolveOk=true`），pack 解包测试同样解析
+- `npm run probe:meta` ok：实际 `createRequire.resolve('dsh-personal-content-workbench/{locale/zh.json,locale/en.json,icon,client,cordis.patch.yml}')` 全部解析成功（`exportsResolveOk=true`），pack 解包测试同样解析；`reports/metadata-probe.json` 持久化 `rendered{zh,en}`（hasZh/hasEn/hasPkg/hasReadme）与 `verdict{accepted:true,...}`（OBS-UI2-03 判定）
 - `npm run probe:dsh-lossless` ok（DSH 0.3.0-rc.3 app.asar 实际校验器；`reports/dsh-lossless-probe.json`）
 - `check:independence` 75/0；`test:secret-scan` 75/0
-- `npm pack --dry-run --json`：**86 files / 222,678 B / unpacked 891,070 B**（最终实测；无 test/docs/dev scripts/secrets）
-- `npm run smoke:ui` 绿（T13 19 步保留 + UI v2 证据）；`node scripts/check-ui-v2-evidence.mjs` ok（98 PNG、仅 PNG、manifest 新 schema/commit 祖先、keyboard 15 步、dom dialog/live/R9、contrast 真主题/暗亮差异/暗主按钮、metadata exports、负控入库、确定性文件）
+- `npm pack --dry-run --json`：**86 files / 222,929 B / unpacked 891,639 B**（最终实测；无 test/docs/dev scripts/secrets）
+- `npm run smoke:ui` 绿（T13 19 步保留 + UI v2 证据）；`node scripts/check-ui-v2-evidence.mjs` ok（含 manifest commit 祖先、metadata rendered/verdict、contrast themeSource/bodyDarkVerified/sampledElements、negative-controls.json）（98 PNG、仅 PNG、manifest 新 schema/commit 祖先、keyboard 15 步、dom dialog/live/R9、contrast 真主题/暗亮差异/暗主按钮、metadata exports、负控入库、确定性文件）
 - 负控红→绿（入库 `docs/ui-v2/negative-controls.md`；原始 `/tmp/pcw-ui-v2-negative-controls.log`）：live bug 旧 note:undefined、注入 style/裸 button/坏 token、aria-modal 首处 false（精确按组件断言）、retry 缺失、locale export/detail/files test、OBS-13 cookie/api_key 脱敏移除、skip-link 缺失、detail 禁词注入、R9 deny 模式禁用、缺图/仅 light/旧 schema 等全部红→还原绿；T13 旧负控保留。
 
 ## 2. 对 QA BUG-11..20 + OBS + sa CHANGES REQUESTED + product-lead 的逐项映射
@@ -34,6 +34,12 @@
 - **product-lead detail A1–A10 + B**：已改 `detail/DETAIL.zh.md`/`DETAIL.md`：删搜索/筛选承诺；平台发布归属（站点 Gate A/B 后由工作台执行，公众号/手工导出后平台后台完成）；恢复用用户命令/配置字段概览；图片清单与预检提示；发布状态 not_applicable（含已取消待确认请求）删除独立「已取消」；已过期/需修订（en Expired）；结果不明（去 outcome_unknown）；删 PCW_ALLOW_PROD_DATA=1 用户前提改 `--allow-prod`/`--yes`；API 能力暂未提供；当前版本面板仅中文；Toast 面板底部提示条；en 侧栏「内容工作台」+面板仅中文说明；Gate A 同步/审校/构建；弹窗取消/关闭不发请求；站点部署归属措辞。detail 静态禁词扫描已加 `outcome_unknown|stale|PCW_ALLOW_PROD_DATA|接口|/Users/|/tmp/pcw-|无浏览器自动化|browser automation|smoke|E2E` 等并通过；已交 product-lead 复核内容。
 - **既有测试改动（sa 已复核接受）**：真实 `~/.dsh/personal-content-workbench` 在任务前 13:06 外部预存，原“必须不存在”断言改为元数据前后不变并保留 real-prod-guard 观测；fake HOME/fake prod 不存在断言、suite-guard existsBefore/After true unchanged、smoke realEnv before/after 相同；未进一步放宽；真实 vitepress-blog clean/HEAD 3eea76c。
 - **保留红线**：host/DB/路由/安全/18 工具语义未改（`src/host/tools.js` 仍仅 live bug 一行差异）；无新增 dependencies/inject；不 push/不真实 deploy/不触碰真实数据/profile/vitepress；T13 19 步/真实环境前后/旧负控/evidence 留存保留；最终 worktree 干净、main 仍 `a62a57f`。
+
+## 2.1 最终补充收口（codeCommit `0ee0c81` / finalHead `ac3100f`）
+
+- detail 文案按 product-lead A1–A10+B 原话逐项对齐（A1 删搜索筛选、A2 发布归属、A3 下方用户命令、A8 --allow-prod/--yes）；`test/contract/t13-package-contract.test.mjs` 对 detail 做合法 UI 标签 allowlist 剥离后扫描 `outcome_unknown/stale/warnings/已取消/Cancelled/后置/deferred/本轮/接口/PCW_ALLOW_PROD_DATA/搜索筛选承诺/API 后置/包名/README/smoke/E2E` 等，zh/en 逐词注入负控全部红→还原绿。
+- `reports/contrast.json` 顶层补 `themeSource`/`switchMethod`/`bodyDarkVerified:true`/`themes`/`sampledElements`；`reports/metadata-probe.json` 持久化 `rendered{zh,en}`（hasZh/hasEn/hasPkg=true/hasReadme=false）与 `verdict`（hasPkg 宿主标准行接受、无 README fallback、accepted=true、失败条件规则）；`docs/ui-v2/negative-controls.json` 结构化入库；README/矩阵/报告/evidence 写清 commit 口径 `manifest.commit=codeCommit`、`finalHead=证据元数据提交` 与仅 docs/evidence 差异。
+- 最终 pack 实测 **86 files / 222,929 B / unpacked 891,639 B**；186/186（unit128+contract20+integration34+security4）、Node24 186/186、e2e 2/2、build×2 同 sha `8e38f0da…`、probe/indep/secret/lossless ok；98 图 + 7 reports + evidence + negative-controls.{md,json} + determinism-probe.json + check:ui-evidence ok。
 
 ## 3. 交付物与复跑入口
 

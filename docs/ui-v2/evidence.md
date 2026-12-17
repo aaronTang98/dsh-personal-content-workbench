@@ -28,7 +28,7 @@
 ```json
 {
   "codeCommit": "0ee0c8160ec4ea8fe3c3b338898b72a4b72f538d",
-  "finalHead": "evidence-metadata commit (direct child of codeCommit; only docs/ui-v2/**, report/matrix/README wording; code tree/dist/src/98 screenshots identical to codeCommit; see delivery message for exact SHA)",
+  "finalHead": "ac3100f8ae26b2fc9636cd9e7135183874cde218",
   "screenshots": 98,
   "pack": 86,
   "packBytes": 222929,
