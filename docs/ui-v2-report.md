@@ -1,6 +1,6 @@
 # UI v2 重构 + live bug 修复最终交付报告（dev，第二次收口）
 
-> 分支 `ui/v2`；基线 main `a62a57f`；历史未改写：live bug `5e78ce9` + 测试清理 `4e1c3f4`；UI v2 首版 `ab5f1ad` + 证据元数据 `e1b8244`；最终合规收口 `7f60b5a` + 证据元数据 `687c10a`；第二次收口 `3784188`（实现 `02a4f0b`）；**最终补充收口 `codeCommit=0ee0c8160ec4ea8fe3c3b338898b72a4b72f538d`**（`manifest.commit` 同值）+ 证据元数据 **`finalHead=ac3100f8ae26b2fc9636cd9e7135183874cde218`**（仅 `docs/ui-v2/**` 证据元数据；代码树/dist/src/98 截图与 codeCommit 相同）；之后仅追加记录 codeCommit/finalHead 字面值与校验的 docs-only 口径提交（当前最终 HEAD 见交付消息）。worktree `dsh-personal-content-workbench-ui2` 干净；未 push/未合并；未真实 deploy/真实语雀写/微信写；真实 prod/profile/vitepress 零触碰。
+> 分支 `ui/v2`；基线 main `a62a57f`；历史未改写：live bug `5e78ce9` + 测试清理 `4e1c3f4`；UI v2 首版 `ab5f1ad` + 证据元数据 `e1b8244`；最终合规收口 `7f60b5a` + 证据元数据 `687c10a`；第二次收口 `3784188`（实现 `02a4f0b`）；**最终补充收口 `codeCommit=caa8b3914aa4bddf390921c7ec952d7221e62123`**（`manifest.commit` 同值）+ 证据元数据 **`finalHead=98a8a094b536bba762ca6f764ad987913d6b9a6a`**（仅 `docs/ui-v2/**` 证据元数据；代码树/dist/src/98 截图与 codeCommit 相同）；之后仅追加记录 codeCommit/finalHead 字面值与校验的 docs-only 口径提交（当前最终 HEAD 见交付消息）。worktree `dsh-personal-content-workbench-ui2` 干净；未 push/未合并；未真实 deploy/真实语雀写/微信写；真实 prod/profile/vitepress 零触碰。
 > 证据：`docs/ui-v2/`（98 PNG + `manifest.json` 最终 schema + `reports/` 7 份 + `evidence.md` + `negative-controls.md` + `determinism-probe.json`）；日志 `/tmp/pcw-ui2-final2-*.log`、`/tmp/pcw-ui2-smoke-final*.log`、`/tmp/pcw-ui-v2-negative-controls.log`、`/tmp/pcw-t13-smoke/`。
 
 ## 1. 最终验证（exit 均 0）
@@ -35,7 +35,7 @@
 - **既有测试改动（sa 已复核接受）**：真实 `~/.dsh/personal-content-workbench` 在任务前 13:06 外部预存，原“必须不存在”断言改为元数据前后不变并保留 real-prod-guard 观测；fake HOME/fake prod 不存在断言、suite-guard existsBefore/After true unchanged、smoke realEnv before/after 相同；未进一步放宽；真实 vitepress-blog clean/HEAD 3eea76c。
 - **保留红线**：host/DB/路由/安全/18 工具语义未改（`src/host/tools.js` 仍仅 live bug 一行差异）；无新增 dependencies/inject；不 push/不真实 deploy/不触碰真实数据/profile/vitepress；T13 19 步/真实环境前后/旧负控/evidence 留存保留；最终 worktree 干净、main 仍 `a62a57f`。
 
-## 2.1 最终补充收口（codeCommit `0ee0c81` / finalHead `ac3100f`）
+## 2.1 最终补充收口（codeCommit `caa8b39` / finalHead `98a8a09`）
 
 - detail 文案按 product-lead A1–A10+B 原话逐项对齐（A1 删搜索筛选、A2 发布归属、A3 下方用户命令、A8 --allow-prod/--yes）；`test/contract/t13-package-contract.test.mjs` 对 detail 做合法 UI 标签 allowlist 剥离后扫描 `outcome_unknown/stale/warnings/已取消/Cancelled/后置/deferred/本轮/接口/PCW_ALLOW_PROD_DATA/搜索筛选承诺/API 后置/包名/README/smoke/E2E` 等，zh/en 逐词注入负控全部红→还原绿。
 - `reports/contrast.json` 顶层补 `themeSource`/`switchMethod`/`bodyDarkVerified:true`/`themes`/`sampledElements`；`reports/metadata-probe.json` 持久化 `rendered{zh,en}`（hasZh/hasEn/hasPkg=true/hasReadme=false）与 `verdict`（hasPkg 宿主标准行接受、无 README fallback、accepted=true、失败条件规则）；`docs/ui-v2/negative-controls.json` 结构化入库；README/矩阵/报告/evidence 写清 commit 口径 `manifest.commit=codeCommit`、`finalHead=证据元数据提交` 与仅 docs/evidence 差异。
