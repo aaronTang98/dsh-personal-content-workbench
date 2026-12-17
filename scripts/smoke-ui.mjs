@@ -110,6 +110,7 @@ async function seed(dataDir, blogRepoDir) {
   const longSha = 'a'.repeat(64)
   const longError = '很长的错误摘要：' + '请检查外部发布结果与日志。'.repeat(30)
   s.db.run("INSERT INTO publications (id, article_id, version_id, channel_id, status, idempotency_key, attempt_no, target_url, deploy_sha, error, meta_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", 'publication_ui2_long', aLong.article.id, aLong.version.id, 'site-vitepress', 'failed', `${aLong.article.id}:${aLong.version.contentHash}:site-vitepress`, 1, longTargetUrl, longSha, longError, '{}', now, now)
+  s.db.run("UPDATE publications SET outcome_unknown = 1 WHERE id = 'publication_ui2_long'")
   return { a1: a1.article.id, a2: a2.article.id, a3: a3.article.id, aLong: aLong.article.id, longTitle: aLong.article.title }
 }
 

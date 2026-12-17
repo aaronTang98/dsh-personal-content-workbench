@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { wrapClient } from '../../scripts/build-client.mjs'
-import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, GATE_LABEL, TIER_LABEL, CHANNEL_LABEL, articleStatusLabel, ideaStatusLabel, taskStatusLabel, channelLabel, jobTypeLabel, jobStatusLabel, statusTone, formatTime, formatBytes, shortHash } from '../../src/client/ui-helpers.js'
+import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, GATE_LABEL, TIER_LABEL, CHANNEL_LABEL, articleStatusLabel, ideaStatusLabel, taskStatusLabel, channelLabel, jobTypeLabel, jobStatusLabel, credentialSourceLabel, configFieldLabel, statusTone, formatTime, formatBytes, shortHash } from '../../src/client/ui-helpers.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CLIENT = path.join(ROOT, 'src', 'client')
@@ -167,6 +167,11 @@ test('UI v2 helpers: Chinese labels/tone/format/lossless presentation and no sna
   assert.equal(channelLabel('unknown-channel'), '未知渠道')
   assert.equal(jobTypeLabel('mystery.job'), '后台任务')
   assert.equal(jobStatusLabel('mystery'), '未知状态')
+  assert.equal(credentialSourceLabel('dsh'), 'DSH 凭证服务')
+  assert.equal(credentialSourceLabel('file'), '本地凭证文件')
+  assert.equal(credentialSourceLabel('legacy-file'), '本地凭证文件')
+  assert.equal(configFieldLabel('preset'), '预设')
+  assert.equal(configFieldLabel('otherKey'), '其他配置')
   assert.equal(statusTone('needs_revision'), 'danger')
   assert.equal(statusTone('published'), 'success')
   assert.equal(statusTone('pending'), 'warn')
