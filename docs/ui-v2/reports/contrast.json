@@ -1,0 +1,887 @@
+{
+  "method": "WCAG 2.1 relative luminance; real DSH light/dark computed styles; backgroundColor layers composited from element to root over white",
+  "items": [
+    {
+      "theme": "light",
+      "name": "page-title",
+      "selector": ".pcw-page-title",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "secondary-text",
+      "selector": ".pcw-muted",
+      "fg": "rgb(97, 102, 107)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 97,
+        "g": 102,
+        "b": 107,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 253.59998879999998,
+        "g": 241.4200056,
+        "b": 220.84000160999997,
+        "a": 1
+      },
+      "ratio": 5.21,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "card-title",
+      "selector": ".pcw-card-title",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 253.59998879999998,
+        "g": 241.4200056,
+        "b": 220.84000160999997,
+        "a": 1
+      },
+      "ratio": 16.98,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "primary-button",
+      "selector": ".pcw-btn-primary",
+      "fg": "rgb(255, 255, 255)",
+      "layers": [
+        "rgb(15, 17, 21)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "secondary-button",
+      "selector": ".pcw-btn-secondary",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "badge-success",
+      "selector": ".pcw-badge-success",
+      "fg": "color(srgb 0.0886275 0.34902 0.196863)",
+      "layers": [
+        "color(srgb 0.133333 0.772549 0.368627 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 22.6000125,
+        "g": 89.0001,
+        "b": 50.200065,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 228.4799898,
+        "g": 248.0399994,
+        "b": 235.6799862,
+        "a": 1
+      },
+      "ratio": 7.55,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "badge-danger",
+      "selector": ".pcw-badge-danger",
+      "fg": "color(srgb 0.448824 0.0701961 0.0788235)",
+      "layers": [
+        "color(srgb 0.92549 0.0745098 0.0745098 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 114.45012,
+        "g": 17.9000055,
+        "b": 20.099992500000003,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 252.719994,
+        "g": 226.67999988,
+        "b": 226.67999988,
+        "a": 1
+      },
+      "ratio": 9.48,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "badge-warn",
+      "selector": ".pcw-badge-warn",
+      "fg": "color(srgb 0.437647 0.298902 0.0658824)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 111.599985,
+        "g": 76.22001,
+        "b": 16.800012,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 249.2999888,
+        "g": 237.1200056,
+        "b": 216.54000161,
+        "a": 1
+      },
+      "ratio": 6.65,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "badge-info",
+      "selector": ".pcw-badge-info",
+      "fg": "color(srgb 0.147059 0.244902 0.451176)",
+      "layers": [
+        "color(srgb 0.254902 0.462745 0.901961 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 37.500045,
+        "g": 62.45001,
+        "b": 115.04988,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 232.2000012,
+        "g": 238.559997,
+        "b": 252.0000066,
+        "a": 1
+      },
+      "ratio": 8.95,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "input",
+      "selector": ".pcw-input",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "link",
+      "selector": ".pcw-root a:not(.pcw-skip-link)",
+      "fg": "color(srgb 0.2 0.351843 0.672471)",
+      "layers": [
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 51,
+        "g": 89.719965,
+        "b": 171.480105,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 250,
+        "g": 250,
+        "b": 250,
+        "a": 1
+      },
+      "ratio": 6.32,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "skip-link",
+      "selector": ".pcw-skip-link",
+      "fg": "rgb(97, 102, 107)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 97,
+        "g": 102,
+        "b": 107,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 5.8,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "danger-button",
+      "selector": ".pcw-btn-danger",
+      "fg": "color(srgb 0.336157 0.0691765 0.0798431)",
+      "layers": [
+        "color(srgb 0.92549 0.0745098 0.0745098 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(233, 236, 242)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 85.720035,
+        "g": 17.6400075,
+        "b": 20.3599905,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 252.719994,
+        "g": 226.67999988,
+        "b": 226.67999988,
+        "a": 1
+      },
+      "ratio": 11.58,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "toast",
+      "selector": ".pcw-toast",
+      "fg": "rgb(255, 255, 255)",
+      "layers": [
+        "rgb(53, 54, 56)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 53,
+        "g": 54,
+        "b": 56,
+        "a": 1
+      },
+      "ratio": 12.1,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "error-banner",
+      "selector": ".pcw-alert-danger",
+      "fg": "color(srgb 0.448824 0.0701961 0.0788235)",
+      "layers": [
+        "color(srgb 0.92549 0.0745098 0.0745098 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 114.45012,
+        "g": 17.9000055,
+        "b": 20.099992500000003,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 252.719994,
+        "g": 226.67999988,
+        "b": 226.67999988,
+        "a": 1
+      },
+      "ratio": 9.48,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "name": "warning-panel",
+      "selector": ".pcw-alert-warn",
+      "fg": "color(srgb 0.437647 0.298902 0.0658824)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 111.599985,
+        "g": 76.22001,
+        "b": 16.800012,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 249.2999888,
+        "g": 237.1200056,
+        "b": 216.54000161,
+        "a": 1
+      },
+      "ratio": 6.65,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "page-title",
+      "selector": ".pcw-page-title",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "secondary-text",
+      "selector": ".pcw-muted",
+      "fg": "rgb(97, 102, 107)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 97,
+        "g": 102,
+        "b": 107,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 253.59998879999998,
+        "g": 241.4200056,
+        "b": 220.84000160999997,
+        "a": 1
+      },
+      "ratio": 5.21,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "card-title",
+      "selector": ".pcw-card-title",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 253.59998879999998,
+        "g": 241.4200056,
+        "b": 220.84000160999997,
+        "a": 1
+      },
+      "ratio": 16.98,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "primary-button",
+      "selector": ".pcw-btn-primary",
+      "fg": "rgb(255, 255, 255)",
+      "layers": [
+        "rgb(15, 17, 21)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "secondary-button",
+      "selector": ".pcw-btn-secondary",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "badge-success",
+      "selector": ".pcw-badge-success",
+      "fg": "color(srgb 0.0886275 0.34902 0.196863)",
+      "layers": [
+        "color(srgb 0.133333 0.772549 0.368627 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 22.6000125,
+        "g": 89.0001,
+        "b": 50.200065,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 228.4799898,
+        "g": 248.0399994,
+        "b": 235.6799862,
+        "a": 1
+      },
+      "ratio": 7.55,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "badge-danger",
+      "selector": ".pcw-badge-danger",
+      "fg": "color(srgb 0.448824 0.0701961 0.0788235)",
+      "layers": [
+        "color(srgb 0.92549 0.0745098 0.0745098 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 114.45012,
+        "g": 17.9000055,
+        "b": 20.099992500000003,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 252.719994,
+        "g": 226.67999988,
+        "b": 226.67999988,
+        "a": 1
+      },
+      "ratio": 9.48,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "badge-warn",
+      "selector": ".pcw-badge-warn",
+      "fg": "color(srgb 0.437647 0.298902 0.0658824)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 111.599985,
+        "g": 76.22001,
+        "b": 16.800012,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 249.2999888,
+        "g": 237.1200056,
+        "b": 216.54000161,
+        "a": 1
+      },
+      "ratio": 6.65,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "badge-info",
+      "selector": ".pcw-badge-info",
+      "fg": "color(srgb 0.147059 0.244902 0.451176)",
+      "layers": [
+        "color(srgb 0.254902 0.462745 0.901961 / 0.12)",
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 37.500045,
+        "g": 62.45001,
+        "b": 115.04988,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 232.2000012,
+        "g": 238.559997,
+        "b": 252.0000066,
+        "a": 1
+      },
+      "ratio": 8.95,
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "input",
+      "selector": ".pcw-input",
+      "fg": "rgb(15, 17, 21)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 15,
+        "g": 17,
+        "b": 21,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 18.9,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "link",
+      "selector": ".pcw-root a:not(.pcw-skip-link)",
+      "fg": "color(srgb 0.2 0.351843 0.672471)",
+      "layers": [
+        "rgb(250, 250, 250)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 51,
+        "g": 89.719965,
+        "b": 171.480105,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 250,
+        "g": 250,
+        "b": 250,
+        "a": 1
+      },
+      "ratio": 6.32,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "skip-link",
+      "selector": ".pcw-skip-link",
+      "fg": "rgb(97, 102, 107)",
+      "layers": [
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "composedFg": {
+        "r": 97,
+        "g": 102,
+        "b": 107,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "ratio": 5.8,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "danger-button",
+      "selector": ".pcw-btn-danger",
+      "fg": "color(srgb 0.967686 0.779608 0.782275)",
+      "layers": [
+        "oklab(0.59698 0.209095 0.114118 / 0.12)",
+        "rgb(35, 35, 36)",
+        "rgb(97, 102, 107)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)"
+      ],
+      "composedFg": {
+        "r": 246.75993000000003,
+        "g": 198.80004,
+        "b": 199.48012500000002,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 35,
+        "g": 35,
+        "b": 36,
+        "a": 1
+      },
+      "ratio": 10.41,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "toast",
+      "selector": ".pcw-toast",
+      "fg": "rgb(255, 255, 255)",
+      "layers": [
+        "rgb(67, 69, 74)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)"
+      ],
+      "composedFg": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 67,
+        "g": 69,
+        "b": 74,
+        "a": 1
+      },
+      "ratio": 9.59,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "error-banner",
+      "selector": ".pcw-alert-danger",
+      "fg": "color(srgb 0.964118 0.698039 0.700196)",
+      "layers": [
+        "color(srgb 0.94902 0.352941 0.352941 / 0.12)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)"
+      ],
+      "composedFg": {
+        "r": 245.85009,
+        "g": 177.999945,
+        "b": 178.54998,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 47.520012,
+        "g": 29.279994600000002,
+        "b": 31.0399946,
+        "a": 1
+      },
+      "ratio": 9.03,
+      "threshold": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "name": "warning-panel",
+      "selector": ".pcw-alert-warn",
+      "fg": "color(srgb 0.969882 0.828863 0.58902)",
+      "layers": [
+        "color(srgb 0.960784 0.619608 0.0431373 / 0.14)",
+        "rgb(33, 33, 35)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)",
+        "rgb(21, 21, 23)"
+      ],
+      "composedFg": {
+        "r": 247.31991,
+        "g": 211.360065,
+        "b": 150.2001,
+        "a": 1
+      },
+      "composedBg": {
+        "r": 62.679988800000004,
+        "g": 50.5000056,
+        "b": 31.64000161,
+        "a": 1
+      },
+      "ratio": 8.71,
+      "threshold": 4.5,
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "disabledExempt": "disabled controls are exempt (WCAG 1.4.3) and not sampled"
+}

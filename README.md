@@ -27,7 +27,10 @@ npm run test:contract
 npm run test:integration
 npm run test:security
 npm run test:e2e            # T13 E2E 演练 + 备份恢复 E2E（经 scripts/run-tests.mjs suite-guard 保护真实目录；选题→修订→站点/公众号/手工闭环）
-npm run smoke:ui            # T13 真实浏览器 smoke（隔离 DSH_HOME/profile+临时 dataDir+Chrome CDP；证据 /tmp/pcw-t13-smoke）
+npm run smoke:ui            # T13 + UI v2 真实浏览器 smoke（隔离 DSH+Chrome CDP；证据 /tmp/pcw-t13-smoke 与 docs/ui-v2/ 98 张截图+报告）
+npm run probe:meta          # 插件 locale/meta/detail/icon/files/engines 契约探针
+npm run check:ui-evidence   # 校验 docs/ui-v2 98 张截图矩阵/manifest/报告/脱敏
+npm run test:e2e            # 经 suite-guard 的 E2E 演练 + 备份恢复 E2E
 npm run check:independence  # 独立性扫描（不依赖其它 DSH 插件/微信 API/凭证入口/定时器）
 npm run test:secret-scan    # 密钥扫描（0 命中）
 npm run check:wechat-html -- test/fixtures/wechat/article-positive.html
@@ -36,11 +39,22 @@ npm run probe:dsh
 
 所有测试使用 `mkdtemp(/tmp)` 数据目录、临时 git fixture 仓库、注入 fetch/exec；`scripts/run-tests.mjs` 的 suite-guard 在测试前后观察真实生产数据目录，若被创建/改动即失败。
 
+## UI v2 展示层与插件元数据
+
+- 目标宿主：DSH 0.3.0-rc.3（`engines.dsh: >=0.3.0-rc.3 <0.4.0-0`）；以当前 rc.3 验收，不做 rc.2 兼容/手写 style 注入。
+- 展示层：`src/client/ui.css` 经 `scripts/build-client.mjs` 内联进单文件 `dist/client.js`，通过 DSH 原生 `window.__ModuleLoader__.load({ meta() { stylesheets ... } })` 注入；只消费真实 `--dsw-*` token（亮/暗自动切换），无全局 reset/无外部资源/无新增依赖；6 个视图与公众号复制页使用统一组件原语（`components/Button.jsx`、`IconButton.jsx`、`ui.jsx`），`style={{` 为 0、业务文件裸 `<button>` 为 0，raw HTML 仅限复制页既有唯一例外。
+- 状态与危险操作：骨架屏 loading、空态引导、错误重试、stale 保留旧数据、Toast/行内成功反馈、busy 禁用防重复；Gate A/B 与取消发布/删除链接均有确认弹窗（焦点陷阱、Esc、焦点归还、取消不发请求）。
+- 插件元数据：`locale/zh.json`、`locale/en.json` 含 `meta.title/description/detail`；用户向详情文档为 `detail/DETAIL.zh.md`、`detail/DETAIL.md`；`package.json` 导出 `./locale/*.json` 与 `./icon`、顶层 `icon`，并设置精确 `files` 白名单：`package.json`、`src/**`、`dist/client.js`、`locale/zh.json`、`locale/en.json`、`detail/DETAIL.zh.md`、`detail/DETAIL.md`、`icon.svg`、`cordis.patch.yml`、`README.md`、`LICENSE`、`scripts/snapshot-export.mjs`、`scripts/snapshot-restore.mjs`。包内**不含** `test/**`、开发/验收脚本（`build-client`/`probe-*`/`smoke-ui`/`run-tests`/`check-*`/`secret-scan`）、`docs/**`（含内部报告与 `docs/ui-v2/**`）、`node_modules`、日志/临时/密钥文件。
+- 用户命令与开发命令边界：tarball 中用户可用命令为 `npm run snapshot:export` / `npm run snapshot:restore`；`build:client`、`probe:dsh`、`probe:meta`、`smoke:ui`、`test:*`、`check:*` 等开发/验收命令仅在源码仓库运行（对应脚本/测试不随包分发）。
+- 真实浏览器证据：`npm run smoke:ui` 在隔离 DSH + headless Chrome CDP 中运行 T13 19 步并生成 UI v2 证据：`docs/ui-v2/screenshots/` 98 张真实浏览器 PNG、`docs/ui-v2/manifest.json`、`docs/ui-v2/reports/{contrast,dom-aria,keyboard,overflow,pack-list,metadata-probe}.json`、`docs/ui-v2/evidence.md`；可用 `npm run check:ui-evidence` 机器校验 98 张矩阵/尺寸/哈希/脱敏；证据不进入 npm 包。
+- 未执行的 L4 外部能力仍按 runbook 由 owner 逐次授权：真实 deploy/push、真实语雀测试 doc、真实公众号草稿/API（后置）、真实外部 CDN/浏览器扩展等；P1 backlog（选题/流水线搜索筛选、发布页内文章选择器、快捷导入/新建、面板英文 UI、768 中视口）本轮不做，不阻塞验收。
+
 ## 配置
 
 非密钥配置存 `channels.config_json` / 插件配置；密钥不入库/不入快照/不写日志/不导出。环境变量：
 
 - `PCW_DATA_DIR`：数据目录（默认 `~/.dsh/personal-content-workbench/`；测试下生产目录被拒绝，除非显式 `PCW_ALLOW_PROD_DATA=1`）。
+- `PCW_SMOKE_ROOT` / `PCW_SMOKE_EVIDENCE_DIR`：隔离真实浏览器 smoke 运行根（默认 `/tmp/pcw-t13-smoke`）与证据输出目录（默认 `docs/ui-v2`）；smoke 期间所有 DSH_HOME/profile/dataDir/blogRepoDir/Chrome user-data-dir 均在隔离根内，不触真实环境。
 - `PCW_ALLOW_PROD_DATA=1`：仅显式允许测试/脚本使用生产目录（默认禁止）。
 - 语雀凭证：仅通过 `POST /content-api/credentials {key:"yuque.token", value}` 或既有本机凭证来源写入 `secrets.json`（权限 0600，目录 0700）；不在 UI 渲染密钥输入，不随快照导出。真实 token 只读核对方法：使用既有凭证读取本地请求，不打印/不写日志。
 - 站点渠道主要配置：`blogRepoDir`（必填，站点仓库；预览用临时 local clone，真实配置仓库只在 Gate A 写入）、`siteBaseUrl`、`pagesRepoUrl`（只读 `git ls-remote` 解析 deploy SHA）、`nodePath`/`npmPath`/`deployCommand`、`previewTimeoutMs`/`deployTimeoutMs`；所有路径解析在 `blogRepoDir` 内。默认不执行真实 deploy。
@@ -88,7 +102,7 @@ npm run snapshot:restore -- --data-dir <dir> --in <file> --yes [--allow-prod]
 - 微信公众号：Phase 1 仅本地导出/复制页/人工回填（`manual_done`）；草稿箱/素材上传/群发/API/凭证入口/mock API 为 M5 后置，`canDraft=false`。
 - 真实 deploy/push 不自动执行：验收使用注入 fake deploy runner（L3）；真实 `npm run deploy` 与 push 公开仓库需 owner 在 L4 窗口逐次确认。
 - 真实语雀外部演练（创建/修改/清理专用测试 doc `blog:false/status:draft`）需 owner 授权与单独窗口确认，本仓库测试不触真实语雀写接口，仅只读 fixture/mock。
-- 真实浏览器 UI 覆盖：T13 已新增隔离 DSH+Chrome CDP 的 `npm run smoke:ui`（覆盖 6 视图、文章详情修订提示/任务看板/外部链接、AI 辅助提示词+hostBridge/降级、手工导出+回填、WechatCopyPage 复制/预览、Gate A/B 入口；证据 `/tmp/pcw-t13-smoke`）；真实浏览器剪辑板持久化/跨浏览器差异仍以实际环境为准，复杂交互可后续补更多场景。
+- 真实浏览器 UI 覆盖：`npm run smoke:ui` 在隔离 DSH+Chrome CDP 中覆盖 6 视图、文章详情修订提示/任务看板/外部链接确认/AI 辅助提示词与降级、手工导出+回填、WechatCopyPage 复制/预览、Gate A/B 真实确认弹窗与取消/Esc/焦点、亮/暗主题、360/480/1440 视口、loading/empty/error/stale/toast、插件页 zh/en 元数据与详情；UI v2 证据落 `docs/ui-v2/`（98 张真实引擎截图 + manifest + reports + evidence.md）。真实剪贴板持久化/非 headless 浏览器扩展/真实宿主 DSH 会话打开仍需实际环境验证。
 - T9 无真实浏览器复制页端到端；封面字体默认系统候选（可用 `wechat.fontPath/fontPaths` 覆盖），缺失时报错。
 - 不做自动云备份/自动定时快照/运维看板/多主题/多封面模板/内嵌 AI 生成。
 

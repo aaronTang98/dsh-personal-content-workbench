@@ -8,6 +8,8 @@ import path from 'node:path'
 import net from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { captureUiV2Evidence } from './ui-v2-evidence.mjs'
+import { redactSensitive, findSensitiveLeak } from './smoke-redact.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = process.env.PCW_SMOKE_ROOT || '/tmp/pcw-t13-smoke'
@@ -15,7 +17,8 @@ const DSH_BIN = '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/c
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const bad = (root) => path.extname(root).toLowerCase() === '.docx'
-const redactRaw = (text) => String(text ?? '').replace(/token=[A-Za-z0-9_-]+/g, 'token=[REDACTED]').replace(/dsh-auth-[A-Za-z0-9_-]+/g, 'dsh-auth-[REDACTED]')
+const redactRaw = (text) => redactSensitive(text)
+const leaks = (text) => Boolean(findSensitiveLeak(text))
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -41,6 +44,14 @@ async function seed(dataDir, blogRepoDir) {
   const s = wb.services
   const actor = { type: 'ui', id: 'ui:local' }
   const now = Date.now()
+  const gitSmoke = (args) => spawnSync('git', args, { cwd: blogRepoDir, encoding: 'utf8' })
+  gitSmoke(['init'])
+  gitSmoke(['config', 'user.email', 'smoke@example.test'])
+  gitSmoke(['config', 'user.name', 'Smoke Fixture'])
+  if (!fs.existsSync(path.join(blogRepoDir, 'docs-topic-placeholder.txt'))) fs.writeFileSync(path.join(blogRepoDir, 'docs-topic-placeholder.txt'), 'ui v2 smoke\n')
+  gitSmoke(['add', 'docs-topic-placeholder.txt'])
+  gitSmoke(['commit', '-m', 'smoke fixture initial commit', '-q'])
+  const repoHead = gitSmoke(['rev-parse', 'HEAD']).stdout.trim()
   const mkArticle = async (title, slug, docId, body) => {
     const idea = s.ideas.create({ title: `${title} 选题`, angle: 'browser smoke' }, { actor })
     const article = s.articles.create({ title, slug, yuqueDocId: docId, ideaId: idea.id }, { actor })
@@ -66,6 +77,8 @@ async function seed(dataDir, blogRepoDir) {
   }
   s.tasks.create({ type: 'revise', articleId: a1.article.id, title: '修订 T13 浏览器文章', status: 'todo', fromVersionId: firstVersion.id, relatedVersionId: secondVersion.id, channelIds: ['jianshu', 'site-vitepress'], checklist: ['核对最新版本', '更新受影响渠道'] }, { actor })
   s.links.add({ entityType: 'article', entityId: a1.article.id, kind: 'external', label: '已有参考', url: 'https://example.test/ref' }, { actor })
+  s.comments.create({ entityType: 'article', entityId: a1.article.id, body: '浏览器冒烟评论：检查修订说明与外部链接。' }, { actor })
+  s.db.run('UPDATE articles SET canonical_url = ? WHERE id = ?', 'https://example.test/articles/' + 'long-canonical-segment-'.repeat(16), a1.article.id)
 
   const mkReady = async (title, slug, docId, body) => {
     const x = await mkArticle(title, slug, docId, body)
@@ -79,7 +92,7 @@ async function seed(dataDir, blogRepoDir) {
     type: 'site.preview_build',
     payload: { articleId: a2.article.id, versionId: a2.version.id, contentHash: a2.version.contentHash, channelId: 'site-vitepress' },
     articleId: a2.article.id, channelId: 'site-vitepress', actor,
-    handler: async () => ({ summary: { preview: true, versionId: a2.version.id, contentHash: a2.version.contentHash, repoHeadBefore: null } }),
+    handler: async () => ({ summary: { preview: true, versionId: a2.version.id, contentHash: a2.version.contentHash, repoHeadBefore: repoHead, repoDirtyBefore: false, repoStatusBefore: [] } }),
   })
   await s.queue.waitForJob(previewJob.id)
   s.db.run("INSERT INTO publications (id, article_id, version_id, channel_id, status, idempotency_key, attempt_no, meta_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -88,11 +101,19 @@ async function seed(dataDir, blogRepoDir) {
   const gateAResult = { contentHash: a3.version.contentHash, commitBefore: null, commitAfter: null, changedFiles: [], artifactPaths: [], review: { ok: true } }
   s.db.run("INSERT INTO publications (id, article_id, version_id, channel_id, status, idempotency_key, attempt_no, gate_a_confirm_by, gate_a_confirmed_at, gate_a_result_json, meta_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
     'publication_t13_gate_b', a3.article.id, a3.version.id, 'site-vitepress', 'pending', `${a3.article.id}:${a3.version.contentHash}:site-vitepress`, 1, 'ui:local', now, JSON.stringify(gateAResult), '{}', now, now)
-  return { a1: a1.article.id, a2: a2.article.id, a3: a3.article.id }
+  const aLong = await mkReady('长篇内容可读性验证文章：' + '用于检查长标题与长摘要自动换行与溢出控制'.repeat(5), 'ui-v2-long', '295429593', '---\nblog: true\nstatus: ready\ntopic: 长内容\ndate: 2026-12-16\n---\n\n# 长篇内容可读性验证\n\n' + '这是用于验证长内容排版的正文段落。'.repeat(80) + '\n')
+  s.links.add({ entityType: 'article', entityId: aLong.article.id, kind: 'external', label: '长链接参考', url: 'https://example.test/' + 'long-path-segment-'.repeat(24) }, { actor })
+  s.comments.create({ entityType: 'article', entityId: aLong.article.id, body: '很长的评论：' + '需要检查评论长文本自动换行与可读性。'.repeat(20) }, { actor })
+  s.tasks.create({ type: 'revise', articleId: aLong.article.id, title: aLong.article.title, status: 'blocked', blockedReason: '等待外部确认：' + '阻塞原因说明'.repeat(20), fromVersionId: aLong.version.id, relatedVersionId: aLong.version.id, channelIds: ['jianshu', 'site-vitepress'] }, { actor })
+  const longTargetUrl = 'https://example.test/' + 'very-long-target-url-segment-'.repeat(24)
+  const longSha = 'a'.repeat(64)
+  const longError = '很长的错误摘要：' + '请检查外部发布结果与日志。'.repeat(30)
+  s.db.run("INSERT INTO publications (id, article_id, version_id, channel_id, status, idempotency_key, attempt_no, target_url, deploy_sha, error, meta_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", 'publication_ui2_long', aLong.article.id, aLong.version.id, 'site-vitepress', 'failed', `${aLong.article.id}:${aLong.version.contentHash}:site-vitepress`, 1, longTargetUrl, longSha, longError, '{}', now, now)
+  return { a1: a1.article.id, a2: a2.article.id, a3: a3.article.id, aLong: aLong.article.id, longTitle: aLong.article.title }
 }
 
 class CDP {
-  constructor(wsUrl) { this.wsUrl = wsUrl; this.id = 0; this.pending = new Map() }
+  constructor(wsUrl) { this.wsUrl = wsUrl; this.id = 0; this.pending = new Map(); this.onEvent = null }
   async connect() {
     this.ws = new WebSocket(this.wsUrl)
     await new Promise((resolve, reject) => {
@@ -106,7 +127,9 @@ class CDP {
         this.pending.delete(msg.id)
         if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)))
         else resolve(msg.result)
+        return
       }
+      if (msg.method && typeof this.onEvent === 'function') this.onEvent(msg)
     }
   }
   send(method, params = {}) {
@@ -118,12 +141,13 @@ class CDP {
     })
   }
   async evaluate(expression) {
-    const res = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-    if (res.exceptionDetails) throw new Error(`eval error: ${res.exceptionDetails.text || JSON.stringify(res.exceptionDetails)}`)
+    let res
+    try { res = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }) } catch (error) { throw new Error(`eval error: ${error.message} | expr=${String(expression).slice(0,220)}`) }
+    if (res.exceptionDetails) throw new Error(`eval error: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text || JSON.stringify(res.exceptionDetails)} | expr=${String(expression).slice(0,160)}`)
     return res.result?.value
   }
-  async screenshot(file) {
-    const res = await this.send('Page.captureScreenshot', { format: 'png' })
+  async screenshot(file, clip) {
+    const res = await this.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: clip.scale ?? 1 } } : {}) })
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, Buffer.from(res.data, 'base64'))
   }
@@ -218,6 +242,8 @@ async function main() {
     const waitPanel = await cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); for(let i=0;i<150;i++){const p=document.querySelector('[data-pcw-panel="main"]'); if(p){return {ok:true, nav:[...p.querySelectorAll('[data-pcw-nav]')].map(b=>b.getAttribute('data-pcw-nav'))};} await sleep(200);} return {ok:false};})()`)
     step('panel', waitPanel)
     if (!waitPanel?.ok) throw new Error('content workbench panel did not render')
+    const modalDismiss = await cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let closed=0; for(let i=0;i<30;i++){const dialogs=[...document.querySelectorAll('[role=\"dialog\"], [class*=\"modal\" i], [class*=\"Modal\"]')]; let clicked=false; for(const d of dialogs){const text=d.textContent||''; if(!/预览版说明|开始使用/.test(text)) continue; const btn=[...d.querySelectorAll('button')].find(b=>/继续/.test(b.textContent||'')||/关闭|close/i.test(b.getAttribute('aria-label')||'')||/关闭|close/i.test(b.getAttribute('title')||'')); if(btn){btn.click(); clicked=true; closed++; await sleep(300); break;}} if(!clicked){const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='继续'||/关闭|close/i.test(x.getAttribute('aria-label')||'')); if(b){b.click(); clicked=true; closed++; await sleep(300);}} if(!clicked) break;} return {closed, remaining: Boolean([...document.querySelectorAll('[role=\"dialog\"], [class*=\"modal\" i]')].find(d=>/预览版说明|开始使用/.test(d.textContent||'')))};})()`)
+    step('previewModalDismissed', modalDismiss)
     result.steps.push({ name: 'sixViews', value: waitPanel.nav })
     if (waitPanel.nav.length !== 6) throw new Error(`expected 6 view navs, got ${waitPanel.nav.length}`)
     // click all 6 views
@@ -226,7 +252,7 @@ async function main() {
     if (viewChecks.some((v) => !v.ok)) throw new Error(`view render failed: ${JSON.stringify(viewChecks)}`)
     await cdp.screenshot(path.join(screenshotDir, '01-dashboard.png'))
     // open article1 via pipeline card
-    const openArticle = async (title) => cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const nav=document.querySelector('[data-pcw-nav="pipeline"]'); nav?.click(); await sleep(300); const btn=[...document.querySelectorAll('[data-pcw-article-card]')].find(b=>(b.textContent||'').trim()===${JSON.stringify(title)}); if(!btn) return false; btn.click(); await sleep(400); return Boolean(document.querySelector('[data-pcw-article-detail]'));})()`)
+    const openArticle = async (title) => cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const nav=document.querySelector('[data-pcw-nav="pipeline"]'); nav?.click(); await sleep(300); const btn=[...document.querySelectorAll('[data-pcw-article-card]')].find(b=>b.getAttribute('title')===${JSON.stringify(title)}||b.querySelector('.pcw-break')?.textContent.trim()===${JSON.stringify(title)}); if(!btn) return false; btn.click(); await sleep(400); return Boolean(document.querySelector('[data-pcw-article-detail]'));})()`)
     // ArticleDetail for article1
     const opened1 = await openArticle('T13 浏览器修订文章')
     step('openArticle1', opened1)
@@ -240,7 +266,7 @@ async function main() {
     const addLink = await cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const panel=document.querySelector('[data-pcw-links-panel]'); const inputs=[...panel.querySelectorAll('input')]; const nameEl=inputs.find(i=>i.getAttribute('aria-label')==='链接名称'); const urlEl=inputs.find(i=>i.getAttribute('aria-label')==='链接地址'); const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; setter.call(nameEl,'浏览器新增链接'); nameEl.dispatchEvent(new Event('input',{bubbles:true})); setter.call(urlEl,'https://example.test/browser-new'); urlEl.dispatchEvent(new Event('input',{bubbles:true})); await sleep(50); const btn=[...panel.querySelectorAll('button')].find(b=>(b.textContent||'').includes('添加外部链接')); btn.click(); for(let i=0;i<80;i++){await sleep(100); if(panel.textContent.includes('浏览器新增链接')) return true;} return false;})()`)
     step('linkAdded', addLink)
     if (!addLink) throw new Error('link add failed')
-    const delLink = await cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const panel=document.querySelector('[data-pcw-links-panel]'); const li=[...panel.querySelectorAll('li')].find(l=>(l.textContent||'').includes('浏览器新增链接')); if(!li) return false; const btn=[...li.querySelectorAll('button')].find(b=>(b.textContent||'').includes('删除链接')); btn.click(); for(let i=0;i<80;i++){await sleep(100); if(!panel.textContent.includes('浏览器新增链接')) return true;} return false;})()`)
+    const delLink = await cdp.evaluate(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const panel=document.querySelector('[data-pcw-links-panel]'); const li=[...panel.querySelectorAll('li')].find(l=>(l.textContent||'').includes('浏览器新增链接')); if(!li) return false; const btn=[...li.querySelectorAll('button')].find(b=>(b.textContent||'').includes('删除链接')); btn.click(); await sleep(200); const confirm=document.querySelector('[data-pcw-action-dialog="delete-link"] [data-pcw-action-confirm]'); if(!confirm) return false; confirm.click(); for(let i=0;i<80;i++){await sleep(100); if(!panel.textContent.includes('浏览器新增链接')) return true;} return false;})()`)
     step('linkDeleted', delLink)
     if (!delLink) throw new Error('link delete failed')
     // task board transition
@@ -291,6 +317,10 @@ async function main() {
     if (!gateB.ok || !gateB.visible) throw new Error('Gate B entry not visible')
     await cdp.screenshot(path.join(screenshotDir, '06-publish-gates.png'))
     result.screenshots = fs.readdirSync(screenshotDir).map((n) => path.join(screenshotDir, n))
+    const v2 = await captureUiV2Evidence({ cdp, sleep, root: ROOT, repo: REPO, authUrl, seedData: seeded })
+    result.uiV2Evidence = v2
+    console.log('[t13-ui-smoke] uiV2Evidence=' + JSON.stringify({ screenshots: v2.screenshots, failedChecks: v2.failedChecks, checks: Object.keys(v2.checks) }))
+    if (v2.failedChecks.length > 0) throw new Error('UI v2 evidence checks failed: ' + v2.failedChecks.join(','))
     result.ok = true
   } catch (error) {
     result.error = String(error?.message ?? error)
@@ -331,11 +361,11 @@ async function main() {
         leakScan.files += 1
         let text = ''
         try { text = fs.readFileSync(full, 'utf8') } catch { continue }
-        if (/token=(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text) || /dsh-auth-(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text)) leakScan.leaks.push(rel)
+        if (leaks(text)) leakScan.leaks.push(rel)
       }
     }
     try { scanDir(ROOT) } catch (error) { leakScan.leaks.push('scan-error:' + String(error?.message ?? error)) }
-    if (leakScan.leaks.length > 0 || /token=(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(hostLog) || /dsh-auth-(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(hostLog)) {
+    if (leakScan.leaks.length > 0 || leaks(hostLog)) {
       result.ok = false
       result.evidenceLeak = leakScan
       result.error = result.error || ('evidence leak: ' + leakScan.leaks.join(','))
@@ -362,7 +392,7 @@ async function main() {
         finalScan.files += 1
         let text = ''
         try { text = fs.readFileSync(full, 'utf8') } catch { continue }
-        if (/token=(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text) || /dsh-auth-(?!\[REDACTED\])[A-Za-z0-9_-]+/.test(text)) finalScan.leaks.push(rel)
+        if (leaks(text)) finalScan.leaks.push(rel)
       }
     }
     try { scanFinalDir(ROOT) } catch (error) { finalScan.leaks.push('scan-error:' + String(error?.message ?? error)) }

@@ -6,6 +6,7 @@ import { Pipeline } from './pages/Pipeline.jsx'
 import { ArticleDetail } from './pages/ArticleDetail.jsx'
 import { PublishRun } from './pages/PublishRun.jsx'
 import { ChannelsSettings } from './pages/ChannelsSettings.jsx'
+import { Button, ErrorBanner, PcwUiContext, Skeleton, Toast } from './ui.jsx'
 
 // DSH web client plugin: export inject=['slots'] + apply(ctx).
 export const inject = ['slots']
@@ -40,12 +41,20 @@ export function PcwIcon() {
   )
 }
 
+function phaseText(state) {
+  if (state.phase === 'loading') return '正在加载状态…'
+  if (state.phase === 'error') return '状态加载失败'
+  if (state.phase === 'stale') return '刷新失败，展示上次数据'
+  return state.notModifiedCount > 0 ? `已同步（数据未变更 ${state.notModifiedCount} 次）` : '已同步'
+}
+
 export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 2500, fetchImpl } = {}) {
   const api = React.useMemo(() => createContentApi({ fetchImpl }), [fetchImpl])
   const [view, setView] = React.useState(initialView)
   const [selectedArticleId, setSelectedArticleId] = React.useState(null)
   const [selectedPublicationId, setSelectedPublicationId] = React.useState(null)
   const [reloadKey, setReloadKey] = React.useState(0)
+  const [toast, setToast] = React.useState(null)
   const [state, setState] = React.useState({ phase: 'loading', data: null, etag: null, error: null, notModifiedCount: 0 })
 
   React.useEffect(() => {
@@ -90,6 +99,7 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
   }, [api, pollIntervalMs, reloadKey])
 
   const refresh = () => setReloadKey((value) => value + 1)
+  const notify = (message, tone = 'info') => setToast({ message, tone })
   const openArticle = (articleId, nextView = 'article') => {
     setSelectedArticleId(articleId)
     setView(nextView)
@@ -101,60 +111,71 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
   }
   const ActiveComponent = VIEWS.find((item) => item.id === view)?.Component ?? Dashboard
   const error = state.error
+  const fatalError = state.phase === 'error' && !state.data
+  const uiValue = React.useMemo(() => ({ notify }), [])
 
   return (
-    <div
-      data-pcw-panel="main"
-      style={{
-        padding: '16px 20px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        color: 'var(--dsw-alias-label-primary, inherit)',
-        minHeight: 0,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>内容工作台</h2>
-        <span data-pcw-state-phase={state.phase} style={{ fontSize: 11, opacity: 0.75 }}>
-          {state.phase === 'loading' ? '正在加载状态…' : state.phase === 'error' ? '状态加载失败' : state.phase === 'stale' ? '状态刷新失败（展示上次数据）' : `revision ${state.data?.revision ?? '—'} · 未变更 ${state.notModifiedCount} 次`}
-        </span>
-        <button type="button" data-pcw-refresh="" onClick={refresh}>刷新状态</button>
+    <PcwUiContext.Provider value={uiValue}>
+      <div data-pcw-panel="main" className="pcw-root">
+        <header className="pcw-shell-head">
+          <div className="pcw-brand">
+            <span className="pcw-brand-icon"><PcwIcon /></span>
+            <div>
+              <h1 className="pcw-shell-title">内容工作台</h1>
+              <div className="pcw-shell-sub">个人内容流水线 · 选题、版本、预检、发布与修订</div>
+            </div>
+            <span className="pcw-brand-dot" aria-hidden="true" />
+          </div>
+          <div className="pcw-shell-status">
+            <a className="pcw-skip-link" href="#pcw-main">跳到主要内容</a>
+            <span className="pcw-phase" data-pcw-state-phase={state.phase}>
+              {phaseText(state)}{state.phase === 'ready' && state.data?.revision !== undefined ? ` · 数据版本 ${state.data.revision}` : ''}
+            </span>
+            <Button variant="secondary" data-pcw-refresh="" onClick={refresh}>刷新状态</Button>
+          </div>
+        </header>
+        {error && !fatalError && (
+          <ErrorBanner error={error} onRetry={refresh} />
+        )}
+        <nav className="pcw-nav" aria-label="内容工作台视图">
+          {VIEWS.map((item) => (
+            <div key={item.id} className="pcw-nav-item">
+              <Button
+                variant="ghost"
+                className="pcw-nav-btn"
+                data-pcw-nav={item.id}
+                aria-current={view === item.id ? 'page' : undefined}
+                aria-label={item.label}
+                onClick={() => setView(item.id)}
+              >
+                {item.label}
+              </Button>
+            </div>
+          ))}
+        </nav>
+        <main id="pcw-main" tabIndex={-1} data-pcw-view-container="" className="pcw-view-container" aria-busy={state.phase === 'loading' ? 'true' : undefined}>
+          {fatalError ? (
+            <ErrorBanner error={error} onRetry={refresh} fullPage errorState />
+          ) : state.phase === 'loading' && !state.data ? (
+            <Skeleton lines={6} label="正在加载内容工作台" />
+          ) : (
+            <ActiveComponent
+              api={api}
+              state={state}
+              onRefresh={refresh}
+              onOpenArticle={openArticle}
+              onOpenPublish={openPublish}
+              articleId={selectedArticleId}
+              publicationId={selectedPublicationId}
+              onSelectPublication={setSelectedPublicationId}
+              onRefreshState={refresh}
+              onBack={() => setView('pipeline')}
+            />
+          )}
+        </main>
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
       </div>
-      {error && (
-        <div role="alert" data-pcw-error={error.code || ''} style={{ fontSize: 12, color: 'var(--dsw-alias-label-danger, #c44)' }}>
-          {error.message || '状态加载失败'}
-        </div>
-      )}
-      <nav aria-label="内容工作台视图" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        {VIEWS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-pcw-nav={item.id}
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => setView(item.id)}
-            style={{ fontWeight: view === item.id ? 700 : 400 }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-      <div data-pcw-view-container="" style={{ minHeight: 0 }}>
-        <ActiveComponent
-          api={api}
-          state={state}
-          onRefresh={refresh}
-          onOpenArticle={openArticle}
-          onOpenPublish={openPublish}
-          articleId={selectedArticleId}
-          publicationId={selectedPublicationId}
-          onSelectPublication={setSelectedPublicationId}
-          onRefreshState={refresh}
-          onBack={() => setView('pipeline')}
-        />
-      </div>
-    </div>
+    </PcwUiContext.Provider>
   )
 }
 

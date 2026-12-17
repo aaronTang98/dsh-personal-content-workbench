@@ -1,36 +1,73 @@
 import * as React from 'react'
+import { Badge, Card, EmptyState, GATE_LABEL, SEVERITY_LABEL, channelLabel, severityLabel } from '../ui.jsx'
 
-const GATE_LABELS = { site: '站点', export: '导出', manual: '人工', draft_push: '草稿推送（后置）' }
+function CheckRow({ check, index }) {
+  const tone = check.severity === 'block' ? 'danger' : check.severity === 'warn' ? 'warn' : 'info'
+  return (
+    <li className={`pcw-check pcw-check-${tone}`} data-pcw-check-id={check.id} data-pcw-check-severity={check.severity}>
+      <Badge tone={tone}>{severityLabel(check.severity)}</Badge>
+      <span className="pcw-break"><span className="pcw-mono">{check.id}</span>：{check.message}</span>
+    </li>
+  )
+}
 
 export function PreflightList({ results = [], compact = false }) {
   if (!Array.isArray(results) || results.length === 0) {
-    return <div data-pcw-preflight-empty="" style={{ fontSize: 12, opacity: 0.75 }}>暂无预检结果。</div>
+    return (
+      <div data-pcw-preflight-empty="">
+        <EmptyState name="publish-preflight-empty" title="尚未运行预检" description="选择文章与渠道后点击运行预检；阻断项会优先显示。" icon="✓" />
+      </div>
+    )
   }
   return (
-    <div data-pcw-preflight-list="" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {results.map((result) => (
-        <div key={result.channelId} data-pcw-preflight-channel={result.channelId} style={{ border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))', borderRadius: 8, padding: 10 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: 13 }}>{result.channelId}</strong>
-            <span style={{ fontSize: 12, opacity: 0.75 }}>adapter: {result.adapterId}</span>
-            {Object.entries(result.gateStatus ?? {}).map(([gate, pass]) => (
-              <span key={gate} data-pcw-gate={gate} style={{ fontSize: 11, padding: '2px 6px', borderRadius: 10, background: pass ? 'rgba(40,160,90,0.15)' : 'rgba(200,50,50,0.15)' }}>
-                {GATE_LABELS[gate] ?? gate}: {pass ? '通过' : '阻断'}
-              </span>
-            ))}
-          </div>
-          {!compact && (
-            <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {(result.checks ?? []).map((check, index) => (
-                <li key={`${check.id}-${index}`} data-pcw-check-id={check.id} data-pcw-check-severity={check.severity} style={{ opacity: check.severity === 'info' ? 0.75 : 1 }}>
-                  <span style={{ fontWeight: check.severity === 'block' ? 600 : 400 }}>{check.severity === 'block' ? '阻断' : check.severity === 'warn' ? '提醒' : '信息'}</span>
-                  {' · '}{check.id}：{check.message}
-                </li>
+    <div data-pcw-preflight-list="" className="pcw-stack">
+      {results.map((result) => {
+        const checks = result.checks ?? []
+        const blocks = checks.filter((check) => check.severity === 'block')
+        const warns = checks.filter((check) => check.severity === 'warn')
+        const infos = checks.filter((check) => check.severity !== 'block' && check.severity !== 'warn')
+        return (
+          <Card
+            key={result.channelId}
+            title={`${channelLabel(result.channelId)} · 预检结果`}
+            subtitle={`adapter：${result.adapterId || '—'}`}
+            data-pcw-preflight-channel={result.channelId}
+          >
+            <div className="pcw-row">
+              {Object.entries(result.gateStatus ?? {}).map(([gate, pass]) => (
+                <Badge key={gate} tone={pass ? 'success' : 'danger'} data-pcw-gate={gate}>
+                  {GATE_LABEL[gate] ?? gate}：{pass ? '通过' : '阻断'}
+                </Badge>
               ))}
-            </ul>
-          )}
-        </div>
-      ))}
+              {blocks.length > 0 && <Badge tone="danger" dot>阻断 {blocks.length}</Badge>}
+              {warns.length > 0 && <Badge tone="warn">提醒 {warns.length}</Badge>}
+            </div>
+            {!compact && (
+              <>
+                {blocks.length > 0 && (
+                  <div>
+                    <div className="pcw-caption pcw-mb-4">阻断项（需先处理）</div>
+                    <ul className="pcw-list">{blocks.map((check, index) => <CheckRow key={`${check.id}-${index}`} check={check} index={index} />)}</ul>
+                  </div>
+                )}
+                {warns.length > 0 && (
+                  <div>
+                    <div className="pcw-caption pcw-mb-4">提醒</div>
+                    <ul className="pcw-list">{warns.map((check, index) => <CheckRow key={`${check.id}-${index}`} check={check} index={index} />)}</ul>
+                  </div>
+                )}
+                {infos.length > 0 && (
+                  <div>
+                    <div className="pcw-caption pcw-mb-4">信息</div>
+                    <ul className="pcw-list">{infos.map((check, index) => <CheckRow key={`${check.id}-${index}`} check={check} index={index} />)}</ul>
+                  </div>
+                )}
+                {checks.length === 0 && <div className="pcw-muted">本次预检没有额外检查项。</div>}
+              </>
+            )}
+          </Card>
+        )
+      })}
     </div>
   )
 }

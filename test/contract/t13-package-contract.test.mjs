@@ -15,14 +15,43 @@ test('T13 packaging/docs contract: package exports/dsh/engines/deps whitelist, d
   assert.equal(pkg.exports['.'], './src/host/index.js')
   assert.equal(pkg.exports['./client'], './dist/client.js')
   assert.equal(pkg.exports['./icon'], './icon.svg')
+  assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
+  assert.equal(pkg.icon, './icon.svg')
   assert.equal(pkg.exports['./cordis.patch.yml'], './cordis.patch.yml')
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
   assert.ok(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.length >= 3)
   assert.deepEqual(Object.keys(pkg.dependencies ?? {}).sort(), ['@resvg/resvg-js', 'markdown-it', 'sharp'])
   assert.equal(pkg.engines?.node, '>=24')
+  assert.equal(pkg.engines?.dsh, '>=0.3.0-rc.3 <0.4.0-0')
   assert.match(pkg.scripts?.['test:e2e'] ?? '', /t13-e2e/)
   assert.match(pkg.scripts?.['smoke:ui'] ?? '', /smoke-ui/)
-  for (const rel of ['dist/client.js', 'icon.svg', 'cordis.patch.yml', 'README.md', 'docs/acceptance-matrix.md', 'LICENSE']) assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing ${rel}`)
+  for (const rel of ['dist/client.js', 'icon.svg', 'cordis.patch.yml', 'README.md', 'docs/acceptance-matrix.md', 'LICENSE', 'locale/zh.json', 'locale/en.json', 'detail/DETAIL.zh.md', 'detail/DETAIL.md', 'scripts/probe-meta.mjs']) assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing ${rel}`)
+  const requiredFiles = ['package.json', 'src/**', 'dist/client.js', 'locale/zh.json', 'locale/en.json', 'detail/DETAIL.zh.md', 'detail/DETAIL.md', 'icon.svg', 'cordis.patch.yml', 'README.md', 'LICENSE', 'scripts/snapshot-export.mjs', 'scripts/snapshot-restore.mjs']
+  assert.deepEqual(pkg.files, requiredFiles, 'files must match the exact UI v2 whitelist')
+  for (const lang of ['zh', 'en']) {
+    const locale = JSON.parse(read(`locale/${lang}.json`))
+    assert.ok(locale.meta && typeof locale.meta.title === 'string' && locale.meta.title.trim().length > 0)
+    assert.ok(typeof locale.meta.description === 'string' && locale.meta.description.trim().length > 0)
+    assert.match(locale.meta.detail, /^detail\/DETAIL(\.zh)?\.md$/)
+    assert.ok(fs.existsSync(path.join(ROOT, locale.meta.detail)))
+    assert.ok(requiredFiles.includes(locale.meta.detail))
+    const detail = read(locale.meta.detail)
+    for (const heading of ['开始前', '界面导览', '典型工作流', '状态与提示', '安全与确认', '已知限制', '常见问题']) {
+      if (lang === 'zh') assert.ok(detail.includes(heading), `${locale.meta.detail} missing section ${heading}`)
+    }
+    for (const heading of ['Before You Start', 'Interface Tour', 'Typical Workflows', 'Statuses and Notices', 'Safety and Confirmation', 'Known Limitations', 'FAQ']) {
+      if (lang === 'en') assert.ok(detail.includes(heading), `${locale.meta.detail} missing section ${heading}`)
+    }
+    for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /docs\/t\d+-report/, /memory\//]) {
+      assert.equal(forbidden.test(detail.replace(/npm run snapshot:(export|restore)/g, '')), false, `${locale.meta.detail} contains developer-only content: ${forbidden}`)
+    }
+  }
+  const icon = read('icon.svg')
+  assert.ok(fs.statSync(path.join(ROOT, 'icon.svg')).size <= 256 * 1024)
+  assert.match(icon, /viewBox=/)
+  assert.equal(/<script|<style|href=["']https?:/i.test(icon), false)
+  assert.ok(JSON.parse(read('locale/en.json')).meta.detail === 'detail/DETAIL.md')
+  assert.ok(JSON.parse(read('locale/zh.json')).meta.detail === 'detail/DETAIL.zh.md')
   assert.ok(fs.statSync(path.join(ROOT, 'dist/client.js')).size > 10000)
   const readme = read('README.md')
   for (const heading of ['安装', '本地开发', '测试', '配置', '数据目录', '备份', '安全', '已知限制', 'runbook', '真实 deploy', '真实语雀', 'smoke:ui']) assert.match(readme, new RegExp(heading, 'i'), `README missing section ${heading}`)

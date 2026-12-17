@@ -79,6 +79,9 @@ try {
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   const cordis = fs.readFileSync(path.join(ROOT, 'cordis.patch.yml'), 'utf8')
+  const distText = fs.existsSync(dist) ? fs.readFileSync(dist, 'utf8') : ''
+  const requiredFiles = ['package.json', 'src/**', 'dist/client.js', 'locale/zh.json', 'locale/en.json', 'detail/DETAIL.zh.md', 'detail/DETAIL.md', 'icon.svg', 'cordis.patch.yml', 'README.md', 'LICENSE', 'scripts/snapshot-export.mjs', 'scripts/snapshot-restore.mjs']
+  const metaCss = distText.includes('stylesheets') && distText.includes('meta: function') && distText.includes('src/client/ui.css') && distText.includes('--dsw-alias-bg-base') && !distText.includes('<style')
   const checks = {
     buildRepeatable: r1.status === 0 && r2.status === 0 && h1 !== null && h1 === h2,
     distMatchesBuild: hd !== null && hd === h1,
@@ -87,6 +90,24 @@ try {
     packageName: pkg.name === 'dsh-personal-content-workbench',
     bundlePatch: pkg.dsh?.bundle?.patch === './cordis.patch.yml',
     cordisPatchName: /name:\s*'dsh-personal-content-workbench'/.test(cordis),
+    metaCss,
+    localeExport: pkg.exports?.['./locale/*.json'] === './locale/*.json',
+    localeEn: fs.existsSync(path.join(ROOT, 'locale/en.json')),
+    localeMeta: (() => {
+      try {
+        for (const lang of ['zh', 'en']) {
+          const data = JSON.parse(fs.readFileSync(path.join(ROOT, `locale/${lang}.json`), 'utf8'))
+          const meta = data.meta
+          if (!meta || typeof meta.title !== 'string' || !meta.title.trim() || typeof meta.description !== 'string' || !meta.description.trim()) return false
+          if (typeof meta.detail !== 'string' || !/^[A-Za-z0-9._/-]+\.md$/.test(meta.detail) || meta.detail.includes('..') || meta.detail.startsWith('/')) return false
+          if (!fs.existsSync(path.join(ROOT, meta.detail))) return false
+        }
+        return true
+      } catch { return false }
+    })(),
+    iconField: pkg.icon === './icon.svg' && pkg.exports?.['./icon'] === './icon.svg' && fs.existsSync(path.join(ROOT, 'icon.svg')),
+    filesWhitelist: Array.isArray(pkg.files) && requiredFiles.every((item) => pkg.files.includes(item)) &&
+      pkg.files.every((item) => !/^test\//.test(item) && !/^docs\//.test(item) && !/^scripts\/(build-client|probe|smoke|run-tests|check-|secret-scan)/.test(item)),
   }
   const failed = Object.values(checks).some((value) => value !== true)
   console.log(JSON.stringify({ ok: !failed, checks, hashes: { build1: h1, build2: h2, dist: hd, synthetic: hashesByDir }, hashesByDir }, null, 2))

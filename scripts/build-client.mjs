@@ -40,8 +40,11 @@ export function assertDynamicModuleId(wrapper) {
   return true
 }
 
-export function wrapClient({ bundleCode, packageName, hardcodedId }) {
+export function wrapClient({ bundleCode, packageName, hardcodedId, cssText }) {
   const idExpr = hardcodedId !== undefined ? JSON.stringify(hardcodedId) : 'pcwModuleId()'
+  const metaEntry = cssText === undefined
+    ? ''
+    : `\n    meta: function () {\n      return { stylesheets: { 'src/client/ui.css': { text: function () { return ${JSON.stringify(cssText)}; } } } };\n    },`
   const wrapper = `;(function () {
   var PACKAGE_NAME = ${JSON.stringify(packageName)};
   function tailOf(name) {
@@ -92,7 +95,7 @@ export function wrapClient({ bundleCode, packageName, hardcodedId }) {
     return PACKAGE_NAME;
   }
   window.__ModuleLoader__.load({
-    id: ${idExpr},
+    id: ${idExpr},${metaEntry}
     factory: function (require) {
       var module = { exports: {} };
       var exports = module.exports;
@@ -124,10 +127,18 @@ async function main() {
     logLevel: 'warning',
   })
   const bundleCode = result.outputFiles[0].text
+  const cssResult = await build({
+    entryPoints: [join(root, 'src/client/ui.css')],
+    bundle: true,
+    write: false,
+    logLevel: 'warning',
+  })
+  const cssText = cssResult.outputFiles[0].text.trim()
   const wrapper = wrapClient({
     bundleCode,
     packageName: pkg.name,
     hardcodedId: args.hardcodedId,
+    cssText: args.hardcodedId === undefined ? cssText : undefined,
   })
   const outPath = resolve(root, args.out)
   const sha256 = createHash('sha256').update(wrapper).digest('hex')

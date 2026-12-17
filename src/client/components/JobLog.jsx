@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Button, InlineNotice, LogViewer, Skeleton } from '../ui.jsx'
 
 export function JobLog({ api, jobId, initialJob = null }) {
   const [job, setJob] = React.useState(initialJob)
@@ -26,16 +27,18 @@ export function JobLog({ api, jobId, initialJob = null }) {
   React.useEffect(() => { load() }, [load])
 
   return (
-    <div data-pcw-job-log={jobId ?? ''} style={{ border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.3))', borderRadius: 8, padding: 10, fontSize: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
-        <strong>任务日志</strong>
-        {job && <span>状态：{job.status}{job.progress !== undefined ? `（${job.progress}%）` : ''}</span>}
-        <button type="button" onClick={load} disabled={loading}>{loading ? '加载中…' : '刷新日志'}</button>
+    <div data-pcw-job-log={jobId ?? ''} className="pcw-card">
+      <div className="pcw-row-between">
+        <div className="pcw-row">
+          <strong className="pcw-card-title">任务日志</strong>
+          {job && <span className="pcw-caption">状态：{job.status}{job.progress !== undefined ? `（${job.progress}%）` : ''}</span>}
+        </div>
+        <Button size="sm" onClick={load} disabled={loading}>{loading ? '加载中…' : '刷新日志'}</Button>
       </div>
-      {error && <div role="alert" data-pcw-job-log-error="">{error.message || '日志加载失败'}</div>}
-      <pre data-pcw-job-log-text="" style={{ margin: 0, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
-        {log?.text || '（暂无日志）'}
-      </pre>
+      {job?.progress !== undefined && <progress className="pcw-progress" max="100" value={Number(job.progress) || 0} aria-label="任务进度" />}
+      {error && <InlineNotice tone="danger" role="alert" data-pcw-job-log-error="">{error.message || '日志加载失败'}</InlineNotice>}
+      {loading && !log && <Skeleton lines={3} label="正在加载任务日志" />}
+      <LogViewer data-pcw-job-log-text="" text={log?.text} emptyText="（暂无日志）" />
     </div>
   )
 }

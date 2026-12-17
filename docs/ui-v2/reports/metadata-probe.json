@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "dshTarget": "0.3.0-rc.3",
+  "package": "dsh-personal-content-workbench",
+  "enginesDsh": ">=0.3.0-rc.3 <0.4.0-0",
+  "exports": {
+    "locale": "./locale/*.json",
+    "icon": "./icon.svg"
+  },
+  "icon": {
+    "field": "./icon.svg",
+    "exists": true,
+    "bytes": 578,
+    "ok": true
+  },
+  "locales": {
+    "zh": {
+      "file": "locale/zh.json",
+      "exists": true,
+      "title": "个人内容工作台",
+      "description": "本地单人的内容流水线工作台：选题池、语雀版本同步、审校与预检、站点发布确认门、公众号本地导出与复制、手工渠道导出和修订任务。",
+      "detail": "detail/DETAIL.zh.md",
+      "titleOk": true,
+      "descriptionOk": true,
+      "detailOk": true,
+      "detailBytes": 12577
+    },
+    "en": {
+      "file": "locale/en.json",
+      "exists": true,
+      "title": "Personal Content Workbench",
+      "description": "A local single-user content pipeline for DSH: topic pool, Yuque version sync, review and preflight, gated site publishing, local WeChat export and copy page, manual channel export, and revision tasks.",
+      "detail": "detail/DETAIL.md",
+      "titleOk": true,
+      "descriptionOk": true,
+      "detailOk": true,
+      "detailBytes": 13664
+    }
+  },
+  "files": {
+    "declared": [
+      "package.json",
+      "src/**",
+      "dist/client.js",
+      "locale/zh.json",
+      "locale/en.json",
+      "detail/DETAIL.zh.md",
+      "detail/DETAIL.md",
+      "icon.svg",
+      "cordis.patch.yml",
+      "README.md",
+      "LICENSE",
+      "scripts/snapshot-export.mjs",
+      "scripts/snapshot-restore.mjs"
+    ],
+    "required": [
+      "package.json",
+      "src/**",
+      "dist/client.js",
+      "locale/zh.json",
+      "locale/en.json",
+      "detail/DETAIL.zh.md",
+      "detail/DETAIL.md",
+      "icon.svg",
+      "cordis.patch.yml",
+      "README.md",
+      "LICENSE",
+      "scripts/snapshot-export.mjs",
+      "scripts/snapshot-restore.mjs"
+    ],
+    "missing": [],
+    "forbidden": []
+  },
+  "checks": {
+    "localeExportOk": true,
+    "iconExportOk": true,
+    "engineOk": true,
+    "filesWhitelistOk": true
+  },
+  "problems": []
+}

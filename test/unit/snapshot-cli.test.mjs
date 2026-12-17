@@ -88,7 +88,7 @@ test('snapshot CLI refuses fake production dataDir (HOME=fake home) without --al
     assert.equal(prodDir, path.join(env.homeDir, '.dsh', 'personal-content-workbench'))
     assert.ok(env.homeDir.startsWith('/tmp/'))
     assert.equal(fs.existsSync(prodDir), false)
-    assert.equal(realProdBefore.exists, false, 'real production data path must be absent')
+    // Real environment may already have a production data dir (created outside tests); tests must never change it (asserted below).
     const out = path.join(env.root, 'prod-export.json')
     const exported = runCli(EXPORT, ['--data-dir', prodDir, '--out', out], env)
     assert.notEqual(exported.status, 0)

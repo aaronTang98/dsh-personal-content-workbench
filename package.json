@@ -9,7 +9,8 @@
     "./client": "./dist/client.js",
     "./icon": "./icon.svg",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
     "bundle": {
@@ -26,7 +27,7 @@
   },
   "engines": {
     "node": ">=24",
-    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.3 <0.4.0-0"
   },
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
@@ -42,7 +43,9 @@
     "snapshot:export": "node scripts/snapshot-export.mjs",
     "snapshot:restore": "node scripts/snapshot-restore.mjs",
     "test:e2e": "node scripts/run-tests.mjs --glob test/integration/t13-e2e.test.mjs --glob test/integration/t13-backup-e2e.test.mjs",
-    "smoke:ui": "node scripts/smoke-ui.mjs"
+    "smoke:ui": "node scripts/smoke-ui.mjs",
+    "probe:meta": "node scripts/probe-meta.mjs",
+    "check:ui-evidence": "node scripts/check-ui-v2-evidence.mjs"
   },
   "dependencies": {
     "markdown-it": "15.1.0",
@@ -51,5 +54,21 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2"
-  }
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "package.json",
+    "src/**",
+    "dist/client.js",
+    "locale/zh.json",
+    "locale/en.json",
+    "detail/DETAIL.zh.md",
+    "detail/DETAIL.md",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "scripts/snapshot-export.mjs",
+    "scripts/snapshot-restore.mjs"
+  ]
 }

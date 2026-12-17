@@ -1,0 +1,95 @@
+{
+  "checks": [
+    {
+      "view": "dashboard",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    },
+    {
+      "view": "ideas",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    },
+    {
+      "view": "pipeline",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    },
+    {
+      "view": "article",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    },
+    {
+      "view": "publish",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    },
+    {
+      "view": "channels",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0
+    }
+  ],
+  "pass": true
+}

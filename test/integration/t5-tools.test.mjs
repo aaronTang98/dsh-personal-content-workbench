@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createContentTools, registerContentTools } from '../../src/host/tools.js'
 import { createT5Host, createArticleWithVersion, makeStubSiteAdapter, prepareSitePreview } from '../helpers/t5-fixtures.mjs'
+import { assertDshLossless } from '../helpers/dsh-lossless.mjs'
 
 const EXPECTED_TOOLS = [
   'content_list_ideas', 'content_create_idea', 'content_update_idea', 'content_list_articles',
@@ -12,7 +13,15 @@ const EXPECTED_TOOLS = [
 ]
 
 function toolMap(tools) {
-  return Object.fromEntries(tools.map((tool) => [tool.name, tool]))
+  return Object.fromEntries(tools.map((tool) => [tool.name, {
+    ...tool,
+    execute: async (...args) => {
+      const out = await tool.execute(...args)
+      assertDshLossless(out, tool.name)
+      assert.deepStrictEqual(JSON.parse(JSON.stringify(out)), out, `${tool.name} output must survive JSON roundtrip`)
+      return out
+    },
+  }]))
 }
 
 function lastToolEvent(host, toolName) {

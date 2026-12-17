@@ -1,26 +1,39 @@
 import * as React from 'react'
 import { ChannelSettings } from '../components/ChannelSettings.jsx'
+import { Badge, Button, Card, EmptyState, PageHeader, formatBytes, formatTime, shortHash } from '../ui.jsx'
 
 export function ChannelsSettings({ state, onRefresh }) {
   const channels = state?.data?.channels ?? []
   const credentials = state?.data?.credentials ?? {}
   const backups = state?.data?.backups ?? []
   return (
-    <div data-pcw-view="channels" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <strong style={{ fontSize: 15 }}>渠道与设置</strong>
-        <button type="button" onClick={onRefresh}>刷新</button>
-      </div>
+    <div data-pcw-view="channels" className="pcw-view">
+      <PageHeader
+        title="渠道与设置"
+        summary="查看渠道能力与边界、语雀凭证状态与备份快照；此页无写操作"
+        actions={<Button variant="ghost" onClick={onRefresh}>刷新</Button>}
+      />
       <ChannelSettings channels={channels} credentials={credentials} />
-      <div data-pcw-backups="" style={{ fontSize: 12 }}>
-        <strong>备份快照（{backups.length}）</strong>
-        <ul>
-          {backups.slice(0, 10).map((backup) => (
-            <li key={backup.id}>{backup.id} · {backup.reason} · {backup.createdAt || '—'} · {backup.bytes ?? '—'} B</li>
-          ))}
-          {backups.length === 0 && <li style={{ opacity: 0.75 }}>暂无快照</li>}
-        </ul>
-      </div>
+      <Card title={`备份快照（${backups.length}）`} subtitle="自动备份保留最近 10 份；恢复操作走 CLI / 接口并需确认" data-pcw-backups="">
+        {backups.length === 0 ? (
+          <EmptyState name="channels-backups-empty" title="暂无快照" description="备份导出后会在数据目录生成快照；此页只读展示，不提供恢复按钮。" icon="○" />
+        ) : (
+          <ul className="pcw-list pcw-backup-list">
+            {backups.slice(0, 10).map((backup) => (
+              <li key={backup.id} className="pcw-list-item">
+                <div className="pcw-row-between">
+                  <div className="pcw-row">
+                    <Badge tone="neutral" title={backup.id}>{shortHash(backup.id, 22)}</Badge>
+                    <strong>{backup.reason || '手动快照'}</strong>
+                  </div>
+                  <span className="pcw-caption">{formatTime(backup.createdAt)}</span>
+                </div>
+                <div className="pcw-muted">大小 {formatBytes(backup.bytes)}{backup.format ? ` · 格式 ${backup.format}` : ''}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   )
 }

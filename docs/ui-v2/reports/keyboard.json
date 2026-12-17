@@ -1,0 +1,41 @@
+{
+  "trace": [
+    {
+      "step": "skip-link-focus",
+      "pass": true,
+      "detail": {
+        "top": 27.25,
+        "left": 1139.359375,
+        "width": 80,
+        "height": 22.5,
+        "focus": true
+      }
+    },
+    {
+      "step": "skip-link-enter-main",
+      "pass": true
+    },
+    {
+      "step": "focus-visible-outline",
+      "pass": true,
+      "detail": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(65, 118, 230)",
+        "matches": true
+      }
+    }
+  ],
+  "checks": {
+    "skipFocus": true,
+    "skipVisible": true,
+    "mainFocused": true,
+    "focusOutline": {
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineColor": "rgb(65, 118, 230)",
+      "matches": true
+    }
+  },
+  "pass": true
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Personal Content Workbench",
+    "description": "A local single-user content pipeline for DSH: topic pool, Yuque version sync, review and preflight, gated site publishing, local WeChat export and copy page, manual channel export, and revision tasks.",
+    "detail": "detail/DETAIL.md"
+  }
+}
