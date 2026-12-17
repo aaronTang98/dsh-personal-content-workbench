@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-17T07:11:37.199Z",
-  "commit": "e1b82443caacc7fb20736f255629b2028db63f2c",
+  "commit": "7f60b5aa4f033cb280cd4de376b49e039077fc8a",
   "baseline": "a62a57f",
   "fixture": "deterministic smoke seed: rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only",
   "items": [

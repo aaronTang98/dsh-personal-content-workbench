@@ -1,6 +1,6 @@
 # UI v2 重构与 live bug 修复交付报告（dev，最终合规收口）
 
-> 分支：`ui/v2`；基线 main `a62a57f`；live bug 提交 `5e78ce9`（修复）+ `4e1c3f4`（测试清理）；UI v2 首版 `ab5f1ad`；最终合规收口提交见交付消息（worktree `dsh-personal-content-workbench-ui2`）。未 push、未合并 main、未真实 deploy、未执行真实语雀/微信写/L4。
+> 分支：`ui/v2`；基线 main `a62a57f`；live bug 提交 `5e78ce9`（修复）+ `4e1c3f4`（测试清理）；UI v2 首版 `ab5f1ad`；最终合规收口 `7f60b5a`（证据元数据刷新提交见最终 HEAD）（worktree `dsh-personal-content-workbench-ui2`）。未 push、未合并 main、未真实 deploy、未执行真实语雀/微信写/L4。
 > 证据：`docs/ui-v2/`（98 张真实 Chrome PNG + `manifest.json` + `reports/` 7 份 JSON + `evidence.md`）；负控日志 `/tmp/pcw-ui-v2-negative-controls.log` 与 `/tmp/pcw-t13-smoke/evidence/negative-control*`；命令日志 `/tmp/pcw-ui2-w-*.log`、`/tmp/pcw-ui2-pack.json`、`/tmp/pcw-ui2-smoke-final*.log`。
 
 ## 1. 最终验证（退出码均 0）

@@ -2,7 +2,7 @@
 
 > 生成方式：隔离 DSH 0.3.0-rc.3 + headless Chrome CDP（真实浏览器渲染，非 mock）；由 `PCW_SMOKE_ROOT=... npm run smoke:ui` 生成/更新。
 
-- 分支/基线：`ui/v2`；branch HEAD `e1b82443caacc7fb20736f255629b2028db63f2c`（live bug 基线 `a62a57f`，本分支在之上提交 live bug + UI v2）
+- 分支/基线：`ui/v2`；branch HEAD `7f60b5aa4f033cb280cd4de376b49e039077fc8a`（live bug 基线 `a62a57f`，本分支在之上提交 live bug + UI v2）
 - 生成命令：`PCW_SMOKE_ROOT=/tmp/pcw-t13-smoke PCW_SMOKE_EVIDENCE_DIR=docs/ui-v2 npm run smoke:ui`
 - Fixture：确定性 seed（隔离 dataDir，不含真实数据/token/PII）：3 篇 T13 文章（修订/发布 Gate A/Gate B）+ 1 篇长内容文章（长标题/长 URL/长 hash/长错误/长评论）+ 评论/外部链接/任务/发布记录；状态注入仅通过 CDP Fetch 拦截 `/content-api/*`（不新增接口）。
 - 主题：隔离 profile 的 `ui-theme` 设置 preference=system；由 CDP 模拟系统 prefers-color-scheme（light/dark）触发 DSH ThemeRuntime 真实解析并应用配色（不手写 class/token 注入）；CSS 仅消费真实 `--dsw-*` token，无需刷新页面。
