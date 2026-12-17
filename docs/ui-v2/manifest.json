@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T08:24:03.969Z",
-  "commit": "caa8b3914aa4bddf390921c7ec952d7221e62123",
+  "generatedAt": "2026-12-17T08:56:09.935Z",
+  "commit": "fde1ec5d51708430081d6b6b3de747c0bc383d1d",
   "baseline": "a62a57f",
   "fixture": "fixed seed clock (2026-12-18T00:00:00Z) + frozen DB/snapshot timestamps before capture; rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only; http(s) URLs allowed as secondary metadata",
   "items": [
@@ -105,10 +105,10 @@
       ],
       "fixture": "gate-a-publication",
       "smokeStep": "confirm-gate-a",
-      "bytes": 40525,
+      "bytes": 40589,
       "width": 1440,
       "height": 1000,
-      "sha256": "c56139df8d0e07c31e4268ba832bcb35d5cd7d7c2dbbec0465a1058dc79d4b58"
+      "sha256": "3ad6b3230f3231fbe3ef73a95498a8bb261b61746dc6b46499f689ba65927b73"
     },
     {
       "file": "confirm-gate-a-wide-light.png",
@@ -127,10 +127,10 @@
       ],
       "fixture": "gate-a-publication",
       "smokeStep": "confirm-gate-a",
-      "bytes": 40349,
+      "bytes": 40405,
       "width": 1440,
       "height": 1000,
-      "sha256": "7d1b28ee80c2a09e648298242a4c3d53ac0985384ea16272da0f63f12cea53e0"
+      "sha256": "73e3453ca79bc30a3d73bb3b4863849812b110e1a97a038d32201cb8bb3baa16"
     },
     {
       "file": "confirm-gate-b-narrow360-dark.png",
@@ -149,10 +149,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 39929,
+      "bytes": 39806,
       "width": 360,
       "height": 800,
-      "sha256": "780a1185f118d669cee5837c8a9ee1560b82e26ff3f6790550423592a4bbdbe0"
+      "sha256": "3f96af70be53fdb8c95ebe3e41514e6d27b1fb49767a24e430146a505e211374"
     },
     {
       "file": "confirm-gate-b-narrow360-light.png",
@@ -193,10 +193,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 46997,
+      "bytes": 47151,
       "width": 1440,
       "height": 1000,
-      "sha256": "69c3807418f4000845a4012d8c760223532ea8c037dc3568f2980b168630a02e"
+      "sha256": "45a3c08ef891048bd8833d8bdc1ebb0c41a7857eef8665f1b7cdb0cdb2eb964f"
     },
     {
       "file": "confirm-gate-b-wide-light.png",
@@ -215,10 +215,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 47240,
+      "bytes": 47383,
       "width": 1440,
       "height": 1000,
-      "sha256": "ef4f6260465daf102f6623bf2eb135c7db50c73b30afb1a85de48e868ec072b1"
+      "sha256": "109702d8e9a28d501cb133e1d13ea91c86fb8e6aa9b9e33173b7e5c35712a0c6"
     },
     {
       "file": "meta-detail-en-wide-dark.png",
@@ -232,7 +232,8 @@
       "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (en)",
-        "no package name/README fallback"
+        "no package name/README fallback",
+        "host source path masked"
       ],
       "fixture": "plugin-detail",
       "smokeStep": "meta-detail",
@@ -253,7 +254,8 @@
       "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (en)",
-        "no package name/README fallback"
+        "no package name/README fallback",
+        "host source path masked"
       ],
       "fixture": "plugin-detail",
       "smokeStep": "meta-detail",
@@ -274,14 +276,15 @@
       "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (zh)",
-        "no package name/README fallback"
+        "no package name/README fallback",
+        "host source path masked"
       ],
       "fixture": "plugin-detail",
       "smokeStep": "meta-detail",
-      "bytes": 263362,
+      "bytes": 259142,
       "width": 1440,
       "height": 1000,
-      "sha256": "4440d3c202c335a77cf00f1f7ccc2eb10aa7526b261f777c5dab7af787cd4d50"
+      "sha256": "59c9f4dca04ed38fae3517f00193109d0e3f01a9435151532316785cdc01bec9"
     },
     {
       "file": "meta-detail-zh-wide-light.png",
@@ -295,14 +298,15 @@
       "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (zh)",
-        "no package name/README fallback"
+        "no package name/README fallback",
+        "host source path masked"
       ],
       "fixture": "plugin-detail",
       "smokeStep": "meta-detail",
-      "bytes": 259048,
+      "bytes": 255071,
       "width": 1440,
       "height": 1000,
-      "sha256": "65cb45ae5ba5d6dc9133d435bdcad9bf7a1c86de76f20e023d90923ce0ab6bf1"
+      "sha256": "576d5e0fb96870d6c144a3f20e1aaecf9446d32e0813dc4aaba70e934bed9c66"
     },
     {
       "file": "meta-icon-24-dark.png",
@@ -1170,10 +1174,10 @@
       ],
       "fixture": "rich-article",
       "smokeStep": "toast-success",
-      "bytes": 182765,
+      "bytes": 182989,
       "width": 1440,
       "height": 1000,
-      "sha256": "4c386b655b18042b759056396d78a3a634f4dfa97108c9c0506d54f9fafd6dc1"
+      "sha256": "06892137efc86db67aade6d9a1b9f391b4657c53a52d71bc88c1f0978ca34bb9"
     },
     {
       "file": "toast-success-wide-light.png",
@@ -1191,10 +1195,10 @@
       ],
       "fixture": "rich-article",
       "smokeStep": "toast-success",
-      "bytes": 182061,
+      "bytes": 182287,
       "width": 1440,
       "height": 1000,
-      "sha256": "1caa6505e94b6f8ff44b27d7a43ab815e7e3d510883b85d0067aa30710ce9a2f"
+      "sha256": "adec99cd2615d02141497390bcf54846360dbf879bed0dac3fcac57df400762b"
     },
     {
       "file": "view-article-narrow360-dark.png",

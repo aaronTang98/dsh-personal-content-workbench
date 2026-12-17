@@ -1,5 +1,5 @@
 {
-  "method": "two consecutive isolated smoke runs (run1 vs run2) compared by sha256 over 98 PNGs",
+  "method": "two consecutive isolated smoke runs on codeCommit fde1ec5d51708430081d6b6b3de747c0bc383d1d compared by sha256 over 98 PNGs",
   "total": 98,
   "identical": 90,
   "differing": 8,
@@ -13,9 +13,20 @@
     "toast-success-wide-dark.png",
     "toast-success-wide-light.png"
   ],
+  "allowedDifferingFiles": [
+    "confirm-gate-a-wide-dark.png",
+    "confirm-gate-a-wide-light.png",
+    "confirm-gate-b-narrow360-dark.png",
+    "confirm-gate-b-narrow360-light.png",
+    "confirm-gate-b-wide-dark.png",
+    "confirm-gate-b-wide-light.png",
+    "toast-success-wide-dark.png",
+    "toast-success-wide-light.png"
+  ],
   "reasons": {
-    "confirm-gate-a/b dialogs": "dialog summary expiry timestamp comes from real host confirmation TTL (host real clock)",
-    "toast-success": "transient toast render frame timing"
+    "confirm-gate-a/b dialogs": "6 PNGs: dialog summary expiry timestamp comes from real host confirmation TTL (host real clock; do not fake confirm semantics)",
+    "toast-success": "2 PNGs: transient toast render frame timing"
   },
-  "comparisonMethod": "compare by 98 filenames + width/height/bytes/sha256 in manifest + key DOM assertions in reports; not claiming fully byte-identical"
+  "resolvedSincePrevious": "At 3784188, QA independent smoke observed 88 same / 10 diff including meta-detail-zh-wide-dark/light; root cause was the DSH host plugin detail page showing the local/worktree source link path (clone path differs), now masked to <workbench>/<workbench-path> in evidence generation before screenshots; two consecutive runs now both have meta-detail-zh/en byte-identical (90/98 same, 8 allowed dynamic files only).",
+  "comparisonMethod": "QA re-run: 90 PNGs expected byte-identical to manifest sha256; the 8 allowed files above may differ in sha only; verify same filename set, PNG dimensions/bytes valid, semantic state/theme/DOM assertions in reports; any diff outside allowed set or extra random visible text fails. Not claiming full byte determinism."
 }

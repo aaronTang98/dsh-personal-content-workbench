@@ -41,7 +41,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 14135
+      "detailBytes": 14103
     }
   },
   "files": {
@@ -91,13 +91,15 @@
       "hasZh": true,
       "hasEn": false,
       "hasPkg": true,
-      "hasReadme": false
+      "hasReadme": false,
+      "sourcePathMasked": true
     },
     "en": {
       "hasZh": false,
       "hasEn": true,
       "hasPkg": true,
-      "hasReadme": false
+      "hasReadme": false,
+      "sourcePathMasked": true
     }
   },
   "verdict": {

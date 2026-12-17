@@ -23,3 +23,24 @@
 | R4 证据完整性 | 缺图/删除 dark 截图/旧 schema/非 PNG/尺寸或 hash 不符 | 非零 | 0 | `node scripts/check-ui-v2-evidence.mjs`（98 PNG、仅 PNG、新 manifest schema、view/viewport 对象/viewportName、报告 6+probe） |
 | Detail 禁词 | DETAIL.zh.md 注入「无浏览器自动化」/包名/npm test/outcome_unknown/stale/PCW_ALLOW_PROD_DATA 等 | 1 | 0 | `node --test test/contract/t13-package-contract.test.mjs`（detail 八节+禁词扫描） |
 | T13 原有负控 | raw-token / bridge / OBS-11 / 备份写快照等 | 非零 | 0 | `/tmp/pcw-t13-smoke/evidence/negative-control*`（保留） |
+
+## 结构化命令与关键输出（与 negative-controls.json 一致）
+
+- **livebug-old-note-undefined** — command: `node --test test/integration/t5-tools.test.mjs`; red: `AssertionError: root.channels[0].note must not be undefined`; green: `pass 3/3`
+- **r7-dsh-lossless-probe** — command: `npm run probe:dsh-lossless`; red: `snapshotDefined=false; isJsonValue=false; validateViolations=["output" must be a lossless JSON object]`; green: `snapshotDefined=true; isJsonValue=true; violations=[]; ok=true; exit0`
+- **r3-visual-style** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: style={{ must be 0 (injected visual style)`; green: `pass 6/6`
+- **r3-raw-button** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: raw <button> outside Button/IconButton primitives`; green: `pass 6/6`
+- **r6-invalid-token** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: invalid --dsw-* token`; green: `pass 6/6`
+- **r5-retry-hook** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: data-pcw-retry missing`; green: `pass 6/6`
+- **bug19-aria-modal-exact** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: aria-modal=true count expected 2 got 1 / aria-modal=false forbidden`; green: `pass 6/6`
+- **bug11-dark-primary-token** — command: `npm run smoke:ui + inspect reports/contrast.json`; red: `dark primary-button fg rgb(255,255,255) on rgb(249,250,251) ratio 1.05 < 4.5 -> contrast fail`; green: `dark primary-button fg rgb(15,17,21) on rgb(249,250,251) ratio 18.08 >= 4.5, darkLightDiffering 16/16`
+- **r6-skip-link-hook** — command: `node --test test/contract/ui-v2-static.test.mjs`; red: `AssertionError: data-pcw-skip-link missing`; green: `pass 6/6`
+- **r8-locale-export** — command: `node --test test/contract/t13-package-contract.test.mjs`; red: `AssertionError: missing ./locale/*.json export`; green: `pass 1/1`
+- **r8-locale-detail** — command: `node --test test/contract/t13-package-contract.test.mjs`; red: `AssertionError: zh detail path missing/invalid`; green: `pass 1/1`
+- **r8-files-test-dir** — command: `node --test test/integration/ui-v2-pack.test.mjs`; red: `AssertionError: files whitelist must exclude test/**`; green: `pass 2/2`
+- **r11-obs13-cookie** — command: `node --test test/unit/smoke-redact.test.mjs`; red: `AssertionError: cookie=[REDACTED] expected`; green: `pass 2/2`
+- **r11-obs13-api-key** — command: `node --test test/unit/smoke-redact.test.mjs`; red: `AssertionError: api_key=[REDACTED] expected`; green: `pass 2/2`
+- **r9-visible-scanner** — command: `node --test test/unit/r9-visible-scan.test.mjs`; red: `AssertionError: injected manual_done/wechat.prepare/site-vitepress/outcome_unknown/stale must be detected`; green: `pass 2/2`
+- **detail-forbidden-terms** — command: `node --test test/contract/t13-package-contract.test.mjs`; red: `AssertionError: detail contains developer-only/forbidden content: outcome_unknown|stale|warnings|PCW_ALLOW_PROD_DATA|接口|本轮|后置|已取消|Cancelled|search and filter|API capability are deferred`; green: `pass 1/1`
+- **r4-evidence-incomplete** — command: `node scripts/check-ui-v2-evidence.mjs`; red: `problems: expected 98 PNGs, found N / manifest missing field / size or sha mismatch`; green: `ok true; 98 PNG; manifest 98; reports 7`
+- **t13-legacy-negative-controls** — command: `smoke T13 legacy negative-control scripts (preserved)`; red: `raw-token/bridge/OBS-11/backup negative controls exit non-zero`; green: `restored exit 0`
