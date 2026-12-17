@@ -30,7 +30,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 12784
+      "detailBytes": 12792
     },
     "en": {
       "file": "locale/en.json",
@@ -41,7 +41,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 14090
+      "detailBytes": 14135
     }
   },
   "files": {
@@ -85,5 +85,30 @@
     "engineOk": true,
     "filesWhitelistOk": true
   },
-  "problems": []
+  "problems": [],
+  "rendered": {
+    "zh": {
+      "hasZh": true,
+      "hasEn": false,
+      "hasPkg": true,
+      "hasReadme": false
+    },
+    "en": {
+      "hasZh": false,
+      "hasEn": true,
+      "hasPkg": true,
+      "hasReadme": false
+    }
+  },
+  "verdict": {
+    "titleFromLocale": true,
+    "descriptionFromLocale": true,
+    "detailFromLocale": true,
+    "iconFromLocale": true,
+    "hasPkgHostStandardLineAccepted": true,
+    "hasReadmeFallback": false,
+    "localeDetailRendered": true,
+    "accepted": true,
+    "rule": "DSH host standard package identifier line (hasPkg=true) is allowed (OBS-UI2-03/PRD v0.4.4); fail if hasPkg=false, title/description shows package name, or README is rendered"
+  }
 }

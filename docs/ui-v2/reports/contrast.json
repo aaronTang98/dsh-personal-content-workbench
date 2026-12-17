@@ -1,5 +1,110 @@
 {
   "method": "WCAG 2.1 relative luminance; real isolated DSH light/dark computed styles sampled after DSH ThemeRuntime applies theme (no page reload after theme switch); backgroundColor layers composited from element to root over white",
+  "themeSource": "isolated DSH profile cordis.patch.yml ui-theme preference=system + CDP Emulation.setEmulatedMedia(prefers-color-scheme) -> DSH ThemeRuntime",
+  "switchMethod": "CDP Emulation.setEmulatedMedia prefers-color-scheme light/dark; no body class/colorScheme injection",
+  "bodyDarkVerified": true,
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "sampledElements": [
+    {
+      "name": "page-title",
+      "selector": ".pcw-page-title",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "secondary-text",
+      "selector": ".pcw-muted",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "card-title",
+      "selector": ".pcw-card-title",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "primary-button",
+      "selector": ".pcw-btn-primary",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "secondary-button",
+      "selector": ".pcw-btn-secondary",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "badge-success",
+      "selector": ".pcw-badge-success",
+      "threshold": 3,
+      "source": "sample"
+    },
+    {
+      "name": "badge-danger",
+      "selector": ".pcw-badge-danger",
+      "threshold": 3,
+      "source": "sample"
+    },
+    {
+      "name": "badge-warn",
+      "selector": ".pcw-badge-warn",
+      "threshold": 3,
+      "source": "sample"
+    },
+    {
+      "name": "badge-info",
+      "selector": ".pcw-badge-info",
+      "threshold": 3,
+      "source": "sample"
+    },
+    {
+      "name": "input",
+      "selector": ".pcw-input",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "link",
+      "selector": ".pcw-root a:not(.pcw-skip-link)",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "skip-link",
+      "selector": ".pcw-skip-link",
+      "threshold": 4.5,
+      "source": "sample"
+    },
+    {
+      "name": "danger-button",
+      "selector": ".pcw-btn-danger",
+      "threshold": 4.5,
+      "source": "captured"
+    },
+    {
+      "name": "toast",
+      "selector": ".pcw-toast",
+      "threshold": 4.5,
+      "source": "captured"
+    },
+    {
+      "name": "error-banner",
+      "selector": ".pcw-alert-danger",
+      "threshold": 4.5,
+      "source": "captured"
+    },
+    {
+      "name": "warning-panel",
+      "selector": ".pcw-alert-warn",
+      "threshold": 4.5,
+      "source": "captured"
+    }
+  ],
   "themeEvidence": [
     {
       "theme": "light",
