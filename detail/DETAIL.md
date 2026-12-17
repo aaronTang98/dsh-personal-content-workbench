@@ -88,7 +88,7 @@ WeChat only supports local export and manual paste; there are no credential inpu
 ## 6. Known Limitations
 
 - The interface runs inside DSH desktop; there is no standalone mobile app or browser extension.
-- No browser automation publishes to third-party platforms; Jianshu, generic channels, and WeChat require manual paste/publish and backfill.
+- The workbench does not publish to third-party platforms for you; Jianshu, generic channels, and WeChat require manual paste/publish and backfill.
 - WeChat draft box, asset upload, mass-send, and API capability are deferred; only local export and manual copy are supported, with no WeChat credential or draft-push UI.
 - Publish Run handles one article × one channel at a time; batch publishing across multiple articles or channels is not supported.
 - There is no separate operations job board; sync, export, and publish job logs are viewed in publication records and related article areas.

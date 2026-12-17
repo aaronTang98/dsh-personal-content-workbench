@@ -62,7 +62,7 @@ test('UI v2 CSS/token audit: scoped selectors, real DSH tokens only, no invalid 
   const tokens = [...new Set([...css.matchAll(/--dsw-[a-z0-9-]+/g)].map((m) => m[0]))]
   const allowedTokens = new Set([
     '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2', '--dsw-alias-bg-layer-3', '--dsw-alias-bg-skeleton', '--dsw-alias-bg-overlay',
-    '--dsw-alias-card-fill', '--dsw-alias-label-primary', '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary', '--dsw-alias-label-on-color', '--dsw-alias-link',
+    '--dsw-alias-card-fill', '--dsw-alias-label-primary', '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary', '--dsw-alias-label-primary-foreground', '--dsw-alias-link',
     '--dsw-alias-border-l2', '--dsw-alias-border-l3', '--dsw-alias-interactive-bg-hover', '--dsw-alias-interactive-bg-active',
     '--dsw-alias-button-primary-fill', '--dsw-alias-button-primary-hover', '--dsw-alias-state-success-primary', '--dsw-alias-state-warn-primary',
     '--dsw-alias-state-error-primary', '--dsw-alias-state-business-primary', '--dsw-alias-state-business-tertiary', '--dsw-alias-toast-bg', '--dsw-alias-toast-label',
@@ -98,7 +98,21 @@ test('UI v2 hooks/components: empty states, skeleton/error/retry/busy/toast/conf
   assert.ok(all.includes('data-pcw-toast'))
   assert.ok(all.includes('data-pcw-success'))
   assert.ok(all.includes('pcw-skip-link'))
-  assert.ok(all.includes('id="pcw-main"'))
+  assert.ok(all.includes('data-pcw-skip-link'))
+  assert.ok(all.includes('href="#pcw-main-content"'))
+  assert.ok(all.includes('id="pcw-main-content"'))
+  assert.ok(all.includes('data-pcw-empty-action'))
+  assert.ok(all.includes('data-pcw-error-code'))
+  assert.ok(all.includes('data-pcw-stale-banner'))
+  assert.ok(all.includes('data-pcw-toast-kind'))
+  assert.ok(all.includes('data-pcw-toast-close'))
+  assert.ok(all.includes('data-pcw-confirm-kind'))
+  assert.ok(all.includes('data-pcw-task-status'))
+  assert.ok(all.includes('data-pcw-task-update'))
+  assert.ok(all.includes('data-pcw-link-delete'))
+  assert.ok(all.includes('data-pcw-publication-cancel'))
+  assert.ok(all.includes('data-pcw-table-scroll'))
+  assert.ok(all.includes('data-pcw-action'))
   assert.equal((all.match(/<h1\b/g) ?? []).length, 1, 'exactly one h1 (panel title)')
   assert.ok(all.includes('<h1 className="pcw-shell-title">内容工作台</h1>'))
   assert.ok(!/<h1\b/.test(clientFiles.filter((f) => f.rel.includes('/pages/')).map((f) => f.text).join('\n')), 'view titles must be h2')

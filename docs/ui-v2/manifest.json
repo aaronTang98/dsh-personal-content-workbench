@@ -1,1610 +1,2100 @@
 {
-  "generatedAt": "2026-12-17T06:36:18.953Z",
-  "commit": "ab5f1ad43dfb03dafff8a96dcaf7357859e9921e",
+  "generatedAt": "2026-12-17T07:11:37.199Z",
+  "commit": "e1b82443caacc7fb20736f255629b2028db63f2c",
   "baseline": "a62a57f",
   "fixture": "deterministic smoke seed: rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only",
   "items": [
     {
       "file": "confirm-cancel-publication-wide-dark.png",
-      "viewState": "confirm-cancel-publication",
-      "fixture": "gate-a-publication",
-      "smokeStep": "confirm-cancel-publication",
+      "view": "publish",
+      "state": "confirm-cancel-publication",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "confirmation dialog",
         "cancel sends no request"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "gate-a-publication",
+      "smokeStep": "confirm-cancel-publication",
+      "bytes": 28205,
       "width": 1440,
       "height": 1000,
-      "bytes": 28150,
-      "sha256": "83f29291d791d4c5070581bb4debf8ebb284e55dc09309e48405d13331f3afee"
+      "sha256": "755adfd6a1c2148642a217573344be62edf7a11f2a9c1dd1c374cb3037818c06"
     },
     {
       "file": "confirm-cancel-publication-wide-light.png",
-      "viewState": "confirm-cancel-publication",
-      "fixture": "gate-a-publication",
-      "smokeStep": "confirm-cancel-publication",
+      "view": "publish",
+      "state": "confirm-cancel-publication",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "confirmation dialog",
         "cancel sends no request"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "gate-a-publication",
+      "smokeStep": "confirm-cancel-publication",
+      "bytes": 28264,
       "width": 1440,
       "height": 1000,
-      "bytes": 28264,
       "sha256": "93a8820d682dabf0cead993f03802df4587a0098669fd71b1dbdef2bbae8f16b"
     },
     {
       "file": "confirm-delete-link-wide-dark.png",
-      "viewState": "confirm-delete-link",
-      "fixture": "rich-article",
-      "smokeStep": "confirm-delete-link",
+      "view": "article",
+      "state": "confirm-delete-link",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "confirmation dialog",
         "cancel keeps link"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich-article",
+      "smokeStep": "confirm-delete-link",
+      "bytes": 24900,
       "width": 1440,
       "height": 1000,
-      "bytes": 24880,
-      "sha256": "ce6b201f729c270c77bcb4706ec109baceeabe0edc41715a394aeaee4b15c236"
+      "sha256": "372b48c75cb63a041b33887b79ae5b8236bd912d09ee4350c7e8ddf1745ad478"
     },
     {
       "file": "confirm-delete-link-wide-light.png",
-      "viewState": "confirm-delete-link",
-      "fixture": "rich-article",
-      "smokeStep": "confirm-delete-link",
+      "view": "article",
+      "state": "confirm-delete-link",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "confirmation dialog",
         "cancel keeps link"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich-article",
+      "smokeStep": "confirm-delete-link",
+      "bytes": 24945,
       "width": 1440,
       "height": 1000,
-      "bytes": 24945,
       "sha256": "e7dba42e04d6621fb8e0d45fec83c8a0806c34fe173a741a4064f673c8f1a2d4"
     },
     {
       "file": "confirm-gate-a-wide-dark.png",
-      "viewState": "confirm-gate-a",
-      "fixture": "gate-a-publication",
-      "smokeStep": "confirm-gate-a",
+      "view": "publish",
+      "state": "confirm-gate-a",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "role=dialog aria-modal",
         "summary/target/impact/expiry",
         "initial focus inside"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "gate-a-publication",
+      "smokeStep": "confirm-gate-a",
+      "bytes": 40520,
       "width": 1440,
       "height": 1000,
-      "bytes": 39560,
-      "sha256": "a3496d59e929e0334040588c9856782401ae16dde6c477ed6ee11b82e4545bbb"
+      "sha256": "54a223db831cef25f63bd2352eeb104d1cc9512815e6cf1f460fa339df899cab"
     },
     {
       "file": "confirm-gate-a-wide-light.png",
-      "viewState": "confirm-gate-a",
-      "fixture": "gate-a-publication",
-      "smokeStep": "confirm-gate-a",
+      "view": "publish",
+      "state": "confirm-gate-a",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "role=dialog aria-modal",
         "summary/target/impact/expiry",
         "initial focus inside"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "gate-a-publication",
+      "smokeStep": "confirm-gate-a",
+      "bytes": 40352,
       "width": 1440,
       "height": 1000,
-      "bytes": 40279,
-      "sha256": "0adf880c49600d8763fc93c2142d53f5d9ae6450c78377144386605e42e7397e"
+      "sha256": "003f01237bc60fbf0da9366cf76b95cdf676ad592fbe4384063fe6064829da32"
     },
     {
       "file": "confirm-gate-b-narrow360-dark.png",
-      "viewState": "confirm-gate-b",
-      "fixture": "gate-b-publication",
-      "smokeStep": "confirm-gate-b",
+      "view": "publish",
+      "state": "confirm-gate-b",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "Gate B warning",
         "summary/target/impact",
         "focus trap"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "gate-b-publication",
+      "smokeStep": "confirm-gate-b",
+      "bytes": 39868,
       "width": 360,
       "height": 800,
-      "bytes": 39814,
-      "sha256": "64532d863a489275ca6587a8036d4238fe7853153d57e457593166348066f034"
+      "sha256": "90eb4a5252cd5575c2a2c0578f944d9fde1144ef0d24488c78abf9984d32278d"
     },
     {
       "file": "confirm-gate-b-narrow360-light.png",
-      "viewState": "confirm-gate-b",
-      "fixture": "gate-b-publication",
-      "smokeStep": "confirm-gate-b",
+      "view": "publish",
+      "state": "confirm-gate-b",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "Gate B warning",
         "summary/target/impact",
         "focus trap"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "gate-b-publication",
+      "smokeStep": "confirm-gate-b",
+      "bytes": 26262,
       "width": 360,
       "height": 800,
-      "bytes": 26262,
       "sha256": "ef819c3c456f0b825e4002fabedcec7845aba27fbce277e50114cbb040f96f87"
     },
     {
       "file": "confirm-gate-b-wide-dark.png",
-      "viewState": "confirm-gate-b",
-      "fixture": "gate-b-publication",
-      "smokeStep": "confirm-gate-b",
+      "view": "publish",
+      "state": "confirm-gate-b",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "Gate B warning",
         "summary/target/impact",
         "focus trap"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "gate-b-publication",
+      "smokeStep": "confirm-gate-b",
+      "bytes": 46954,
       "width": 1440,
       "height": 1000,
-      "bytes": 45960,
-      "sha256": "b88dbd2263adf2acc350a2d6dc034d7b4f545ff503fedd6cbfcea51ce9c38873"
+      "sha256": "36137662ee3987d2e84139d521e6c638e2b1d3ea1ccc4fd03139e69192476291"
     },
     {
       "file": "confirm-gate-b-wide-light.png",
-      "viewState": "confirm-gate-b",
-      "fixture": "gate-b-publication",
-      "smokeStep": "confirm-gate-b",
+      "view": "publish",
+      "state": "confirm-gate-b",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "Gate B warning",
         "summary/target/impact",
         "focus trap"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "gate-b-publication",
+      "smokeStep": "confirm-gate-b",
+      "bytes": 47198,
       "width": 1440,
       "height": 1000,
-      "bytes": 47310,
-      "sha256": "46a691296eb3c8e9992e901c3dcdc3422e516b331587ed89fde58de401fe3c3a"
+      "sha256": "dee4e468c7d429f068513c3093f4f2ce89b9684297c68ad4c89bb8ef005f7e86"
     },
     {
       "file": "meta-detail-en-wide-dark.png",
-      "viewState": "meta-detail-en",
-      "fixture": "plugin-detail",
-      "smokeStep": "meta-detail",
+      "view": "meta",
+      "state": "meta-detail-en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (en)",
         "no package name/README fallback"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "plugin-detail",
+      "smokeStep": "meta-detail",
+      "bytes": 211076,
       "width": 1440,
       "height": 1000,
-      "bytes": 211076,
       "sha256": "bd058c13deaeb9dcad51b719c014e11fc082c8293201160145e051b1485e401a"
     },
     {
       "file": "meta-detail-en-wide-light.png",
-      "viewState": "meta-detail-en",
-      "fixture": "plugin-detail",
-      "smokeStep": "meta-detail",
+      "view": "meta",
+      "state": "meta-detail-en",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (en)",
         "no package name/README fallback"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "plugin-detail",
+      "smokeStep": "meta-detail",
+      "bytes": 207792,
       "width": 1440,
       "height": 1000,
-      "bytes": 207792,
       "sha256": "bdab230f42de14ed84773acbd7c72bca6b43b4a3592aad40408fd2e29f892c91"
     },
     {
       "file": "meta-detail-zh-wide-dark.png",
-      "viewState": "meta-detail-zh",
-      "fixture": "plugin-detail",
-      "smokeStep": "meta-detail",
+      "view": "meta",
+      "state": "meta-detail-zh",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (zh)",
         "no package name/README fallback"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "plugin-detail",
+      "smokeStep": "meta-detail",
+      "bytes": 259724,
       "width": 1440,
       "height": 1000,
-      "bytes": 259724,
       "sha256": "fc8b93aa616fbaba58c0f3ccd60c3d6cea983faa97ee7ac2be4df14d6a33c6af"
     },
     {
       "file": "meta-detail-zh-wide-light.png",
-      "viewState": "meta-detail-zh",
-      "fixture": "plugin-detail",
-      "smokeStep": "meta-detail",
+      "view": "meta",
+      "state": "meta-detail-zh",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta.detail rendered (zh)",
         "no package name/README fallback"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "plugin-detail",
+      "smokeStep": "meta-detail",
+      "bytes": 255600,
       "width": 1440,
       "height": 1000,
-      "bytes": 255600,
       "sha256": "a7b668f2c6952c4c25d57b4cc9dcabff169f5dc441161d8a125a069bb935cb29"
     },
     {
       "file": "meta-icon-24-dark.png",
-      "viewState": "meta-icon-24",
+      "view": "meta",
+      "state": "meta-icon-24",
       "theme": "dark",
-      "viewport": "wide",
+      "viewport": {
+        "width": 24,
+        "height": 24
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 24px",
         "non-empty"
       ],
+      "bytes": 638,
       "width": 24,
       "height": 24,
-      "bytes": 638,
       "sha256": "921df3c3281e7af79c635ae175a6c457381c72b75f0611104bef932802417658"
     },
     {
       "file": "meta-icon-24-light.png",
-      "viewState": "meta-icon-24",
+      "view": "meta",
+      "state": "meta-icon-24",
       "theme": "light",
-      "viewport": "wide",
+      "viewport": {
+        "width": 24,
+        "height": 24
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 24px",
         "non-empty"
       ],
+      "bytes": 590,
       "width": 24,
       "height": 24,
-      "bytes": 590,
       "sha256": "272809c9d9bdb4eedc866bb438ebee16a4015e2b396d1be3e4c739f24ae8e18d"
     },
     {
       "file": "meta-icon-32-dark.png",
-      "viewState": "meta-icon-32",
+      "view": "meta",
+      "state": "meta-icon-32",
       "theme": "dark",
-      "viewport": "wide",
+      "viewport": {
+        "width": 32,
+        "height": 32
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 32px",
         "non-empty"
       ],
+      "bytes": 860,
       "width": 32,
       "height": 32,
-      "bytes": 860,
       "sha256": "01736244149536cb8c3167097241e24913b494ad272936e7fc56fac78a7cd5c4"
     },
     {
       "file": "meta-icon-32-light.png",
-      "viewState": "meta-icon-32",
+      "view": "meta",
+      "state": "meta-icon-32",
       "theme": "light",
-      "viewport": "wide",
+      "viewport": {
+        "width": 32,
+        "height": 32
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 32px",
         "non-empty"
       ],
+      "bytes": 782,
       "width": 32,
       "height": 32,
-      "bytes": 782,
       "sha256": "4158fb272fe84ebcb735f4ee63e19e57c76bf2144ede510766c281032e92c387"
     },
     {
       "file": "meta-icon-48-dark.png",
-      "viewState": "meta-icon-48",
+      "view": "meta",
+      "state": "meta-icon-48",
       "theme": "dark",
-      "viewport": "wide",
+      "viewport": {
+        "width": 48,
+        "height": 48
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 48px",
         "non-empty"
       ],
+      "bytes": 1324,
       "width": 48,
       "height": 48,
-      "bytes": 1324,
       "sha256": "5263ec438ff878d0cfd1c1e7e8e41a536fc04e95a06caf16d2f58e9a195c35d3"
     },
     {
       "file": "meta-icon-48-light.png",
-      "viewState": "meta-icon-48",
+      "view": "meta",
+      "state": "meta-icon-48",
       "theme": "light",
-      "viewport": "wide",
+      "viewport": {
+        "width": 48,
+        "height": 48
+      },
+      "viewportName": "wide",
       "fixture": "plugin-icon",
       "smokeStep": "meta-icon",
       "assertions": [
         "icon SVG rendered at 48px",
         "non-empty"
       ],
+      "bytes": 1196,
       "width": 48,
       "height": 48,
-      "bytes": 1196,
       "sha256": "ff7090ec577880eeab5afd6af0f93ea1bb0178b83964e98e90d0e09d283adabe"
     },
     {
       "file": "meta-plugin-page-en-wide-dark.png",
-      "viewState": "meta-plugin-page-en",
-      "fixture": "plugin-manager",
-      "smokeStep": "meta-plugin",
+      "view": "meta",
+      "state": "meta-plugin-page-en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta title/description visible",
         "no package-name fallback"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "plugin-manager",
+      "smokeStep": "meta-plugin",
+      "bytes": 161370,
       "width": 1440,
       "height": 1000,
-      "bytes": 161370,
       "sha256": "384a1bbebf9b39da97d13253b04692b24735ea908c0779aa6d6819125222f67d"
     },
     {
       "file": "meta-plugin-page-en-wide-light.png",
-      "viewState": "meta-plugin-page-en",
-      "fixture": "plugin-manager",
-      "smokeStep": "meta-plugin",
+      "view": "meta",
+      "state": "meta-plugin-page-en",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta title/description visible",
         "no package-name fallback"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "plugin-manager",
+      "smokeStep": "meta-plugin",
+      "bytes": 155141,
       "width": 1440,
       "height": 1000,
-      "bytes": 155141,
       "sha256": "81791b79380455c0d8b021066bc518007ee65e14036771f02b08e1392ea88418"
     },
     {
       "file": "meta-plugin-page-zh-wide-dark.png",
-      "viewState": "meta-plugin-page-zh",
-      "fixture": "plugin-manager",
-      "smokeStep": "meta-plugin",
+      "view": "meta",
+      "state": "meta-plugin-page-zh",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta title/description visible",
         "no package-name fallback"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "plugin-manager",
+      "smokeStep": "meta-plugin",
+      "bytes": 187408,
       "width": 1440,
       "height": 1000,
-      "bytes": 187408,
       "sha256": "5f6569c3f7aaafbd0e966ef634ba83b1d060f097b4e8b04b9fb54749e95e7db3"
     },
     {
       "file": "meta-plugin-page-zh-wide-light.png",
-      "viewState": "meta-plugin-page-zh",
-      "fixture": "plugin-manager",
-      "smokeStep": "meta-plugin",
+      "view": "meta",
+      "state": "meta-plugin-page-zh",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "meta title/description visible",
         "no package-name fallback"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "plugin-manager",
+      "smokeStep": "meta-plugin",
+      "bytes": 177709,
       "width": 1440,
       "height": 1000,
-      "bytes": 177709,
       "sha256": "5f6c14864fcd00d536e5140f68724f75619050da6993fb239e56af1ae07a7e83"
     },
     {
       "file": "state-empty-article-unselected-wide-dark.png",
-      "viewState": "empty-article-unselected",
-      "fixture": "empty-article-unselected",
-      "smokeStep": "state-empty",
+      "view": "article",
+      "state": "empty-article-unselected",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"article-unselected-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-article-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 69510,
       "width": 1440,
       "height": 1000,
-      "bytes": 68653,
-      "sha256": "ca82411a03a4173c7a6e401ca41354511b490cb32a7d17da20e4f5901542175a"
+      "sha256": "382f52d1f8b9faa56788b464b7c03c9a25efc5805ae5e7f51d8ba373c6ae1bf3"
     },
     {
       "file": "state-empty-article-unselected-wide-light.png",
-      "viewState": "empty-article-unselected",
-      "fixture": "empty-article-unselected",
-      "smokeStep": "state-empty",
+      "view": "article",
+      "state": "empty-article-unselected",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"article-unselected-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-article-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 67866,
       "width": 1440,
       "height": 1000,
-      "bytes": 67866,
       "sha256": "521fc75edb9cee3b134f0dff10789b707b6eb38a427d75bdf470d3c0853e5348"
     },
     {
       "file": "state-empty-channels-no-backups-wide-dark.png",
-      "viewState": "empty-channels-no-backups",
-      "fixture": "empty-channels-no-backups",
-      "smokeStep": "state-empty",
+      "view": "channels",
+      "state": "empty-channels-no-backups",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"channels-backups-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-channels-no-backups",
+      "smokeStep": "state-empty",
+      "bytes": 139423,
       "width": 1440,
       "height": 1000,
-      "bytes": 141937,
-      "sha256": "a78aa0f5944bab258850400135befa4d2960c0dd363f7559b6468419ac3b71ff"
+      "sha256": "c14ad641ea91f76ab2c74306af65eddf904a5f3939af876c212e5d388619d843"
     },
     {
       "file": "state-empty-channels-no-backups-wide-light.png",
-      "viewState": "empty-channels-no-backups",
-      "fixture": "empty-channels-no-backups",
-      "smokeStep": "state-empty",
+      "view": "channels",
+      "state": "empty-channels-no-backups",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"channels-backups-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-channels-no-backups",
+      "smokeStep": "state-empty",
+      "bytes": 137168,
       "width": 1440,
       "height": 1000,
-      "bytes": 139478,
-      "sha256": "cebb61ec11443efc7c4dcae4b08c93a4377e35e13071e8a77b502e1560b2c45e"
+      "sha256": "12d0cc5cccf8d68ea3b9f501b91d89666d9ad3e72657aa6b08caa45b73a95a56"
     },
     {
       "file": "state-empty-dashboard-wide-dark.png",
-      "viewState": "empty-dashboard",
-      "fixture": "empty-dashboard",
-      "smokeStep": "state-empty",
+      "view": "dashboard",
+      "state": "empty-dashboard",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"dashboard-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-dashboard",
+      "smokeStep": "state-empty",
+      "bytes": 116849,
       "width": 1440,
       "height": 1000,
-      "bytes": 116088,
-      "sha256": "832f2c1c01d1fffce329fc8b787a5808361216482ccea054e53d14874a896370"
+      "sha256": "af44abd8e0d9c07cff9a123bcd592b877526d36fd33b1783c38acadc21d2e2a7"
     },
     {
       "file": "state-empty-dashboard-wide-light.png",
-      "viewState": "empty-dashboard",
-      "fixture": "empty-dashboard",
-      "smokeStep": "state-empty",
+      "view": "dashboard",
+      "state": "empty-dashboard",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"dashboard-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-dashboard",
+      "smokeStep": "state-empty",
+      "bytes": 113774,
       "width": 1440,
       "height": 1000,
-      "bytes": 113774,
       "sha256": "80b5a23f98921c555c6bfac3cefec9c910d0569fbc6484e2239b138b1305e7b1"
     },
     {
       "file": "state-empty-ideas-wide-dark.png",
-      "viewState": "empty-ideas",
-      "fixture": "empty-ideas",
-      "smokeStep": "state-empty",
+      "view": "ideas",
+      "state": "empty-ideas",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"ideas-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-ideas",
+      "smokeStep": "state-empty",
+      "bytes": 72378,
       "width": 1440,
       "height": 1000,
-      "bytes": 72940,
-      "sha256": "87cff0de1671ff5e78e61594e5201b8fdb5566786adcb1d438357ff5df591dbd"
+      "sha256": "8ab7990361f3ce7cab5a5e87334900cf912797e18408841c302742d8ed77cf2b"
     },
     {
       "file": "state-empty-ideas-wide-light.png",
-      "viewState": "empty-ideas",
-      "fixture": "empty-ideas",
-      "smokeStep": "state-empty",
+      "view": "ideas",
+      "state": "empty-ideas",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"ideas-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-ideas",
+      "smokeStep": "state-empty",
+      "bytes": 70856,
       "width": 1440,
       "height": 1000,
-      "bytes": 72433,
-      "sha256": "646730452ce42806b68ab643ac35409f722cf579fc50f40fd1ecebc00057cd73"
+      "sha256": "128efcc55e4440faaffc329c901c9d06663db52ee3249bbb09eb486075eff00f"
     },
     {
       "file": "state-empty-pipeline-wide-dark.png",
-      "viewState": "empty-pipeline",
-      "fixture": "empty-pipeline",
-      "smokeStep": "state-empty",
+      "view": "pipeline",
+      "state": "empty-pipeline",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"pipeline-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-pipeline",
+      "smokeStep": "state-empty",
+      "bytes": 75087,
       "width": 1440,
       "height": 1000,
-      "bytes": 74241,
-      "sha256": "54e418916a74a9e953603d15282361469e9f76239fc8e1a7d5fd73d6d82f19a7"
+      "sha256": "31ae331b1eb5c7c1efbb0c751141a352b67fdb03624b7168abeb5ea3ad2473d1"
     },
     {
       "file": "state-empty-pipeline-wide-light.png",
-      "viewState": "empty-pipeline",
-      "fixture": "empty-pipeline",
-      "smokeStep": "state-empty",
+      "view": "pipeline",
+      "state": "empty-pipeline",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"pipeline-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-pipeline",
+      "smokeStep": "state-empty",
+      "bytes": 73587,
       "width": 1440,
       "height": 1000,
-      "bytes": 73587,
       "sha256": "e7461192b05020dbd1ec9613b33c474282299af7cd9c7caafbf214c64a0a4bcf"
     },
     {
       "file": "state-empty-publish-unselected-wide-dark.png",
-      "viewState": "empty-publish-unselected",
-      "fixture": "empty-publish-unselected",
-      "smokeStep": "state-empty",
+      "view": "publish",
+      "state": "empty-publish-unselected",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"publish-unselected-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-publish-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 73261,
       "width": 1440,
       "height": 1000,
-      "bytes": 72343,
-      "sha256": "803aa933cb82c18aacb5831e01d8da4c785a3d0ea316dac83cab61c971d65891"
+      "sha256": "280dcacc0efee3c26c7c7067e12e6a63fa5008ee254896ab3cdcdd8133f813a1"
     },
     {
       "file": "state-empty-publish-unselected-wide-light.png",
-      "viewState": "empty-publish-unselected",
-      "fixture": "empty-publish-unselected",
-      "smokeStep": "state-empty",
+      "view": "publish",
+      "state": "empty-publish-unselected",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"publish-unselected-empty\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-publish-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 71889,
       "width": 1440,
       "height": 1000,
-      "bytes": 71889,
       "sha256": "9854320fde18ac94d836816b9c2c45efd70519afb0e8b7d25308bf3fa943bd1a"
     },
     {
       "file": "state-empty-wechat-copy-unselected-wide-dark.png",
-      "viewState": "empty-wechat-copy-unselected",
-      "fixture": "empty-wechat-copy-unselected",
-      "smokeStep": "state-empty",
+      "view": "wechat-copy",
+      "state": "empty-wechat-copy-unselected",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"wechat-copy-unselected\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "empty-wechat-copy-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 150954,
       "width": 1440,
       "height": 1000,
-      "bytes": 151211,
-      "sha256": "c6bd78ee519abd9c250aa5f0dfe140f19fd0c8f32e882cc946dfd25181e82e79"
+      "sha256": "6a3da4f354400e940eaf2ae15a3ba7b7e9d89a232b63c594817003a9947162bc"
     },
     {
       "file": "state-empty-wechat-copy-unselected-wide-light.png",
-      "viewState": "empty-wechat-copy-unselected",
-      "fixture": "empty-wechat-copy-unselected",
-      "smokeStep": "state-empty",
+      "view": "wechat-copy",
+      "state": "empty-wechat-copy-unselected",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "data-pcw-empty=\"wechat-copy-unselected\"",
         "user guidance no dead end"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "empty-wechat-copy-unselected",
+      "smokeStep": "state-empty",
+      "bytes": 149285,
       "width": 1440,
       "height": 1000,
-      "bytes": 151879,
-      "sha256": "d5767b0f0cc88b86616110bf250b0114872194cbaa014a80d213997c35ae9f0c"
+      "sha256": "f2f1b591b528c6d0b303c8af400e1d6866eafa0a20442d393d4ab2fcfbb7c261"
     },
     {
       "file": "state-error-dashboard-wide-dark.png",
-      "viewState": "error-dashboard",
-      "fixture": "injected-500",
-      "smokeStep": "state-error",
+      "view": "dashboard",
+      "state": "error-dashboard",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "full page error",
         "role=alert",
         "retry button"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "injected-500",
+      "smokeStep": "state-error",
+      "bytes": 54459,
       "width": 1440,
       "height": 1000,
-      "bytes": 54142,
-      "sha256": "8174fed3ea67561a0ecea5bbb3075af57c9c460753e41ddfd247758176beb3ed"
+      "sha256": "d3dfca30ea1c99420b2f08250468939597e7f6b7484083279a998928ec7e1353"
     },
     {
       "file": "state-error-dashboard-wide-light.png",
-      "viewState": "error-dashboard",
-      "fixture": "injected-500",
-      "smokeStep": "state-error",
+      "view": "dashboard",
+      "state": "error-dashboard",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "full page error",
         "role=alert",
         "retry button"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "injected-500",
+      "smokeStep": "state-error",
+      "bytes": 53861,
       "width": 1440,
       "height": 1000,
-      "bytes": 53861,
       "sha256": "badf7246f56ec1e306a11fbc04d5d2a0007cff5608ff86bbaaf95c850e105ff5"
     },
     {
       "file": "state-error-publish-action-wide-dark.png",
-      "viewState": "error-publish-action",
-      "fixture": "injected-prepare-500",
-      "smokeStep": "state-error-action",
+      "view": "publish",
+      "state": "error-publish-action",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "inline error",
         "form retained",
         "retry available"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "injected-prepare-500",
+      "smokeStep": "state-error-action",
+      "bytes": 151535,
       "width": 1440,
       "height": 1000,
-      "bytes": 150078,
-      "sha256": "24595649a27856e39a57fa512f4843a716fae0159abe28f53e355ecc1f588eb8"
+      "sha256": "5a876a164f63a59d705f113f0514505c9d65b1906e375bdcf1df6bcc7bc81f24"
     },
     {
       "file": "state-error-publish-action-wide-light.png",
-      "viewState": "error-publish-action",
-      "fixture": "injected-prepare-500",
-      "smokeStep": "state-error-action",
+      "view": "publish",
+      "state": "error-publish-action",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "inline error",
         "form retained",
         "retry available"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "injected-prepare-500",
+      "smokeStep": "state-error-action",
+      "bytes": 149246,
       "width": 1440,
       "height": 1000,
-      "bytes": 149976,
-      "sha256": "4853bc16830718a5a6531656342b6bbfd10929b221722973fa200771c6316e3b"
+      "sha256": "1d45fd4e2897d638a7541166223db466080183ccb63b51ef553ce3c12a406874"
     },
     {
       "file": "state-loading-article-wide-dark.png",
-      "viewState": "loading-article",
-      "fixture": "delayed-article",
-      "smokeStep": "state-loading",
+      "view": "article",
+      "state": "loading-article",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "article skeleton",
         "aria-busy"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "delayed-article",
+      "smokeStep": "state-loading",
+      "bytes": 54506,
       "width": 1440,
       "height": 1000,
-      "bytes": 54506,
       "sha256": "8fe496206c400d4b144dc67626c5f8f3047e1da3bd5d6c79812244bbd248d8ac"
     },
     {
       "file": "state-loading-article-wide-light.png",
-      "viewState": "loading-article",
-      "fixture": "delayed-article",
-      "smokeStep": "state-loading",
+      "view": "article",
+      "state": "loading-article",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "article skeleton",
         "aria-busy"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "delayed-article",
+      "smokeStep": "state-loading",
+      "bytes": 53698,
       "width": 1440,
       "height": 1000,
-      "bytes": 53698,
       "sha256": "f2c288033e7959ab6669103ccab08f053e7f92538d5627abe0d48b21c5bd010e"
     },
     {
       "file": "state-loading-dashboard-wide-dark.png",
-      "viewState": "loading-dashboard",
-      "fixture": "delayed-state",
-      "smokeStep": "state-loading",
+      "view": "dashboard",
+      "state": "loading-dashboard",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "skeleton visible",
         "aria-busy",
         "no empty node"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "delayed-state",
+      "smokeStep": "state-loading",
+      "bytes": 49517,
       "width": 1440,
       "height": 1000,
-      "bytes": 49517,
       "sha256": "5eb3e74751c9452597a9b43ae78e00b0fddbed1d1ef53ba81a48a9c5c9562daf"
     },
     {
       "file": "state-loading-dashboard-wide-light.png",
-      "viewState": "loading-dashboard",
-      "fixture": "delayed-state",
-      "smokeStep": "state-loading",
+      "view": "dashboard",
+      "state": "loading-dashboard",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "skeleton visible",
         "aria-busy",
         "no empty node"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "delayed-state",
+      "smokeStep": "state-loading",
+      "bytes": 48800,
       "width": 1440,
       "height": 1000,
-      "bytes": 48800,
       "sha256": "787b7d69ec832704e5c94f120bb0bd3f6a4758c25e8f0f206f08801ec13e4be4"
     },
     {
       "file": "state-long-content-article-wide-dark.png",
-      "viewState": "long-content-article",
-      "fixture": "long-content",
-      "smokeStep": "long-content-article",
+      "view": "article",
+      "state": "long-content-article",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "long title/url/hash/comments wrap",
         "no horizontal overflow"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "long-content",
+      "smokeStep": "long-content-article",
+      "bytes": 225735,
       "width": 1440,
       "height": 1000,
-      "bytes": 231495,
-      "sha256": "d3b4c707af69790e4fedfbf3e3c6fa2b9f76e09dfc7e02181fb6231f72681f08"
+      "sha256": "6f12fa3fcda0a38dcb0485bef9c144459c1b5ea916a9e7a99a9e6a3e803c5449"
     },
     {
       "file": "state-long-content-article-wide-light.png",
-      "viewState": "long-content-article",
-      "fixture": "long-content",
-      "smokeStep": "long-content-article",
+      "view": "article",
+      "state": "long-content-article",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "long title/url/hash/comments wrap",
         "no horizontal overflow"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "long-content",
+      "smokeStep": "long-content-article",
+      "bytes": 223744,
       "width": 1440,
       "height": 1000,
-      "bytes": 231276,
-      "sha256": "59dd6fa862dee8024ff831779ae783cf6c06d2b988c02603ac4b46b6b31323f4"
+      "sha256": "331bc6cd19b5353a4b28628fa7179e154b3fa106a991507d8cae16f63aa2be03"
     },
     {
       "file": "state-long-content-publish-wide-dark.png",
-      "viewState": "long-content-publish",
-      "fixture": "long-content",
-      "smokeStep": "long-content-publish",
+      "view": "publish",
+      "state": "long-content-publish",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "long error/target/deploy sha wrap",
         "no horizontal overflow"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "long-content",
+      "smokeStep": "long-content-publish",
+      "bytes": 198087,
       "width": 1440,
       "height": 1000,
-      "bytes": 199147,
-      "sha256": "9b7fdd90b580e1e61e774e771a2b5bd4816ea0f6b3169bd992a4d47aa9b2e80c"
+      "sha256": "98529fb9a2ae8bab99dd81d8b1d078076e9d54f4af8be4073d172ad2188301a8"
     },
     {
       "file": "state-long-content-publish-wide-light.png",
-      "viewState": "long-content-publish",
-      "fixture": "long-content",
-      "smokeStep": "long-content-publish",
+      "view": "publish",
+      "state": "long-content-publish",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "long error/target/deploy sha wrap",
         "no horizontal overflow"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "long-content",
+      "smokeStep": "long-content-publish",
+      "bytes": 195312,
       "width": 1440,
       "height": 1000,
-      "bytes": 197242,
-      "sha256": "7d45472dcd67dac35dc0dcf9aa1ed742fd6ef83fe1343e29e1c48304a18c8876"
+      "sha256": "98c6f98ddad9d8e8d98563fc14a13a2c2d965685138b56e1cc4a5acb2e4fc392"
     },
     {
       "file": "state-stale-dashboard-wide-dark.png",
-      "viewState": "stale-dashboard",
-      "fixture": "injected-poll-500",
-      "smokeStep": "state-stale",
+      "view": "dashboard",
+      "state": "stale-dashboard",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "old data retained",
         "stale banner",
         "retry"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "injected-poll-500",
+      "smokeStep": "state-stale",
+      "bytes": 182160,
       "width": 1440,
       "height": 1000,
-      "bytes": 203125,
-      "sha256": "049760782a3783a3648fdd4c4faf157d4b69753fbf4eb5da95a1ad77c3dea0e7"
+      "sha256": "0a9e2d0ee0fa41bc36dd4281b15529821f44980e6074aad3951e481c3bdc82fd"
     },
     {
       "file": "state-stale-dashboard-wide-light.png",
-      "viewState": "stale-dashboard",
-      "fixture": "injected-poll-500",
-      "smokeStep": "state-stale",
+      "view": "dashboard",
+      "state": "stale-dashboard",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "old data retained",
         "stale banner",
         "retry"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "injected-poll-500",
+      "smokeStep": "state-stale",
+      "bytes": 178667,
       "width": 1440,
       "height": 1000,
-      "bytes": 198472,
-      "sha256": "af6697f19e4ba9d7353248257a07061d28d4db124d351a61456d9b3c8d5da401"
+      "sha256": "ce36471eb815236290604d107a5e3f3987456e7be3dd9b935c1d6bb99b623e32"
     },
     {
       "file": "toast-copy-wechat-wide-dark.png",
-      "viewState": "toast-copy-wechat",
-      "fixture": "wechat-export",
-      "smokeStep": "toast-copy",
+      "view": "publish",
+      "state": "toast-copy-wechat",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "copy notice role=status",
         "toast feedback",
         "preview canvas"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "wechat-export",
+      "smokeStep": "toast-copy",
+      "bytes": 164123,
       "width": 1440,
       "height": 1000,
-      "bytes": 163028,
-      "sha256": "88408ec9e86b10677675f7eacbaaf8e8f4f144370407cddc98e77ef245b55009"
+      "sha256": "b04d24552a6d9315ef1ffeba9d88b04089e5af455ac570fed1fd7c53174367aa"
     },
     {
       "file": "toast-copy-wechat-wide-light.png",
-      "viewState": "toast-copy-wechat",
-      "fixture": "wechat-export",
-      "smokeStep": "toast-copy",
+      "view": "publish",
+      "state": "toast-copy-wechat",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "copy notice role=status",
         "toast feedback",
         "preview canvas"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "wechat-export",
+      "smokeStep": "toast-copy",
+      "bytes": 166361,
       "width": 1440,
       "height": 1000,
-      "bytes": 168205,
-      "sha256": "7c3f70884c816664186df4db194b75752c325f3be1ca5ec1f31429361fc9bed2"
+      "sha256": "975c23f7328fb1bfdc5e145897d0fdacc05fde09ec5dbbf969c7ff57170810d2"
     },
     {
       "file": "toast-success-wide-dark.png",
-      "viewState": "toast-success",
-      "fixture": "rich-article",
-      "smokeStep": "toast-success",
+      "view": "article",
+      "state": "toast-success",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "toast role=status",
         "inline success feedback"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich-article",
+      "smokeStep": "toast-success",
+      "bytes": 184276,
       "width": 1440,
       "height": 1000,
-      "bytes": 189830,
-      "sha256": "47762470046749bff0865de1d5e95aad7524fa8f25181e7743f94d8da46b03e4"
+      "sha256": "5ea554ca5fa501aebd7cc80225d71170bf52893d5b1a83c6809ef3a947eb4fae"
     },
     {
       "file": "toast-success-wide-light.png",
-      "viewState": "toast-success",
-      "fixture": "rich-article",
-      "smokeStep": "toast-success",
+      "view": "article",
+      "state": "toast-success",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "toast role=status",
         "inline success feedback"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich-article",
+      "smokeStep": "toast-success",
+      "bytes": 184904,
       "width": 1440,
       "height": 1000,
-      "bytes": 189267,
-      "sha256": "a6bd9e0209a293fad0d9259133fc8a785879396a179e67d0666f56384180ec1a"
+      "sha256": "37d161f768a62377cbddf5b7717ff8bd2f39d464a07140ab8bf524e6f1ed6b79"
     },
     {
       "file": "view-article-narrow360-dark.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 58362,
       "width": 360,
       "height": 800,
-      "bytes": 56556,
-      "sha256": "35b4a92f922457ac2072544f9b48029191c4e0d1bc0231733e9f2e43a109a055"
+      "sha256": "a386ec99cf948c8ce241110a5bbbb4417191f0296a1fed6f2f699cfbf33894f1"
     },
     {
       "file": "view-article-narrow360-light.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 59376,
       "width": 360,
       "height": 800,
-      "bytes": 61061,
-      "sha256": "155706f2749dc8e2aa121c1a150514a9a5a6aa7e3a9ea94a2eb53fa7292097f5"
+      "sha256": "c922f4acc7332db70ed2fbc3f4317ac4f730d829b8939b4d5c8c285795e477de"
     },
     {
       "file": "view-article-narrow480-dark.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 89205,
       "width": 480,
       "height": 900,
-      "bytes": 87260,
-      "sha256": "24e802f592ab88362a4fd939048497584bfb84a21b93a04cd829cb71e892d74b"
+      "sha256": "a9e9f2ceb66643388cba1da98031e6d228f0eda560bde2bc09af829f91ba56a6"
     },
     {
       "file": "view-article-narrow480-light.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 87810,
       "width": 480,
       "height": 900,
-      "bytes": 88507,
-      "sha256": "6b0683f330501d2a6ed4e8bc5687f6dc9bb87defa8152eba4ede7c270f196ce1"
+      "sha256": "195f342f8409fbf3de4e07b12fe0b17bcbe6bbd46c5107099e25c77df2b64ef9"
     },
     {
       "file": "view-article-wide-dark.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 184492,
       "width": 1440,
       "height": 1000,
-      "bytes": 187255,
-      "sha256": "cef24749ea9506fde4a089d4a332ea23f61cf4a7e6ee27f42eaedb368a1f70cc"
+      "sha256": "1a1649f90ee84ae5cbb17c43ee66a59ab0b8b154e7b25133c2bf784f3f2ab521"
     },
     {
       "file": "view-article-wide-light.png",
-      "viewState": "article",
-      "fixture": "rich",
-      "smokeStep": "article",
+      "view": "article",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "revision notice/task board/links/comments/AI"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "article",
+      "bytes": 194800,
       "width": 1440,
       "height": 1000,
-      "bytes": 198533,
-      "sha256": "0808a7cb667e4e5c51a17b8d315e68f54bc922cc4f57f8519b66f63ef927365e"
+      "sha256": "1e187e455ffd511a8714aec5b48c4d42e62cd5cdcac7662f165d26f050dfb4ab"
     },
     {
       "file": "view-channels-narrow360-dark.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 72010,
       "width": 360,
       "height": 800,
-      "bytes": 73514,
-      "sha256": "df0de89773cd638cdf67c5fc090216a96fe6d8f1fed32ba194763621620f3950"
+      "sha256": "d1430a65213b45bb6d90d6b482ad536d63791c003f820bbb228d1acac7f9d13e"
     },
     {
       "file": "view-channels-narrow360-light.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 69067,
       "width": 360,
       "height": 800,
-      "bytes": 71283,
-      "sha256": "cbfe1089e2402bea77232d979d0ba55d4e3d3e7a5de035a01b74f9ff6642f2fe"
+      "sha256": "bdd9b6c5cebda93828e5454b5b17aad5cda7751398481d0b14a815629642a09b"
     },
     {
       "file": "view-channels-narrow480-dark.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 91084,
       "width": 480,
       "height": 900,
-      "bytes": 95904,
-      "sha256": "c7f2ccbfd028514bc8fc770f3bd1d1a8bd9a770b313a0a7dba5787b7f58fc86e"
+      "sha256": "80e3e8b6aaed400bf142f881639eb4abd78edb73169c56af5d91e507df852377"
     },
     {
       "file": "view-channels-narrow480-light.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 90529,
       "width": 480,
       "height": 900,
-      "bytes": 93554,
-      "sha256": "699361b9f35b4eefe88120fbf756b315c37af5529002c9fb218bb480565bb31c"
+      "sha256": "ef0c1c85ad9bb4f61b970784bd3b917fa4d337fd5770010d29fe629f0cc9a4b9"
     },
     {
       "file": "view-channels-wide-dark.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 147233,
       "width": 1440,
       "height": 1000,
-      "bytes": 148347,
-      "sha256": "1b3664dc3a6ef52428b9fafc3a08b59dd978ffb5966f98fa893f8372265cac34"
+      "sha256": "9b62b17d0453b6e48bee78ff509cad7d6c30394575696305a6f6e7d158efed83"
     },
     {
       "file": "view-channels-wide-light.png",
-      "viewState": "channels",
-      "fixture": "rich",
-      "smokeStep": "channels",
+      "view": "channels",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "channels/capabilities",
         "yuque presence",
         "backups"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "channels",
+      "bytes": 145207,
       "width": 1440,
       "height": 1000,
-      "bytes": 146643,
-      "sha256": "d3a232947818922f356073cebfd8cf6039884f33d8c133b44bcbdfb95b913132"
+      "sha256": "d3e4dc71e0f87fe5fc436bbd1e7abad886694e499827a5735f8b886ef71fa2ab"
     },
     {
       "file": "view-dashboard-narrow360-dark.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 59398,
       "width": 360,
       "height": 800,
-      "bytes": 59098,
-      "sha256": "469d3c349bc0df91da5d26c7fa4c97d8b1cfdc176e9f10dcebeae7b8973a25b4"
+      "sha256": "694ad9a456bb69ae58b4e63321ef1ccd9a8e871b7191fb2b637f12d6ea1852c9"
     },
     {
       "file": "view-dashboard-narrow360-light.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 43699,
       "width": 360,
       "height": 800,
-      "bytes": 43410,
-      "sha256": "0298043185f5f3b70f5ee663b91fff7e0b2678fbb739ecccf464c306dc40064e"
+      "sha256": "f5c66c7a22c063ee2ac8dc489c33f97fb706b0463e0d668cb82b0be599e244b0"
     },
     {
       "file": "view-dashboard-narrow480-dark.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 78609,
       "width": 480,
       "height": 900,
-      "bytes": 94049,
-      "sha256": "0de91e694de47e325e91e19f804bcb1a77bc6e14a4de0b8d4fd26492374fd9c6"
+      "sha256": "10a5a8e7f63792fe049535ec3b8976cf6c508ad7d742c53142ee14e30297bc1f"
     },
     {
       "file": "view-dashboard-narrow480-light.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 80272,
       "width": 480,
       "height": 900,
-      "bytes": 80335,
-      "sha256": "bb401d7935b01292598bb8a4fe6131e9f25bdaf7444ae6c55a5213ebd5558722"
+      "sha256": "a050fea4e3be0be46940758d19b532beca1097f063f73692faa44bf735994241"
     },
     {
       "file": "view-dashboard-wide-dark.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 170557,
       "width": 1440,
       "height": 1000,
-      "bytes": 183628,
-      "sha256": "084cf93fa92dea487d9277855537daaac8561edab6ddbf748fb4d271abfbb006"
+      "sha256": "0548ec05401526d6e3f186b8b1ef9fc442f35c8fb5e92aa6bf0ed63a94c95df0"
     },
     {
       "file": "view-dashboard-wide-light.png",
-      "viewState": "dashboard",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "dashboard",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "6-view nav",
         "dashboard metrics",
         "recent articles/jobs"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 158198,
       "width": 1440,
       "height": 1000,
-      "bytes": 167728,
-      "sha256": "d54538ae9e3ff2911b2f076d128f7682d5d321e05cd45ef83b0d17fb6f133ca1"
+      "sha256": "793eb39b5efa2ca2214c628fef5031b6dded880471b08e78f048b048ac5c6c9c"
     },
     {
       "file": "view-ideas-narrow360-dark.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 45762,
       "width": 360,
       "height": 800,
-      "bytes": 53286,
-      "sha256": "48eee9d286f21ce5a1bbdf016cde4a84ae6c7ea2c8fe9727b3041ae89dd1eb57"
+      "sha256": "1d79f5f5bddcacc0cfe48159feb8091fe5d8747bfb65352dcbbf510d56d6a5c4"
     },
     {
       "file": "view-ideas-narrow360-light.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 41771,
       "width": 360,
       "height": 800,
-      "bytes": 49185,
-      "sha256": "1237ba19d20ae40daa1c00f356a4905f750844ce169f2614f2619ee879ca5458"
+      "sha256": "656692f72467fd81dbca7d509e88ce7a899ec5082013644ac891becab1101d6e"
     },
     {
       "file": "view-ideas-narrow480-dark.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 59217,
       "width": 480,
       "height": 900,
-      "bytes": 67499,
-      "sha256": "fc8cc2236e74a7721052943ca564d48a262940279ec237a8d040d6f0f0b9f329"
+      "sha256": "9116cd93d608c80679166dae646599da275e44030e783e07643b17da82d051d4"
     },
     {
       "file": "view-ideas-narrow480-light.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 54191,
       "width": 480,
       "height": 900,
-      "bytes": 62655,
-      "sha256": "e5413da45a39fd86a76ca9e996dd21eb91765ae89502ecd0ff7b7c14a487bfe6"
+      "sha256": "5cb3cf890322c6bd2e2630467f9e36eff63631024cac5f75e6dcade9ebc5922c"
     },
     {
       "file": "view-ideas-wide-dark.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 98536,
       "width": 1440,
       "height": 1000,
-      "bytes": 105902,
-      "sha256": "618319eb843a86d193455be6602506f7ab1b6045f6009a477f00a6ab49903927"
+      "sha256": "c265dc64def361ef977eb8f18710962269edca0db5aba2dedbe35d57049bb5f9"
     },
     {
       "file": "view-ideas-wide-light.png",
-      "viewState": "ideas",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "ideas",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "ideas table",
         "search/filter"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 95005,
       "width": 1440,
       "height": 1000,
-      "bytes": 101975,
-      "sha256": "193b1f2caf24feb26a0b8541c334f0d587a263f5567fd3240ac381b32145889f"
+      "sha256": "3f0c1499d87d9a47b57d3ee6c711981a12c06ab0a2930bac187d6cf83a24d66e"
     },
     {
       "file": "view-pipeline-narrow360-dark.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 55252,
       "width": 360,
       "height": 800,
-      "bytes": 55252,
       "sha256": "a417a9c811e2ce33932d00b8560a73d5790dd4f34a514f71f1f67e74d0859f9f"
     },
     {
       "file": "view-pipeline-narrow360-light.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 50785,
       "width": 360,
       "height": 800,
-      "bytes": 50785,
       "sha256": "1dfc894ba861167d0c76e9f22a44415448726ccd7653abe4e36fba71a8af0113"
     },
     {
       "file": "view-pipeline-narrow480-dark.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 58558,
       "width": 480,
       "height": 900,
-      "bytes": 58558,
       "sha256": "aed045499bcf3e125c163c23cc2179a6dcb5fd4e8de9ed0bf03090a0ac80f187"
     },
     {
       "file": "view-pipeline-narrow480-light.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 53086,
       "width": 480,
       "height": 900,
-      "bytes": 53086,
       "sha256": "124a3e4f79c9969220275616d0395ca9e7f6555e69c8ce5445f4c69da826ece9"
     },
     {
       "file": "view-pipeline-wide-dark.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 114204,
       "width": 1440,
       "height": 1000,
-      "bytes": 114204,
       "sha256": "4dd2dfa8d2fb91c45cca66238b90d69d8904c97c31ec60af75c2b5d4152cb66d"
     },
     {
       "file": "view-pipeline-wide-light.png",
-      "viewState": "pipeline",
-      "fixture": "rich",
-      "smokeStep": "views",
+      "view": "pipeline",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "pipeline board/status list",
         "needs_revision/long titles"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "views",
+      "bytes": 110460,
       "width": 1440,
       "height": 1000,
-      "bytes": 110460,
       "sha256": "03be1e9304f5f49f7ff811db7c49abe8ffaef40acb608542e195017fe8165607"
     },
     {
       "file": "view-publish-narrow360-dark.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 78355,
       "width": 360,
       "height": 800,
-      "bytes": 81458,
-      "sha256": "b11594d093122c658bbb1fd5ebdd9c65c37388e487fd91def8a4e8e42c870b5e"
+      "sha256": "721df44d43ff550e53756467f435148fdd28f0f3b8dcbd4806728af272a87e19"
     },
     {
       "file": "view-publish-narrow360-light.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 75634,
       "width": 360,
       "height": 800,
-      "bytes": 79644,
-      "sha256": "b5a73b2a8f60030046c35dd046bddb122b1213a4b96d1e619fcc97262904ed05"
+      "sha256": "4809da042f509c54ea88b4c6a38d58af1f21c1491d19bedd179b1b8180c05fd9"
     },
     {
       "file": "view-publish-narrow480-dark.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 105637,
       "width": 480,
       "height": 900,
-      "bytes": 101721,
-      "sha256": "a319c7794d9bf3073fded681b21cb34caa07daaf67d2e3bbc223d87c63e3f7d5"
+      "sha256": "8ad2921576cf555ac81185d19473b29669629341b4cbcc275bb3e518134a6f43"
     },
     {
       "file": "view-publish-narrow480-light.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 102699,
       "width": 480,
       "height": 900,
-      "bytes": 99658,
-      "sha256": "acf298290570e920bdd05ad04de01ae4a2124f9970449b022fffe41ec4bdbfa5"
+      "sha256": "b01756b2386471278c2d7c1e0744ef15af42d026f91ee46165c2762396b34be9"
     },
     {
       "file": "view-publish-wide-dark.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 155841,
       "width": 1440,
       "height": 1000,
-      "bytes": 164357,
-      "sha256": "2d07ddb467079fdb65c7c30137e941e78cf382e6ee9df17880609210e41ca9c4"
+      "sha256": "c848de515f660854fe75ad344a6c0fe84f6be6abee7b597782fcb38684ce0786"
     },
     {
       "file": "view-publish-wide-light.png",
-      "viewState": "publish",
-      "fixture": "rich",
-      "smokeStep": "publish",
+      "view": "publish",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "site channel",
         "preflight results",
         "publication records/Gate A entry"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "publish",
+      "bytes": 154123,
       "width": 1440,
       "height": 1000,
-      "bytes": 164295,
-      "sha256": "4e79a8358cffc8e016b1a2f3662e6db7bd7a522bad8bc106051a996ce59e32e2"
+      "sha256": "85e6e3ec41bdc2ff5b6329a0db0bb863a27e7dc5af2ddeb765f0d59c9310cb07"
     },
     {
       "file": "view-wechat-copy-narrow360-dark.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "narrow360",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 75431,
       "width": 360,
       "height": 800,
-      "bytes": 73599,
-      "sha256": "3cd05a83833e4512dec2720185c18ed1e4eee2a226f93feb460dc772a6ecd883"
+      "sha256": "80564e1fbeba06170c993bdf078d10da4fe7edb17ea175ea621dbad9361d75b9"
     },
     {
       "file": "view-wechat-copy-narrow360-light.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "viewportName": "narrow360",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "narrow360",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 75625,
       "width": 360,
       "height": 800,
-      "bytes": 75625,
       "sha256": "4d315ad08badec8f2a9ad7c3287460a5d13eabb70cf6151b6dc94b69c5d0b6b2"
     },
     {
       "file": "view-wechat-copy-narrow480-dark.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "narrow480",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 92146,
       "width": 480,
       "height": 900,
-      "bytes": 91956,
-      "sha256": "c4bac63b4a344e7889d320fe081be50f175005506e1ce93bfc4dc9398c22a0a1"
+      "sha256": "39364e6d6670a756954f1198cfc2fc841556dba400b588fea5b01bea5f07f141"
     },
     {
       "file": "view-wechat-copy-narrow480-light.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 480,
+        "height": 900
+      },
+      "viewportName": "narrow480",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "narrow480",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 93581,
       "width": 480,
       "height": 900,
-      "bytes": 94849,
-      "sha256": "b5bdc2ff468d13169cd7ab9ad7d7f0048c2885ddd2e967cdce32089f376f0c5b"
+      "sha256": "f6bfd1865b43da976f09c35ad86c99d05cf353263a376c8377466fbef8778866"
     },
     {
       "file": "view-wechat-copy-wide-dark.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "wide",
-      "theme": "dark",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 161823,
       "width": 1440,
       "height": 1000,
-      "bytes": 160025,
-      "sha256": "0d6701355a05df5f8edbd015f2763705ec4de8442f6c4b2bac7d3cc0d1ca088a"
+      "sha256": "f106427bae0e5065f1b033ba542072c0e7cbc0baef306b0abade408656544127"
     },
     {
       "file": "view-wechat-copy-wide-light.png",
-      "viewState": "wechat-copy",
-      "fixture": "rich",
-      "smokeStep": "wechatCopyPage",
+      "view": "wechat-copy",
+      "state": "populated",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "viewportName": "wide",
       "assertions": [
         "copy page preview/white canvas",
         "copy buttons",
         "375 responsive"
       ],
-      "viewport": "wide",
-      "theme": "light",
+      "fixture": "rich",
+      "smokeStep": "wechatCopyPage",
+      "bytes": 163972,
       "width": 1440,
       "height": 1000,
-      "bytes": 165068,
-      "sha256": "f5e938a12478095554a6d6469af807638ab26c8a3d3228f9aa74e61258f39734"
+      "sha256": "ce21e09ad4689624d0928ea6804f4bd18e12bf6ad5a3bc0b5ce119f59d54c8fc"
     }
   ]
 }

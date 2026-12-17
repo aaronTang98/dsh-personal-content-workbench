@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Badge, Button, Card, EmptyState, PageHeader, Skeleton, StatusBadge, articleStatusLabel, channelLabel, statusTone, taskStatusLabel } from '../ui.jsx'
+import { Badge, Button, Card, EmptyState, PageHeader, Skeleton, StatusBadge, articleStatusLabel, channelLabel, jobStatusLabel, jobTypeLabel, statusTone, taskStatusLabel } from '../ui.jsx'
 
 function Metric({ label, value, hint, attention, onClick }) {
   const body = (
@@ -108,13 +108,13 @@ export function Dashboard({ state, onRefresh, onOpenArticle, onOpenPublish }) {
                     <li key={job.id} className="pcw-list-item">
                       <div className="pcw-row-between">
                         <div className="pcw-row">
-                          <span className="pcw-mono">{job.type}</span>
-                          <StatusBadge value={job.status} />
+                          <span>{jobTypeLabel(job.type)}</span>
+                          <StatusBadge value={job.status} label={jobStatusLabel(job.status)} />
                         </div>
                         <Button size="sm" variant="ghost" onClick={() => onOpenPublish?.(job.articleId, job.publicationId)} disabled={!job.articleId}>查看发布</Button>
                       </div>
                       <div className="pcw-caption">
-                        {job.articleTitle || (job.articleId ? `文章 ${job.articleId}` : '未关联文章')}
+                        {job.articleTitle || (job.articleId ? '已关联文章' : '未关联文章')}
                         {job.publicationId ? ` · 渠道 ${channelLabel(job.channelId)}` : ''}
                         {job.error ? ` · ${job.error}` : ''}
                       </div>

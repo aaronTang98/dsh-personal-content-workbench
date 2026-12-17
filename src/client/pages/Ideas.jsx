@@ -1,23 +1,14 @@
 import * as React from 'react'
-import { Button, Card, EmptyState, Field, PageHeader, Select, StatusBadge, Table, TextInput, ideaStatusLabel } from '../ui.jsx'
+import { Button, Card, EmptyState, PageHeader, StatusBadge, Table, ideaStatusLabel } from '../ui.jsx'
 
 export function Ideas({ state, onRefresh }) {
   const ideas = state?.data?.ideas ?? []
-  const [query, setQuery] = React.useState('')
-  const [statusFilter, setStatusFilter] = React.useState('all')
   const [expandedId, setExpandedId] = React.useState(null)
-  const filtered = ideas.filter((idea) => {
-    if (statusFilter !== 'all' && idea.status !== statusFilter) return false
-    if (!query.trim()) return true
-    const needle = query.trim().toLowerCase()
-    return [idea.title, idea.column, idea.angle, idea.sourceRefs, idea.visualNote].some((value) => String(value ?? '').toLowerCase().includes(needle))
-  })
-  const statuses = [...new Set(ideas.map((idea) => idea.status).filter(Boolean))]
   return (
     <div data-pcw-view="ideas" className="pcw-view">
       <PageHeader
         title="选题池"
-        summary={`共 ${ideas.length} 个选题${query.trim() || statusFilter !== 'all' ? `，当前显示 ${filtered.length} 个` : ''}`}
+        summary={`共 ${ideas.length} 个选题`}
         actions={<Button variant="ghost" onClick={() => onRefresh?.()}>刷新</Button>}
       />
       {ideas.length === 0 ? (
@@ -26,26 +17,13 @@ export function Ideas({ state, onRefresh }) {
             name="ideas-empty"
             icon="○"
             title="还没有选题"
-            description="可以在 DSH 会话中让 AI 导入 topic-pool.md（content_import_topic_pool），或先在会话中创建选题，然后点击刷新状态。"
+            description="可以在 DSH 会话中让 AI 从 topic-pool.md 导入选题，或先在会话中创建选题，然后点击刷新状态。"
             action={<Button variant="primary" onClick={() => onRefresh?.()}>刷新状态</Button>}
           />
         </Card>
       ) : (
         <Card>
-          <div className="pcw-ideas-toolbar">
-            <Field label="搜索选题" htmlFor="pcw-ideas-search">
-              <TextInput id="pcw-ideas-search" type="search" placeholder="标题、栏目、角度、素材…" value={query} onChange={(event) => setQuery(event.target.value)} />
-            </Field>
-            <Field label="按状态筛选" htmlFor="pcw-ideas-status">
-              <Select id="pcw-ideas-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                <option value="all">全部状态</option>
-                {statuses.map((status) => <option key={status} value={status}>{ideaStatusLabel(status)}</option>)}
-              </Select>
-            </Field>
-          </div>
-          {filtered.length === 0 ? (
-            <EmptyState title="没有匹配的选题" description="调整搜索关键词或筛选条件后再试。" action={<Button onClick={() => { setQuery(''); setStatusFilter('all') }}>清除筛选</Button>} />
-          ) : (
+          <>
             <Table>
                 <thead>
                   <tr>
@@ -59,7 +37,7 @@ export function Ideas({ state, onRefresh }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((idea) => {
+                  {ideas.map((idea) => {
                     const expanded = expandedId === idea.id
                     return (
                       <React.Fragment key={idea.id}>
@@ -93,7 +71,7 @@ export function Ideas({ state, onRefresh }) {
                   })}
                 </tbody>
               </Table>
-          )}
+          </>
         </Card>
       )}
     </div>

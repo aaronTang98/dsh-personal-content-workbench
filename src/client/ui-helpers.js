@@ -52,3 +52,14 @@ export function shortHash(value, size = 12) {
   const text = String(value)
   return text.length <= size ? text : `${text.slice(0, size)}…`
 }
+
+export const VERSION_SOURCE_LABEL = { yuque: '语雀', manual: '手动', refresh: '刷新', import: '导入' }
+export const JOB_TYPE_LABEL = { 'wechat.prepare': '公众号导出', 'manual-export.prepare': '手工导出', 'site.preview_build': '站点预览', 'site.sync_build': '站点同步构建', 'site.deploy': '站点部署', 'yuque.refresh': '语雀刷新' }
+export const JOB_STATUS_LABEL = { queued: '排队中', running: '运行中', succeeded: '已完成', failed: '失败', cancelled: '已取消', interrupted: '已中断' }
+export const BACKUP_REASON_LABEL = { startup: '启动备份', 'pre-migrate': '迁移前备份', manual: '手动快照', 'pre-restore': '恢复前快照' }
+export function sourceLabel(value) { return labelOf(VERSION_SOURCE_LABEL, value, value || '—') }
+export function jobTypeLabel(value) { return labelOf(JOB_TYPE_LABEL, value, '后台任务') }
+export function jobStatusLabel(value) { return labelOf(JOB_STATUS_LABEL, value, value || '未知') }
+export function backupReasonLabel(value) { return labelOf(BACKUP_REASON_LABEL, value, value || '手动快照') }
+export function snapshotFormatLabel(value) { return value ? '本地快照' : '—' }
+export function authorLabel(value) { return !value || value === 'ui:local' ? '本地用户' : String(value) }

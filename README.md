@@ -29,8 +29,10 @@ npm run test:security
 npm run test:e2e            # T13 E2E 演练 + 备份恢复 E2E（经 scripts/run-tests.mjs suite-guard 保护真实目录；选题→修订→站点/公众号/手工闭环）
 npm run smoke:ui            # T13 + UI v2 真实浏览器 smoke（隔离 DSH+Chrome CDP；证据 /tmp/pcw-t13-smoke 与 docs/ui-v2/ 98 张截图+报告）
 npm run probe:meta          # 插件 locale/meta/detail/icon/files/engines 契约探针
+npm run probe:dsh-lossless  # AC-BUG-02：调用本机 DSH rc.3 app.asar 实际 lossless 校验器验证旧红/修复绿
 npm run check:ui-evidence   # 校验 docs/ui-v2 98 张截图矩阵/manifest/报告/脱敏
 npm run test:e2e            # 经 suite-guard 的 E2E 演练 + 备份恢复 E2E
+npm run probe:dsh-lossless  # AC-BUG-02 实际 DSH rc.3 lossless 校验器探针
 npm run check:independence  # 独立性扫描（不依赖其它 DSH 插件/微信 API/凭证入口/定时器）
 npm run test:secret-scan    # 密钥扫描（0 命中）
 npm run check:wechat-html -- test/fixtures/wechat/article-positive.html
@@ -43,10 +45,10 @@ npm run probe:dsh
 
 - 目标宿主：DSH 0.3.0-rc.3（`engines.dsh: >=0.3.0-rc.3 <0.4.0-0`）；以当前 rc.3 验收，不做 rc.2 兼容/手写 style 注入。
 - 展示层：`src/client/ui.css` 经 `scripts/build-client.mjs` 内联进单文件 `dist/client.js`，通过 DSH 原生 `window.__ModuleLoader__.load({ meta() { stylesheets ... } })` 注入；只消费真实 `--dsw-*` token（亮/暗自动切换），无全局 reset/无外部资源/无新增依赖；6 个视图与公众号复制页使用统一组件原语（`components/Button.jsx`、`IconButton.jsx`、`ui.jsx`），`style={{` 为 0、业务文件裸 `<button>` 为 0，raw HTML 仅限复制页既有唯一例外。
-- 状态与危险操作：骨架屏 loading、空态引导、错误重试、stale 保留旧数据、Toast/行内成功反馈、busy 禁用防重复；Gate A/B 与取消发布/删除链接均有确认弹窗（焦点陷阱、Esc、焦点归还、取消不发请求）。
+- 状态与危险操作：骨架屏 loading、空态引导、错误重试、stale 保留旧数据、Toast/行内成功反馈、busy 禁用防重复；Gate A/B 与取消发布/删除链接均有确认弹窗（焦点陷阱、Esc、焦点归还、取消不发请求）；skip link 为插件内首个可聚焦 `<a href="#pcw-main-content" data-pcw-skip-link>` 指向 `<main id="pcw-main-content" tabindex="-1">`；面板唯一 h1=内容工作台、视图 h2、分组 h3；主题验证走隔离 profile `ui-theme` 设置 preference=system + 系统配色 emulation 由 DSH ThemeRuntime 真实解析，不手动注入 class/token；主界面可见文本扫描禁裸内部枚举/工具名。
 - 插件元数据：`locale/zh.json`、`locale/en.json` 含 `meta.title/description/detail`；用户向详情文档为 `detail/DETAIL.zh.md`、`detail/DETAIL.md`；`package.json` 导出 `./locale/*.json` 与 `./icon`、顶层 `icon`，并设置精确 `files` 白名单：`package.json`、`src/**`、`dist/client.js`、`locale/zh.json`、`locale/en.json`、`detail/DETAIL.zh.md`、`detail/DETAIL.md`、`icon.svg`、`cordis.patch.yml`、`README.md`、`LICENSE`、`scripts/snapshot-export.mjs`、`scripts/snapshot-restore.mjs`。包内**不含** `test/**`、开发/验收脚本（`build-client`/`probe-*`/`smoke-ui`/`run-tests`/`check-*`/`secret-scan`）、`docs/**`（含内部报告与 `docs/ui-v2/**`）、`node_modules`、日志/临时/密钥文件。
 - 用户命令与开发命令边界：tarball 中用户可用命令为 `npm run snapshot:export` / `npm run snapshot:restore`；`build:client`、`probe:dsh`、`probe:meta`、`smoke:ui`、`test:*`、`check:*` 等开发/验收命令仅在源码仓库运行（对应脚本/测试不随包分发）。
-- 真实浏览器证据：`npm run smoke:ui` 在隔离 DSH + headless Chrome CDP 中运行 T13 19 步并生成 UI v2 证据：`docs/ui-v2/screenshots/` 98 张真实浏览器 PNG、`docs/ui-v2/manifest.json`、`docs/ui-v2/reports/{contrast,dom-aria,keyboard,overflow,pack-list,metadata-probe}.json`、`docs/ui-v2/evidence.md`；可用 `npm run check:ui-evidence` 机器校验 98 张矩阵/尺寸/哈希/脱敏；证据不进入 npm 包。
+- 真实浏览器证据：`npm run smoke:ui` 在隔离 DSH + headless Chrome CDP 中运行 T13 既有 19 步并生成 UI v2 证据：`docs/ui-v2/screenshots/` 98 张真实浏览器 PNG、`docs/ui-v2/manifest.json`（顶层 `{generatedAt,commit,baseline,fixture,items}`，items 按 file 排序 98 项，含 view/state/theme/viewport{width,height}/viewportName/assertions/bytes/width/height/sha256）、`docs/ui-v2/reports/{contrast,dom-aria,keyboard,overflow,pack-list,metadata-probe,dsh-lossless-probe}.json`、`docs/ui-v2/evidence.md`；可用 `npm run check:ui-evidence` 机器校验 98 张矩阵/尺寸/哈希/脱敏/R9 扫描；证据不进入 npm 包。
 - 未执行的 L4 外部能力仍按 runbook 由 owner 逐次授权：真实 deploy/push、真实语雀测试 doc、真实公众号草稿/API（后置）、真实外部 CDN/浏览器扩展等；P1 backlog（选题/流水线搜索筛选、发布页内文章选择器、快捷导入/新建、面板英文 UI、768 中视口）本轮不做，不阻塞验收。
 
 ## 配置

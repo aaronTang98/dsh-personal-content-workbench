@@ -28,7 +28,7 @@ export function ChannelSettings({ channels = [], credentials = {} }) {
             const canPublish = Boolean(channel.capabilities?.canPublish)
             const configKeys = Object.keys(channel.config ?? {})
             return (
-              <Card key={channel.id} title={channelLabel(channel.id)} subtitle={`${channel.name || channel.id} · ${channel.id}`} data-pcw-channel={channel.id}>
+              <Card key={channel.id} title={channelLabel(channel.id)} subtitle={channel.name || channelLabel(channel.id)} data-pcw-channel={channel.id} data-channel-id={channel.id}>
                 <div className="pcw-row">
                   <Badge tone="info">层级：{tierLabel(tier)}</Badge>
                   <StatusBadge value={canPublish ? 'ready' : 'export'} label={canPublish ? '可发布' : '仅导出'} />

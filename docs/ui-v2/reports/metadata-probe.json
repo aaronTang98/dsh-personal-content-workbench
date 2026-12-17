@@ -23,7 +23,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 12577
+      "detailBytes": 12580
     },
     "en": {
       "file": "locale/en.json",
@@ -34,7 +34,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 13664
+      "detailBytes": 13671
     }
   },
   "files": {

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { pollJob } from '../api.js'
 import { JobLog } from './JobLog.jsx'
-import { Button, InlineNotice, Spinner, formatTime, usePcwUi } from '../ui.jsx'
+import { Button, InlineNotice, Spinner, formatTime, publicationStatusLabel, usePcwUi } from '../ui.jsx'
 
 export function ActionDialog({ action = 'action', title, message, confirmLabel = '确认', cancelLabel = '取消', danger = false, busy = false, onConfirm, onCancel }) {
   const dialogRef = React.useRef(null)
@@ -29,7 +29,7 @@ export function ActionDialog({ action = 'action', title, message, confirmLabel =
   const titleId = 'pcw-action-dialog-title'
   return (
     <div className="pcw-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && typeof onCancel === 'function') onCancel() }}>
-      <div className="pcw-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} data-pcw-action-dialog={action} ref={dialogRef}>
+      <div className="pcw-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} data-pcw-action-dialog={action} data-pcw-action={action} ref={dialogRef}>
         <h2 className="pcw-dialog-title" id={titleId}>{title}</h2>
         {message && <div className="pcw-muted" id="pcw-action-dialog-desc">{message}</div>}
         <div className="pcw-dialog-actions">
@@ -152,6 +152,7 @@ export function ConfirmDialog({ api, publicationId, gate = 'A', open, onClose, o
         aria-labelledby={titleId}
         aria-describedby={descId}
         data-pcw-confirm-dialog={gate}
+        data-pcw-confirm-kind={gate}
         data-pcw-gate-dialog-status={phase}
         ref={dialogRef}
       >
@@ -198,7 +199,7 @@ export function ConfirmDialog({ api, publicationId, gate = 'A', open, onClose, o
         {job?.id && <JobLog api={api} jobId={job.id} initialJob={job} />}
         {phase === 'done' && publication && (
           <InlineNotice tone="success" role="status" data-pcw-confirm-done="" data-pcw-success="">
-            确认完成：发布记录状态 {publication.status}{publication.targetUrl ? ` · ${publication.targetUrl}` : ''}
+            确认完成：发布记录状态 {publicationStatusLabel(publication.status)}{publication.targetUrl ? ` · ${publication.targetUrl}` : ''}
           </InlineNotice>
         )}
       </div>

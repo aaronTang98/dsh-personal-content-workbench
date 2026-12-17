@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Button, InlineNotice, LogViewer, Skeleton } from '../ui.jsx'
+import { Button, InlineNotice, LogViewer, Skeleton, jobStatusLabel } from '../ui.jsx'
 
 export function JobLog({ api, jobId, initialJob = null }) {
   const [job, setJob] = React.useState(initialJob)
@@ -31,7 +31,7 @@ export function JobLog({ api, jobId, initialJob = null }) {
       <div className="pcw-row-between">
         <div className="pcw-row">
           <strong className="pcw-card-title">任务日志</strong>
-          {job && <span className="pcw-caption">状态：{job.status}{job.progress !== undefined ? `（${job.progress}%）` : ''}</span>}
+          {job && <span className="pcw-caption">状态：{jobStatusLabel(job.status)}{job.progress !== undefined ? `（${job.progress}%）` : ''}</span>}
         </div>
         <Button size="sm" onClick={load} disabled={loading}>{loading ? '加载中…' : '刷新日志'}</Button>
       </div>

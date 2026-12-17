@@ -42,7 +42,7 @@ test('T13 packaging/docs contract: package exports/dsh/engines/deps whitelist, d
     for (const heading of ['Before You Start', 'Interface Tour', 'Typical Workflows', 'Statuses and Notices', 'Safety and Confirmation', 'Known Limitations', 'FAQ']) {
       if (lang === 'en') assert.ok(detail.includes(heading), `${locale.meta.detail} missing section ${heading}`)
     }
-    for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /docs\/t\d+-report/, /memory\//]) {
+    for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /\/ideas\/import/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /\bOBS-\d/, /\bBUG-\d/, /docs\/t\d+-report/, /memory\//, /无浏览器自动化/, /browser automation/i, /\bsmoke\b/i, /\bE2E\b/]) {
       assert.equal(forbidden.test(detail.replace(/npm run snapshot:(export|restore)/g, '')), false, `${locale.meta.detail} contains developer-only content: ${forbidden}`)
     }
   }

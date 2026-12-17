@@ -1,0 +1,31 @@
+{
+  "dshVersion": "0.3.0-rc.3",
+  "validatorPaths": {
+    "utilValues": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-util-values/lib/index.js",
+    "dshTools": "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js"
+  },
+  "methods": [
+    "snapshotJsonValue",
+    "isJsonValue",
+    "validateJsonSchemaValue"
+  ],
+  "oldBaseline": {
+    "shape": "non-wechat channels with own note: undefined (a62a57f baseline)",
+    "snapshotDefined": false,
+    "isJsonValue": false,
+    "validateViolations": [
+      "\"output\" must be a lossless JSON object"
+    ]
+  },
+  "fixed": {
+    "shape": "actual content_list_channels tool output (non-wechat omits note key)",
+    "nonWechatHasNoteKey": false,
+    "wechatNote": "仅导出（草稿推送后置）",
+    "snapshotDefined": true,
+    "isJsonValue": true,
+    "validateViolations": []
+  },
+  "ok": true,
+  "command": "ELECTRON_RUN_AS_NODE=1 \"/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness\" scripts/probe-dsh-lossless.mjs --child",
+  "exitCode": 0
+}

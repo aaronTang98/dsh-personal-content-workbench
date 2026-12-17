@@ -45,7 +45,8 @@
     "test:e2e": "node scripts/run-tests.mjs --glob test/integration/t13-e2e.test.mjs --glob test/integration/t13-backup-e2e.test.mjs",
     "smoke:ui": "node scripts/smoke-ui.mjs",
     "probe:meta": "node scripts/probe-meta.mjs",
-    "check:ui-evidence": "node scripts/check-ui-v2-evidence.mjs"
+    "check:ui-evidence": "node scripts/check-ui-v2-evidence.mjs",
+    "probe:dsh-lossless": "node scripts/probe-dsh-lossless.mjs"
   },
   "dependencies": {
     "markdown-it": "15.1.0",

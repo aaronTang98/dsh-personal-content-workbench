@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { ChannelSettings } from '../components/ChannelSettings.jsx'
-import { Badge, Button, Card, EmptyState, PageHeader, formatBytes, formatTime, shortHash } from '../ui.jsx'
+import { Badge, Button, Card, EmptyState, PageHeader, backupReasonLabel, formatBytes, formatTime, shortHash, snapshotFormatLabel } from '../ui.jsx'
 
 export function ChannelsSettings({ state, onRefresh }) {
   const channels = state?.data?.channels ?? []
@@ -24,11 +24,11 @@ export function ChannelsSettings({ state, onRefresh }) {
                 <div className="pcw-row-between">
                   <div className="pcw-row">
                     <Badge tone="neutral" title={backup.id}>{shortHash(backup.id, 22)}</Badge>
-                    <strong>{backup.reason || '手动快照'}</strong>
+                    <strong>{backupReasonLabel(backup.reason)}</strong>
                   </div>
                   <span className="pcw-caption">{formatTime(backup.createdAt)}</span>
                 </div>
-                <div className="pcw-muted">大小 {formatBytes(backup.bytes)}{backup.format ? ` · 格式 ${backup.format}` : ''}</div>
+                <div className="pcw-muted">大小 {formatBytes(backup.bytes)} · 类型 {snapshotFormatLabel(backup.format)}</div>
               </li>
             ))}
           </ul>

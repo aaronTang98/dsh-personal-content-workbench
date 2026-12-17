@@ -15,7 +15,7 @@
   --pcw-active: var(--dsw-alias-interactive-bg-active);
   --pcw-primary: var(--dsw-alias-button-primary-fill);
   --pcw-primary-hover: var(--dsw-alias-button-primary-hover);
-  --pcw-primary-text: var(--dsw-alias-label-on-color);
+  --pcw-primary-text: var(--dsw-alias-label-primary-foreground);
   --pcw-success: var(--dsw-alias-state-success-primary);
   --pcw-warn: var(--dsw-alias-state-warn-primary);
   --pcw-danger: var(--dsw-alias-state-error-primary);

@@ -127,7 +127,7 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
             <span className="pcw-brand-dot" aria-hidden="true" />
           </div>
           <div className="pcw-shell-status">
-            <a className="pcw-skip-link" href="#pcw-main">跳到主要内容</a>
+            <a className="pcw-skip-link" href="#pcw-main-content" data-pcw-skip-link="">跳到主要内容</a>
             <span className="pcw-phase" data-pcw-state-phase={state.phase}>
               {phaseText(state)}{state.phase === 'ready' && state.data?.revision !== undefined ? ` · 数据版本 ${state.data.revision}` : ''}
             </span>
@@ -135,7 +135,7 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
           </div>
         </header>
         {error && !fatalError && (
-          <ErrorBanner error={error} onRetry={refresh} />
+          <ErrorBanner error={error} onRetry={refresh} staleBanner={state.phase === 'stale'} />
         )}
         <nav className="pcw-nav" aria-label="内容工作台视图">
           {VIEWS.map((item) => (
@@ -153,7 +153,7 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
             </div>
           ))}
         </nav>
-        <main id="pcw-main" tabIndex={-1} data-pcw-view-container="" className="pcw-view-container" aria-busy={state.phase === 'loading' ? 'true' : undefined}>
+        <main id="pcw-main-content" tabIndex={-1} data-pcw-view-container="" className="pcw-view-container" aria-busy={state.phase === 'loading' ? 'true' : undefined}>
           {fatalError ? (
             <ErrorBanner error={error} onRetry={refresh} fullPage errorState />
           ) : state.phase === 'loading' && !state.data ? (

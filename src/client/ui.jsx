@@ -7,8 +7,8 @@ export { Button, IconButton }
 export const PcwUiContext = React.createContext({ notify: () => {} })
 export function usePcwUi() { return React.useContext(PcwUiContext) }
 
-import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash } from './ui-helpers.js'
-export { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash }
+import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel } from './ui-helpers.js'
+export { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel }
 
 export function Badge({ tone = 'neutral', children, dot = false, className = '', ...rest }) {
   return (
@@ -54,18 +54,20 @@ export function EmptyState({ title, description, action, icon = '○', name = 'e
       <span className="pcw-empty-icon" aria-hidden="true">{icon}</span>
       <strong className="pcw-empty-title">{title}</strong>
       {description && <div className="pcw-empty-desc">{description}</div>}
-      {action && <div className="pcw-empty-action">{action}</div>}
+      {action && <div className="pcw-empty-action" data-pcw-empty-action="">{action}</div>}
     </div>
   )
 }
 
-export function ErrorBanner({ error, onRetry, retryLabel = '重试', fullPage = false, errorState = false }) {
+export function ErrorBanner({ error, onRetry, retryLabel = '重试', fullPage = false, errorState = false, staleBanner = false }) {
   if (!error) return null
   return (
     <div
       className={fullPage ? 'pcw-card pcw-error-state' : 'pcw-alert pcw-alert-danger'}
       role="alert"
       data-pcw-error={error.code || ''}
+      data-pcw-error-code={error.code || ''}
+      data-pcw-stale-banner={staleBanner ? '' : undefined}
       data-pcw-error-state={errorState || fullPage ? '' : undefined}
     >
       <span className="pcw-alert-text">{error.message || '操作失败，请稍后重试。'}</span>
@@ -130,9 +132,9 @@ export function Toast({ toast, onDismiss }) {
   if (!toast) return null
   const tone = toast.tone || 'info'
   return (
-    <div className={`pcw-toast pcw-toast-${tone}`} role={tone === 'danger' || tone === 'error' ? 'alert' : 'status'} aria-live="polite" data-pcw-toast={tone}>
+    <div className={`pcw-toast pcw-toast-${tone}`} role={tone === 'danger' || tone === 'error' ? 'alert' : 'status'} aria-live="polite" data-pcw-toast={tone} data-pcw-toast-kind={tone}>
       <span className="pcw-toast-text">{toast.message}</span>
-      <IconButton label="关闭提示" className="pcw-icon-btn-sm" onClick={onDismiss}>×</IconButton>
+      <IconButton label="关闭提示" className="pcw-icon-btn-sm" data-pcw-toast-close="" onClick={onDismiss}>×</IconButton>
     </div>
   )
 }
@@ -192,7 +194,7 @@ export function DescriptionList({ items = [], className = '' }) {
 
 export function Table({ caption, children, className = '', ...rest }) {
   return (
-    <div className="pcw-table-wrap">
+    <div className="pcw-table-wrap" data-pcw-table-scroll="">
       <table className={`pcw-table ${className}`.trim()} {...rest}>
         {caption && <caption className="pcw-caption">{caption}</caption>}
         {children}

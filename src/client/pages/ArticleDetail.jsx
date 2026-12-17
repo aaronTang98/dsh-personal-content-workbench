@@ -3,8 +3,8 @@ import { AiAssistEntry } from '../components/AiAssistEntry.jsx'
 import { ActionDialog } from '../components/ConfirmDialog.jsx'
 import {
   Badge, Button, Card, DescriptionList, EmptyState, ErrorBanner, Field, InlineNotice, Select, Skeleton, StatusBadge, TextInput, usePcwUi,
-  TASK_STATUS, articleStatusLabel, channelLabel, formatTime, linkKindLabel, publicationStatusLabel,
-  shortHash, statusTone, taskStatusLabel,
+  TASK_STATUS, authorLabel, articleStatusLabel, channelLabel, formatTime, linkKindLabel, publicationStatusLabel,
+  shortHash, sourceLabel, statusTone, taskStatusLabel,
 } from '../ui.jsx'
 
 const LINK_KINDS = [
@@ -111,7 +111,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
     setBusy(true); setTaskFeedback('')
     setError(null)
     const response = await api.updateTask(task.id, { status, ifRevision: task.revision })
-    if (response.ok) { setTaskFeedback(`任务已更新为 ${taskStatusLabel(status)}（${status}）`); notify(`任务已更新为 ${taskStatusLabel(status)}`, 'success'); await reload() } else setError(response)
+    if (response.ok) { setTaskFeedback(`任务已更新为 ${taskStatusLabel(status)}`); notify(`任务已更新为 ${taskStatusLabel(status)}`, 'success'); await reload() } else setError(response)
     busyRef.current = false
     setBusy(false)
   }
@@ -160,11 +160,11 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
         ]} />
       </Card>
       {needsRevision && (
-        <Card className="pcw-revision-panel" data-pcw-revision-panel="" title="修订提示" subtitle="源更新或旧发布已过期，需要处理受影响渠道">
-          <div>文章需修订：受影响渠道 {affectedChannels.length > 0 ? affectedChannels.map((id) => `${channelLabel(id)}（${id}）`).join('、') : '（无指定渠道）'}</div>
+        <Card className="pcw-revision-panel" data-pcw-revision-panel="" data-channel-ids={affectedChannels.join(',')} title="修订提示" subtitle="源更新或旧发布已过期，需要处理受影响渠道">
+          <div>文章需修订：受影响渠道 {affectedChannels.length > 0 ? affectedChannels.map((id) => channelLabel(id)).join('、') : '（无指定渠道）'}</div>
           {reviseTasks.map((task) => (
-            <div key={task.id} className="pcw-muted">
-              旧版本 {shortHash(task.fromVersionId, 18)} → 新版本 {shortHash(task.relatedVersionId, 18)} · 渠道 {(task.channelIds ?? []).map((id) => `${channelLabel(id)}（${id}）`).join('、') || '—'}
+            <div key={task.id} className="pcw-muted" title={`${task.fromVersionId || ''} → ${task.relatedVersionId || ''}`}>
+              旧版本 → 新版本 · 渠道 {(task.channelIds ?? []).map((id) => channelLabel(id)).join('、') || '—'}
             </div>
           ))}
           <div><Button variant="primary" size="sm" onClick={() => onOpenPublish?.(article.id)}>前往发布执行</Button></div>
@@ -187,7 +187,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                       </div>
                       <span className="pcw-caption">{formatTime(version.createdAt)}</span>
                     </div>
-                    <div className="pcw-muted">{version.source || '未知来源'} · {version.summary || '（无摘要）'}</div>
+                    <div className="pcw-muted">{sourceLabel(version.source)} · {version.summary || '（无摘要）'}</div>
                   </li>
                 ))}
               </ul>
@@ -203,7 +203,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                     <div className="pcw-row-between">
                       <div className="pcw-row">
                         <strong>{channelLabel(publication.channelId)}</strong>
-                        <span className="pcw-caption">{publication.channelId}</span>
+                        <span className="pcw-caption" title={publication.channelId}>发布记录</span>
                         <StatusBadge value={publication.status} label={publicationStatusLabel(publication.status)} />
                       </div>
                       <span className="pcw-caption">{publication.targetUrl ? <a href={publication.targetUrl} target="_blank" rel="noreferrer">{publication.targetUrl}</a> : '目标待定'}</span>
@@ -233,7 +233,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                       <div className="pcw-row pcw-mb-4"><Badge tone={statusTone(status)}>{taskStatusLabel(status)}</Badge><span className="pcw-caption">{items.length} 个</span></div>
                       <div className="pcw-stack">
                         {items.map((task) => (
-                          <div key={task.id} data-pcw-task={task.id} className="pcw-task-card">
+                          <div key={task.id} data-pcw-task={task.id} data-channel-ids={(task.channelIds ?? []).join(',')} className="pcw-task-card">
                             <div className="pcw-row-between">
                               <div className="pcw-row">
                                 <strong>{task.title}</strong>
@@ -244,8 +244,8 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                             </div>
                             <div className="pcw-muted">
                               {task.blockedReason ? `阻塞：${task.blockedReason} · ` : ''}
-                              {Array.isArray(task.channelIds) && task.channelIds.length > 0 ? `渠道 ${task.channelIds.map((id) => `${channelLabel(id)}（${id}）`).join('、')}` : '渠道 —'}
-                              {task.fromVersionId || task.relatedVersionId ? ` · 版本 ${shortHash(task.fromVersionId, 16)} → ${shortHash(task.relatedVersionId, 16)}` : ''}
+                              {Array.isArray(task.channelIds) && task.channelIds.length > 0 ? `渠道 ${task.channelIds.map((id) => channelLabel(id)).join('、')}` : '渠道 —'}
+                              {task.fromVersionId || task.relatedVersionId ? <span title={`${task.fromVersionId || ''} → ${task.relatedVersionId || ''}`}> · 旧版本 → 新版本</span> : null}
                             </div>
                             <div className="pcw-row">
                               <Field label={`任务状态 ${task.title}`} htmlFor={`pcw-task-status-${task.id}`}>
@@ -254,14 +254,16 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                                   value={task.status}
                                   onChange={(event) => updateTaskStatus(task, event.target.value)}
                                   disabled={busy}
+                                  data-pcw-task-status=""
                                 >
-                                  {TASK_STATUSES.map((item) => <option key={item} value={item}>{taskStatusLabel(item)}（{item}）</option>)}
+                                  {TASK_STATUSES.map((item) => <option key={item} value={item}>{taskStatusLabel(item)}</option>)}
                                 </Select>
                               </Field>
                               <Button
                                 size="sm"
                                 variant="primary"
                                 disabled={busy}
+                                data-pcw-task-update=""
                                 onClick={() => updateTaskStatus(task, TASK_NEXT[task.status] ?? 'doing')}
                               >
                                 流转任务状态
@@ -294,7 +296,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                         </div>
                         <span className="pcw-break"><a href={link.url} target="_blank" rel="noreferrer">{link.url}</a></span>
                       </div>
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPendingDeleteLinkId(link.id)}>删除链接</Button>
+                      <Button size="sm" variant="ghost" disabled={busy} data-pcw-link-delete="" onClick={() => setPendingDeleteLinkId(link.id)}>删除链接</Button>
                     </div>
                   </li>
                 ))}
@@ -322,7 +324,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
               <ul className="pcw-list">
                 {(article.comments ?? []).map((comment) => (
                   <li key={comment.id} className="pcw-list-item">
-                    <span className="pcw-caption">{comment.authorId || '系统'} · {formatTime(comment.createdAt)}</span>
+                    <span className="pcw-caption">{authorLabel(comment.authorId)} · {formatTime(comment.createdAt)}</span>
                     <span className="pcw-break">{comment.body}</span>
                   </li>
                 ))}

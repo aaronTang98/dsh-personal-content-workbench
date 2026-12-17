@@ -13,7 +13,11 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     },
     {
       "view": "ideas",
@@ -28,7 +32,11 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     },
     {
       "view": "pipeline",
@@ -43,7 +51,11 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     },
     {
       "view": "article",
@@ -58,7 +70,11 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     },
     {
       "view": "publish",
@@ -73,7 +89,11 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     },
     {
       "view": "channels",
@@ -88,8 +108,17 @@
       "navCurrent": true,
       "namelessButtons": 0,
       "unlabeledControls": 0,
-      "tableThWithoutScope": 0
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "visibleForbiddenHits": []
     }
   ],
+  "r9VisibleTextScan": {
+    "forbiddenPattern": "\b(?:needs_revision|in_review|manual_done|site-vitepress|jianshu|generic|gate_a|gate_b|wechat|adapter|skeleton|stale|blocked|todo|doing|review|done|published|pending|failed|cancelled|drafting|outline|archived|preflight_failed|confirm_invalid|content_[a-z_]+)\b|version_[a-z0-9_-]+",
+    "pass": true,
+    "hits": []
+  },
   "pass": true
 }

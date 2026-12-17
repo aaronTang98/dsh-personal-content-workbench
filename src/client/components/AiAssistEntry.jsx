@@ -27,7 +27,7 @@ export function AiAssistEntry({ article, tasks = [], versions = [], hostBridge =
   }
   return (
     <Card title="AI 辅助" subtitle="准备提示词，不内嵌生成；AI 不能确认或发布。" data-pcw-ai-assist="">
-      <p className="pcw-muted">准备含文章上下文、可用 content_* 工具与“发布需人工确认”约束的提示词；宿主未提供可验证会话接口时自动降级为复制提示词/显示只读提示词。工作台不内嵌 AI 生成，不保存密钥，也不允许 AI 代为确认/发布。</p>
+      <p className="pcw-muted">准备含文章上下文、可用内容动作与“发布需人工确认”约束的提示词；宿主未提供可验证会话接口时自动降级为复制提示词/显示只读提示词。工作台不内嵌 AI 生成，不保存密钥，也不允许 AI 代为确认/发布。</p>
       <div className="pcw-row">
         <Button variant="primary" size="sm" data-pcw-ai-open="" onClick={openSession}>打开 DSH 会话</Button>
         <Button size="sm" data-pcw-ai-copy="" onClick={copyPrompt}>复制提示词</Button>

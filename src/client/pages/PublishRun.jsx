@@ -160,7 +160,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
             </div>
             <Field label="发布渠道" htmlFor="pcw-publish-channel">
               <Select id="pcw-publish-channel" value={channelId} onChange={(event) => setChannelId(event.target.value)} data-pcw-publish-channel="">
-                {channelOptions.map((id) => <option key={id} value={id}>{channelLabel(id)}（{id}）</option>)}
+                {channelOptions.map((id) => <option key={id} value={id}>{channelLabel(id)}</option>)}
               </Select>
             </Field>
           </div>
@@ -231,12 +231,12 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
             </div>
           </div>
           {markUrl.trim() && !markUrlValid && <InlineNotice tone="warn">请输入合法的 http/https 链接。</InlineNotice>}
-          {markResult && <InlineNotice tone="success" role="status" data-pcw-mark-result="" data-pcw-success="">已回填：{markResult.targetUrl}（{markResult.status}）</InlineNotice>}
+          {markResult && <InlineNotice tone="success" role="status" data-pcw-mark-result="" data-pcw-success="">已回填：{markResult.targetUrl}（{publicationStatusLabel(markResult.status)}）</InlineNotice>}
         </Card>
       )}
       {error && <ErrorBanner error={error} onRetry={articleId ? () => { setError(null); runPreflight(false) } : undefined} />}
       {preflight && (
-        <Card title={`预检结果（版本 ${preflight.versionId || '无'}）`} subtitle="按渠道分组；阻断 / 提醒 / 信息分组展示">
+        <Card title="预检结果（当前版本）" subtitle="按渠道分组；阻断 / 提醒 / 信息分组展示" data-pcw-preflight-version={preflight.versionId || ''}>
           <PreflightList results={preflight.results ?? []} />
         </Card>
       )}
@@ -253,7 +253,6 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                     <div className="pcw-row-between">
                       <div className="pcw-row">
                         <strong>{channelLabel(publication.channelId)}</strong>
-                        <span className="pcw-caption">{publication.channelId}</span>
                         <StatusBadge value={publication.status} label={publicationStatusLabel(publication.status)} />
                         {selected && <Badge tone="info">当前选中</Badge>}
                       </div>
@@ -263,7 +262,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                       </div>
                     </div>
                     <dl className="pcw-kv">
-                      <dt>当前版本</dt><dd className="pcw-mono">{shortHash(publication.versionId, 24)}</dd>
+                      <dt>当前版本</dt><dd className="pcw-mono" title={publication.versionId}>已绑定当前版本</dd>
                       <dt>尝试次数</dt><dd>#{publication.attemptNo ?? 1}</dd>
                       <dt>部署 sha</dt><dd className="pcw-mono">{publication.deploySha || '—'}</dd>
                       <dt>目标 URL</dt><dd>{publication.targetUrl ? <a href={publication.targetUrl} target="_blank" rel="noreferrer">{publication.targetUrl}</a> : '—'}</dd>
@@ -279,7 +278,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                         <Button variant="primary" size="sm" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); setDialogGate('B') }}>Gate B 确认</Button>
                       )}
                       {['pending', 'failed'].includes(publication.status) && pendingCancelId !== publication.id && (
-                        <Button size="sm" variant="danger" disabled={busy} onClick={() => setPendingCancelId(publication.id)}>取消发布</Button>
+                        <Button size="sm" variant="danger" disabled={busy} data-pcw-publication-cancel="" onClick={() => setPendingCancelId(publication.id)}>取消发布</Button>
                       )}
                       <Button size="sm" variant="ghost" onClick={() => onSelectPublication?.(publication.id)}>选择</Button>
                     </div>

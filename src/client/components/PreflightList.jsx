@@ -1,12 +1,12 @@
 import * as React from 'react'
-import { Badge, Card, EmptyState, GATE_LABEL, SEVERITY_LABEL, channelLabel, severityLabel } from '../ui.jsx'
+import { Badge, Card, EmptyState, GATE_LABEL, channelLabel, severityLabel } from '../ui.jsx'
 
 function CheckRow({ check, index }) {
   const tone = check.severity === 'block' ? 'danger' : check.severity === 'warn' ? 'warn' : 'info'
   return (
     <li className={`pcw-check pcw-check-${tone}`} data-pcw-check-id={check.id} data-pcw-check-severity={check.severity}>
       <Badge tone={tone}>{severityLabel(check.severity)}</Badge>
-      <span className="pcw-break"><span className="pcw-mono">{check.id}</span>：{check.message}</span>
+      <span className="pcw-break" title={check.id}>{check.message}</span>
     </li>
   )
 }
@@ -30,7 +30,6 @@ export function PreflightList({ results = [], compact = false }) {
           <Card
             key={result.channelId}
             title={`${channelLabel(result.channelId)} · 预检结果`}
-            subtitle={`adapter：${result.adapterId || '—'}`}
             data-pcw-preflight-channel={result.channelId}
           >
             <div className="pcw-row">
