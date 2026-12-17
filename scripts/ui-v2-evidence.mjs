@@ -569,7 +569,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     await sleep(500)
   }
   const maskHostLocalPaths = async () => {
-    await evalJs(`(()=>{const walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let masked=0; while(walker.nextNode()){const n=walker.currentNode; let t=n.nodeValue||''; const next=t.replace(/link:\/[^\s]+/g,'link:<workbench>').replace(/\/(?:Users|tmp)\/[^\s]+/g,'<workbench-path>'); if(next!==t){n.nodeValue=next; masked++;}} return masked;})()`)
+    await evalJs(`(()=>{const walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let masked=0; while(walker.nextNode()){const n=walker.currentNode; let t=n.nodeValue||''; const next=t.replace(/link:\\/[^\\s]+/g,'link:<workbench>').replace(/\\/(?:Users|tmp)\\/[^\\s]+/g,'<workbench-path>'); if(next!==t){n.nodeValue=next; masked++;}} return masked;})()`)
     await sleep(120)
   }
   const captureMetaForLang = async (lang) => {
@@ -591,7 +591,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await openPluginDetail(lang)
       await sleep(500)
     }
-await maskHostLocalPaths()
+    await maskHostLocalPaths()
     const detailInfo = await evalJs(`(()=>{const body=document.body.innerText; return {hasZh:body.includes('开始前的准备'),hasEn:body.includes('Before You Start'),hasPkg:body.includes('dsh-personal-content-workbench'),hasReadme:body.includes('README'),sourcePathMasked:body.includes('<workbench>')||!/(?:\\/Users\\/|\\/tmp\\/)/.test(body)};})()`)
     for (const theme of THEMES) {
       await setTheme(theme)

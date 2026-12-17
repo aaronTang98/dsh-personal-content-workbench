@@ -47,6 +47,10 @@ for (const lang of ['zh', 'en']) {
       if (lang === 'en') assert.ok(detail.includes(heading), `${locale.meta.detail} missing section ${heading}`)
     }
     const scanned = detailAllowed[lang](detail.replace(/npm run snapshot:(export|restore)/g, ''))
+    const duplicatePhrase = 'This page has no write actions.'
+    if (lang === 'en') assert.equal(detail.split(duplicatePhrase).length - 1, 1, 'detail/en duplicate sentence detected')
+    assert.equal((detail.match(/This page has no write actions\. This page has no write actions\./g) || []).length, 0, 'duplicate sentence')
+    if (lang === 'en') assert.ok(scanned.includes('This page has no write actions.'), 'required sentence missing')
     for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /\/ideas\/import/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /\bOBS-\d/, /\bBUG-\d/, /docs\/t\d+-report/, /memory\//, /无浏览器自动化/, /browser automation/i, /\bsmoke\b/i, /\bE2E\b/, /outcome_unknown/, /\bstale\b/i, /PCW_ALLOW_PROD_DATA/, /接口/, /\/Users\//, /\/tmp\/pcw-/, /支持搜索与按状态筛选/, /search and filter/i, /expand a row/, /\bwarnings\b/i, /已取消/, /\bCancelled\b/i, /后置/, /\bdeferred\b/i, /本轮/, /API 能力后置/, /API capability are deferred/]) {
       assert.equal(forbidden.test(scanned), false, `${locale.meta.detail} contains developer-only content: ${forbidden}`)
     }
