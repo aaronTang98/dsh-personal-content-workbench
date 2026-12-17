@@ -378,7 +378,7 @@ export function createContentTools(services = {}) {
       return {
         ...channelDto(channel),
         tier: adapter?.tier ?? channel.capabilities?.tier ?? null,
-        note: channel.id === 'wechat' ? '仅导出（草稿推送后置）' : undefined,
+        ...(channel.id === 'wechat' ? { note: '仅导出（草稿推送后置）' } : {}),
       }
     })
     return { channels, credentials: { yuque: presence } }
