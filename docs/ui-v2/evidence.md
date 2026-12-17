@@ -18,7 +18,7 @@
 - 隔离与真实环境零触碰：smoke 使用 `PCW_SMOKE_ROOT` 下 fake HOME/DSH_HOME/profile t13probe（link 本 worktree，cordis.patch.yml 含 ui-theme preference=system）、临时 dataDir/blogRepoDir、Chrome user-data-dir；运行前后校验真实 `~/.dsh/personal-content-workbench`、真实 profile 元数据与真实 `vitepress-blog` 保持不变（真实环境预存内容不被创建/修改/删除）；未 push、未 deploy、未执行真实语雀写。
 - 负控（入库 `docs/ui-v2/negative-controls.md`，命令/红→绿退出码摘要；原始日志 `/tmp/pcw-ui-v2-negative-controls.log` 与 T13 `/tmp/pcw-t13-smoke/evidence/negative-control*`）：live bug 旧 note:undefined 红→绿；注入视觉 style/裸 button/无效 token 静态红→绿；aria-modal 首处 true→false 按组件精确断言红→绿（BUG-19）；retry 钩子缺失红→绿；locale export/detail icon/files test 违反 pack 红→绿；缺 OBS-13 cookie/api_key 脱敏单测红→绿；缺 skip-link 静态红→绿；detail 禁词注入红→绿；R9 扫描 deny 模式禁用单测红→绿；证据缺图/仅 light 校验红→原证据绿；T13 原有负控保留。
 - OBS-20261217-13（P3）：smoke 证据脱敏/扫描覆盖 `token=`/`dsh-auth-`/`cookie=`/`secret=`/`api_key=`/`access_token=`/`Bearer`/`Authorization`，`test/unit/smoke-redact.test.mjs` 正负例 + 负控（见负控日志/入库文档）。
-- OBS-UI2-03（PRD v0.4.4/AC-META-03）：隔离 DSH 插件页/详情 zh/en 实际渲染来自插件 `locale/zh.json`、`locale/en.json` 与 `detail/DETAIL*.md` 的 meta.title/description/detail/icon；无 locale/metadata 缺失或损坏时的包名/源码 README fallback（`metadata-probe.json` 记录 hasZh/hasEn/hasPkg 与无 README fallback；`meta.*` 实测 hasPkg=true、hasReadme=false、无 metadata 诊断/错误）；DSH 插件详情页宿主外壳标准包名标识行 `dsh-personal-content-workbench`（hasPkg=true）不在插件可控范围，允许出现、不据此判失败；若 hasPkg=false、标题/描述显示包名或 README 被渲染仍判失败；真实隔离 DSH 截图 `meta-*` 齐全。
+- OBS-UI2-03（PRD v0.4.4/AC-META-03）：隔离 DSH 插件页/详情 zh/en 实际渲染来自插件 `locale/zh.json`、`locale/en.json` 与 `detail/DETAIL*.md` 的 meta.title/description/detail/icon；无 locale/metadata 缺失或损坏时的包名/源码 README fallback（`metadata-probe.json` 持久化 `rendered{zh,en}`（hasZh/hasEn/hasPkg/hasReadme）与 `verdict`（hasPkg 宿主标准行接受/无 README fallback/accepted=true/rule）；实测 hasZh/hasEn/hasPkg=true、hasReadme=false、无 metadata 诊断/错误）；DSH 插件详情页宿主外壳标准包名标识行 `dsh-personal-content-workbench`（hasPkg=true）不在插件可控范围，允许出现、不据此判失败；若 hasPkg=false、标题/描述显示包名或 README 被渲染仍判失败；真实隔离 DSH 截图 `meta-*` 齐全。
 - 结构报告：`reports/keyboard.json` 15 条真实 CDP 键盘 trace（skip link 聚焦/Enter→main；focus-visible outline；6 导航 Tab/Enter；文章打开发布主按钮 Enter；表单输入 Tab/Enter 添加链接；复制页复制富文本 Enter；Gate A/B/取消发布/删除链接弹窗初始焦点、Tab 陷阱、Esc、焦点归还；取消/删除 0 请求）；`reports/dom-aria.json` 6 视图+复制页 h1/h2/landmark/aria-current/label/th scope/按钮 type/唯一 h1/first-focusable-skip-link + 4 类弹窗 role=dialog/aria-modal/labelledby/describedby/初始焦点 + live region（role=status/alert、aria-busy loading、aria-pressed、aria-current）+ R9 扫描；`reports/overflow.json` 全 0 溢出。
 - P1-01..04 与 AC-RESP-03 全部未实现（P1 非阻塞，不保留半成品，验收矩阵/README/报告统一口径）：P1-01 选题池/流水线搜索与状态筛选未实现（已移除搜索/筛选代码与文案）；P1-02 发布执行页内文章选择器未实现；P1-03 快捷导入/新建/删除入口未实现；P1-04 面板内英文 UI 未实现；AC-RESP-03 768×900 中视口未实现。流水线窄屏状态筛选条属 P0 响应式 AC-RESP-01，不计入 P1-01。
 - 可能偏差/已知限制：真实 deploy/push、真实语雀测试 doc、真实 L4 外部步骤未执行（需 owner 逐次授权）；插件页/详情截图基于隔离 DSH 实例；contrast 报告采样代表性元素并对禁用态按 WCAG 豁免；8 张动态截图差异原因见 determinism-probe.json；真实 prod 目录在任务前已由外部预存（13:06），本任务前后未改。
@@ -28,7 +28,7 @@
 ```json
 {
   "codeCommit": "caa8b3914aa4bddf390921c7ec952d7221e62123",
-  "finalHead": "evidence-metadata commit (direct child of codeCommit; only docs/ui-v2/**, report/matrix/README wording; code tree/dist/src/98 screenshots identical to codeCommit; see delivery message for exact SHA)",
+  "finalHead": "98a8a094b536bba762ca6f764ad987913d6b9a6a",
   "screenshots": 98,
   "pack": 86,
   "packBytes": 222929,
