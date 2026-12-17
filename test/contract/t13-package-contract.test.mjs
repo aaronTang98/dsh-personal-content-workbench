@@ -28,7 +28,11 @@ test('T13 packaging/docs contract: package exports/dsh/engines/deps whitelist, d
   for (const rel of ['dist/client.js', 'icon.svg', 'cordis.patch.yml', 'README.md', 'docs/acceptance-matrix.md', 'LICENSE', 'locale/zh.json', 'locale/en.json', 'detail/DETAIL.zh.md', 'detail/DETAIL.md', 'scripts/probe-meta.mjs']) assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing ${rel}`)
   const requiredFiles = ['package.json', 'src/**', 'dist/client.js', 'locale/zh.json', 'locale/en.json', 'detail/DETAIL.zh.md', 'detail/DETAIL.md', 'icon.svg', 'cordis.patch.yml', 'README.md', 'LICENSE', 'scripts/snapshot-export.mjs', 'scripts/snapshot-restore.mjs']
   assert.deepEqual(pkg.files, requiredFiles, 'files must match the exact UI v2 whitelist')
-  for (const lang of ['zh', 'en']) {
+  const detailAllowed = {
+  zh: (text) => text.split('草稿已推（后置）').join('').split('草稿推送（后置）').join('').split('仅导出（草稿推送后置）').join('').split('含已取消的待确认请求').join('').split('状态筛选条').join(''),
+  en: (text) => text.split('Draft pushed (deferred)').join('').split('Draft push (deferred)').join('').split('Export only (draft push deferred)').join('').split('including cancelled pending requests').join('').split('preflight warnings').join('').split('Blockers, Warnings, and Info').join('').split('status filter').join(''),
+}
+for (const lang of ['zh', 'en']) {
     const locale = JSON.parse(read(`locale/${lang}.json`))
     assert.ok(locale.meta && typeof locale.meta.title === 'string' && locale.meta.title.trim().length > 0)
     assert.ok(typeof locale.meta.description === 'string' && locale.meta.description.trim().length > 0)
@@ -42,8 +46,9 @@ test('T13 packaging/docs contract: package exports/dsh/engines/deps whitelist, d
     for (const heading of ['Before You Start', 'Interface Tour', 'Typical Workflows', 'Statuses and Notices', 'Safety and Confirmation', 'Known Limitations', 'FAQ']) {
       if (lang === 'en') assert.ok(detail.includes(heading), `${locale.meta.detail} missing section ${heading}`)
     }
-    for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /\/ideas\/import/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /\bOBS-\d/, /\bBUG-\d/, /docs\/t\d+-report/, /memory\//, /无浏览器自动化/, /browser automation/i, /\bsmoke\b/i, /\bE2E\b/, /outcome_unknown/, /\bstale\b/i, /PCW_ALLOW_PROD_DATA/, /接口/, /\/Users\//, /\/tmp\/pcw-/]) {
-      assert.equal(forbidden.test(detail.replace(/npm run snapshot:(export|restore)/g, '')), false, `${locale.meta.detail} contains developer-only content: ${forbidden}`)
+    const scanned = detailAllowed[lang](detail.replace(/npm run snapshot:(export|restore)/g, ''))
+    for (const forbidden of [/dsh-personal-content-workbench/, /\/content-api/, /\/ideas\/import/, /npm (run )?test/, /npm run test:/, /build:client/, /probe:dsh/, /smoke:ui/, /check:independence/, /test:secret-scan/, /scripts\//, /\bAC-\d/, /\bT\d+\b/, /\bPRD\b/, /\bOBS-\d/, /\bBUG-\d/, /docs\/t\d+-report/, /memory\//, /无浏览器自动化/, /browser automation/i, /\bsmoke\b/i, /\bE2E\b/, /outcome_unknown/, /\bstale\b/i, /PCW_ALLOW_PROD_DATA/, /接口/, /\/Users\//, /\/tmp\/pcw-/, /支持搜索与按状态筛选/, /search and filter/i, /expand a row/, /\bwarnings\b/i, /已取消/, /\bCancelled\b/i, /后置/, /\bdeferred\b/i, /本轮/, /API 能力后置/, /API capability are deferred/]) {
+      assert.equal(forbidden.test(scanned), false, `${locale.meta.detail} contains developer-only content: ${forbidden}`)
     }
   }
   const icon = read('icon.svg')

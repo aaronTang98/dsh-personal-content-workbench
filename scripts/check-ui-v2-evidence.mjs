@@ -76,6 +76,10 @@ for (const report of ['contrast.json', 'dom-aria.json', 'keyboard.json', 'overfl
       if (data.ok !== true) problems.push('metadata-probe not ok')
       if (!data.locales || !data.locales.zh || !data.locales.en) problems.push('metadata-probe locales missing')
       if (data.checks?.exportsResolveOk !== true) problems.push('metadata-probe Node exports resolve not verified')
+      if (!data.rendered || data.rendered.zh?.hasPkg !== true || data.rendered.en?.hasPkg !== true) problems.push('metadata-probe rendered hasPkg missing')
+      if (data.rendered.zh?.hasReadme !== false || data.rendered.en?.hasReadme !== false) problems.push('metadata-probe rendered hasReadme fallback detected')
+      if (data.rendered.zh?.hasZh !== true || data.rendered.en?.hasEn !== true) problems.push('metadata-probe locale detail render missing')
+      if (data.verdict?.accepted !== true) problems.push('metadata-probe OBS-UI2-03 verdict not accepted')
     }
     if (report === 'dom-aria.json') {
       if (data.pass !== true) problems.push('dom-aria not pass')
@@ -97,6 +101,7 @@ for (const report of ['contrast.json', 'dom-aria.json', 'keyboard.json', 'overfl
 }
 if (!fs.existsSync(path.join(dir, 'evidence.md'))) problems.push('missing evidence.md')
 if (!fs.existsSync(path.join(dir, 'negative-controls.md'))) problems.push('missing negative-controls.md')
+if (!fs.existsSync(path.join(dir, 'negative-controls.json'))) problems.push('missing negative-controls.json')
 const losslessReport = path.join(dir, 'reports', 'dsh-lossless-probe.json')
 if (fs.existsSync(losslessReport)) { try { const d = JSON.parse(fs.readFileSync(losslessReport, 'utf8')); if (d.ok !== true) problems.push('dsh-lossless-probe not ok') } catch (e) { problems.push('dsh-lossless-probe invalid JSON') } } else problems.push('missing reports/dsh-lossless-probe.json')
 const textFiles = []

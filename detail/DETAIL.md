@@ -14,18 +14,18 @@ This is a local content workbench for individual authors: it brings topics, writ
 - **Local data directory**: Defaults to `~/.dsh/personal-content-workbench/`, containing articles, tasks, publication records, exports, and backup snapshots. Set `PCW_DATA_DIR` to use a custom data directory.
 - **Yuque read-only credential**: Put a Yuque read-only token at `~/.dsh/secrets/yuque-token`, or configure the Yuque credential in the DSH credential service. The workbench only shows "configured / not configured" and the source; it never displays credential values and provides no credential input fields.
 - **Site repository and channel configuration**: The VitePress site channel needs a local repository path and site base URL in plugin configuration; Yuque, WeChat, Jianshu, and generic channels can be enabled as needed. Incomplete configuration produces blocking or warning preflight checks.
-- **Publishing boundaries**: Site publishing runs in the workbench after two human confirmation gates, Gate A and Gate B. WeChat and manual channels only produce local export packages; paste/publish and link backfill are completed in the platform backend.
+- **Publishing boundaries**: Site publishing runs after Gate A and Gate B human confirmation; WeChat and manual channels only produce local export packages, and the final publish/paste is completed in the platform's own backend.
 
 ## 2. Interface Tour
 
 Open "内容工作台" (Personal Content Workbench) from the sidebar. The panel UI in this version is Chinese; the English names below are translations of the Chinese labels. The header shows the product title, a Chinese sync status, and a "Refresh status" button. Below are six views; a toast/notice at the bottom of the panel reports action results.
 
 1. **Overview**: First see what needs attention—articles needing revision, blocked tasks, recent failed jobs, active jobs, and backup count; below are recent articles and recent jobs. Click an article to open details or "View publish" to open Publish Run. With no data, a three-step guide explains: import topics → link Yuque and refresh → preflight and publish.
-2. **Topic Pool**: Browse titles, columns, status, angle, source material, and visual notes; expand a row for details. With no topics, the empty state suggests importing a topic pool or creating topics through an AI conversation in DSH.
+2. **Topic Pool**: Browse titles, columns, status, angle, source material, and visual notes; click Expand details to view the full entry. With no topics, the empty state suggests importing a topic pool or creating topics through an AI conversation in DSH.
 3. **Article Pipeline**: Shows articles in columns for Idea, Outline, Drafting, In Review, Ready, Publishing, Published, Needs Revision, and Archived. On wide screens it is a multi-column board; on narrow panels it switches to a status filter plus a single-column card list. Articles marked "Source updated" or "Needs revision" should be handled first.
 4. **Article Detail**: The single source of truth for one article—status, Yuque doc id, links, version timeline, publication records, revision and content task board, external links, comments, and AI assist. The revision notice lists affected channels, old-to-new version changes, and revision tasks; open Publish Run to continue. Adding/deleting external links and moving task status give success feedback; deleting a link opens a confirmation dialog first.
 5. **Publish Run**: Handles "one article × one channel". Choose a channel at the top; the site channel offers run preflight, preflight and attempt readiness, request publish, and publication records with Gate A / Gate B confirmation, cancel publication (with confirmation), target URL, and deploy information; Jianshu/generic channels generate a manual export package and backfill the final URL; WeChat generates an export package and opens the copy page. Preflight results are grouped into Blockers, Warnings, and Info with blockers first.
-6. **Channels & Settings**: Shows channel tier (auto / draft / export / manual), capability badges, configuration field overview, Yuque credential status, and backup snapshots. Backups are read-only here; restore uses user commands with confirmation. This page has no write actions.
+6. **Channels & Settings**: Shows channel tier (auto / draft / export / manual), capability badges, configuration field overview, Yuque credential status, and backup snapshots. Backups are read-only here; restore is done with the user commands below. This page has no write actions. This page has no write actions.
 7. **WeChat Copy Page** (inside Publish Run): Appears after selecting the WeChat channel and generating an export package. The center is a phone-width (max 375 px, responsive on narrow screens) white preview canvas; the side shows image inventory and text length statistics. Buttons copy rich text or Markdown; when a short title exists you can switch between the original and short title. Paste into the WeChat backend, publish, then come back to Publish Run to backfill the final URL.
 
 ## 3. Typical Workflows
@@ -83,7 +83,7 @@ WeChat only supports local export and manual paste; there are no credential inpu
 - **Backup and restore**: Up to 10 recent backup snapshots are kept. Use the user commands to export/restore (restore validates confirmation; production data operations require explicit opt-in):
   - `npm run snapshot:export -- --data-dir <dir> --out <file> [--allow-prod]`
   - `npm run snapshot:restore -- --data-dir <dir> --in <file> --yes [--allow-prod]`
-  - Production data operations require explicit `--allow-prod` (restore also requires `--yes`); restore creates a pre-restore snapshot first and clears active jobs and temporary confirmation tokens.
+  - Production data directory operations require explicit `--allow-prod`; restore also requires `--yes`. Restore creates a pre-restore snapshot first and clears unfinished running jobs and temporary confirmation tokens.
 
 ## 6. Known Limitations
 

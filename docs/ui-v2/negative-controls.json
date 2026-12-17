@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-12-17T08:12:38.844Z",
+  "note": "All controls executed from clean state: mutate -> asserted test/check non-zero (red) -> restore/replace -> assert 0 (green). Raw logs in /tmp/pcw-ui-v2-negative-controls.log and /tmp/pcw-t13-smoke/evidence/negative-control*. This committed summary is part of docs/ui-v2 (not in npm pack).",
+  "records": [
+    {
+      "id": "livebug-old-note-undefined",
+      "mutation": "content_list_channels non-wechat note: undefined",
+      "red": 1,
+      "green": 0,
+      "test": "test/integration/t5-tools.test.mjs"
+    },
+    {
+      "id": "r7-dsh-lossless-probe",
+      "mutation": "old baseline note: undefined",
+      "red": "validateViolations>0/isJson=false",
+      "green": 0,
+      "test": "npm run probe:dsh-lossless"
+    },
+    {
+      "id": "r3-visual-style",
+      "mutation": "inject style={{ color }}",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "r3-raw-button",
+      "mutation": "inject <button> in page",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "r6-invalid-token",
+      "mutation": "inject --dsw-alias-bg-primary",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "r5-retry-hook",
+      "mutation": "remove data-pcw-retry",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "bug19-aria-modal-exact",
+      "mutation": "first aria-modal=true -> false (second still true)",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "bug11-dark-primary-token",
+      "mutation": "old --dsw-alias-label-on-color on dark fill (contrast 1.05)",
+      "red": "contrast fail",
+      "green": 0,
+      "test": "npm run smoke:ui + reports/contrast.json (now 18.08)"
+    },
+    {
+      "id": "r6-skip-link-hook",
+      "mutation": "remove data-pcw-skip-link",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/ui-v2-static.test.mjs"
+    },
+    {
+      "id": "r8-locale-export",
+      "mutation": "remove ./locale/*.json export",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/t13-package-contract.test.mjs"
+    },
+    {
+      "id": "r8-locale-detail",
+      "mutation": "zh detail path missing",
+      "red": 1,
+      "green": 0,
+      "test": "test/contract/t13-package-contract.test.mjs"
+    },
+    {
+      "id": "r8-files-test-dir",
+      "mutation": "files includes test/**",
+      "red": 1,
+      "green": 0,
+      "test": "test/integration/ui-v2-pack.test.mjs"
+    },
+    {
+      "id": "r11-obs13-cookie",
+      "mutation": "remove cookie redaction",
+      "red": 1,
+      "green": 0,
+      "test": "test/unit/smoke-redact.test.mjs"
+    },
+    {
+      "id": "r11-obs13-api-key",
+      "mutation": "remove api_key/access_token redaction",
+      "red": 1,
+      "green": 0,
+      "test": "test/unit/smoke-redact.test.mjs"
+    },
+    {
+      "id": "r9-visible-scanner",
+      "mutation": "disable R9 deny pattern",
+      "red": 1,
+      "green": 0,
+      "test": "test/unit/r9-visible-scan.test.mjs"
+    },
+    {
+      "id": "detail-forbidden-terms",
+      "mutation": "inject outcome_unknown/stale/warnings/PCW_ALLOW_PROD_DATA/接口/本轮/后置/已取消/search and filter",
+      "red": "non-zero each",
+      "green": 0,
+      "test": "test/contract/t13-package-contract.test.mjs",
+      "detailControls": "zh/en injected outcome_unknown/stale/warnings/PCW_ALLOW_PROD_DATA/接口/本轮/后置/已取消/Cancelled/search and filter by status/API capability are deferred -> all exit non-zero; restored exit 0"
+    },
+    {
+      "id": "r4-evidence-incomplete",
+      "mutation": "missing PNG / only light / old schema / wrong size/hash",
+      "red": "non-zero",
+      "green": 0,
+      "test": "node scripts/check-ui-v2-evidence.mjs"
+    },
+    {
+      "id": "t13-legacy-negative-controls",
+      "mutation": "raw-token/bridge/OBS-11/backup snapshot etc (T13 original)",
+      "red": "non-zero",
+      "green": 0,
+      "test": "/tmp/pcw-t13-smoke/evidence/negative-control* (preserved)"
+    }
+  ]
+}

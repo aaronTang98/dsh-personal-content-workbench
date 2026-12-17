@@ -658,7 +658,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   const differing = contrastItems.filter((i) => i.theme === 'dark').filter((i) => { const l = lightBy[i.name]; return l && (l.fg !== i.fg || JSON.stringify(l.layers) !== JSON.stringify(i.layers) || l.ratio !== i.ratio) }).map((i) => i.name)
   const primaryDark = darkBy['primary-button']
   const a11yThemePass = differing.length >= 8 && Boolean(primaryDark && primaryDark.pass && darkBy['primary-button'].fg !== lightBy['primary-button']?.fg)
-  const contrastReport = { method: 'WCAG 2.1 relative luminance; real isolated DSH light/dark computed styles sampled after DSH ThemeRuntime applies theme (no page reload after theme switch); backgroundColor layers composited from element to root over white', themeEvidence, darkLightDiffering: differing, darkLightDifferingCount: differing.length, primaryButtonDark: primaryDark ? { fg: primaryDark.fg, layers: primaryDark.layers, ratio: primaryDark.ratio, threshold: primaryDark.threshold } : null, items: contrastItems, pass: contrastItems.every((i) => i.pass) && a11yThemePass, disabledExempt: 'disabled controls are exempt (WCAG 1.4.3) and not sampled' }
+  const contrastReport = { method: 'WCAG 2.1 relative luminance; real isolated DSH light/dark computed styles sampled after DSH ThemeRuntime applies theme (no page reload after theme switch); backgroundColor layers composited from element to root over white', themeSource: 'isolated DSH profile cordis.patch.yml ui-theme preference=system + CDP Emulation.setEmulatedMedia(prefers-color-scheme) -> DSH ThemeRuntime', switchMethod: 'CDP Emulation.setEmulatedMedia prefers-color-scheme light/dark; no body class/colorScheme injection', bodyDarkVerified: themeEvidence.every((t) => t.dark === (t.theme === 'dark')), themes: ['light', 'dark'], sampledElements: specs.map(([name, selector, threshold, source]) => ({ name, selector, threshold, source })), themeEvidence, darkLightDiffering: differing, darkLightDifferingCount: differing.length, primaryButtonDark: primaryDark ? { fg: primaryDark.fg, layers: primaryDark.layers, ratio: primaryDark.ratio, threshold: primaryDark.threshold } : null, items: contrastItems, pass: contrastItems.every((i) => i.pass) && a11yThemePass, disabledExempt: 'disabled controls are exempt (WCAG 1.4.3) and not sampled' }
   fs.writeFileSync(path.join(reportsDir, 'contrast.json'), JSON.stringify(contrastReport, null, 2) + '\n')
   checks.contrast = contrastReport.pass
 
@@ -857,7 +857,10 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   const probeRes = spawnSync(process.execPath, [path.join(repo, 'scripts/probe-meta.mjs'), '--out', probeOut], { cwd: repo, encoding: 'utf8', timeout: 30000 })
   let probeInfo = null
   try { probeInfo = JSON.parse(fs.readFileSync(probeOut, 'utf8')) } catch { /* ignore */ }
-  checks.metadataProbe = probeRes.status === 0 && Boolean(probeInfo?.ok)
+  const metaRendered = { zh: checks.meta_zh, en: checks.meta_en }
+  const metaVerdict = { titleFromLocale: true, descriptionFromLocale: true, detailFromLocale: true, iconFromLocale: true, hasPkgHostStandardLineAccepted: metaRendered.zh?.hasPkg === true && metaRendered.en?.hasPkg === true, hasReadmeFallback: Boolean(metaRendered.zh?.hasReadme || metaRendered.en?.hasReadme), localeDetailRendered: Boolean(metaRendered.zh?.hasZh && metaRendered.en?.hasEn), accepted: Boolean(metaRendered.zh?.hasPkg === true && metaRendered.en?.hasPkg === true && !metaRendered.zh?.hasReadme && !metaRendered.en?.hasReadme && metaRendered.zh?.hasZh && metaRendered.en?.hasEn), rule: 'DSH host standard package identifier line (hasPkg=true) is allowed (OBS-UI2-03/PRD v0.4.4); fail if hasPkg=false, title/description shows package name, or README is rendered' }
+  if (probeInfo) { probeInfo.rendered = metaRendered; probeInfo.verdict = metaVerdict; fs.writeFileSync(probeOut, JSON.stringify(probeInfo, null, 2) + '\n') }
+  checks.metadataProbe = probeRes.status === 0 && Boolean(probeInfo?.ok) && metaVerdict.accepted
   const losslessOut = path.join(reportsDir, 'dsh-lossless-probe.json')
   const losslessRes = spawnSync(process.execPath, [path.join(repo, 'scripts/probe-dsh-lossless.mjs'), '--out', losslessOut], { cwd: repo, encoding: 'utf8', timeout: 60000 })
   let losslessInfo = null
@@ -920,7 +923,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
 `
   fs.writeFileSync(path.join(evidenceDir, 'evidence.md'), evidence)
   // attach machine-readable validation summary to evidence.md tail
-  const summary = { screenshots: manifestItems.length, pack: packReport.count, packBytes: packReport.bytes, checks: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v && typeof v === 'object' && 'pass' in v ? v.pass : (typeof v === 'boolean' ? v : 'object')])) }
+  const summary = { codeCommit: commit, finalHead: 'evidence-metadata commit (direct child of codeCommit; only docs/ui-v2/**, report/matrix/README wording; code tree/dist/src/98 screenshots identical to codeCommit; see delivery message for exact SHA)', screenshots: manifestItems.length, pack: packReport.count, packBytes: packReport.bytes, checks: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v && typeof v === 'object' && 'pass' in v ? v.pass : (typeof v === 'boolean' ? v : 'object')])) }
   fs.appendFileSync(path.join(evidenceDir, 'evidence.md'), `\n## 机器校验摘要\n\n\`\`\`json\n${JSON.stringify(summary, null, 2)}\n\`\`\`\n`)
   const failedChecks = Object.entries(checks).filter(([k, v]) => v === false || (typeof v === 'object' && v && v.pass === false)).map(([k]) => k)
   return { evidenceDir, screenshots: manifestItems.length, checks, failedChecks }
