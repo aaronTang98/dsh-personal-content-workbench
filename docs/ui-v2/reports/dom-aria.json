@@ -196,7 +196,7 @@
     "allowlist": [
       "http(s) URLs are secondary metadata (PRD R9 allowlist)",
       "data/value/id/class/href/title attributes not in visible text",
-      "pre/code/LogViewer/CodeBlock/copy preview/AI textarea excluded"
+      "pre/code/details/LogViewer/CodeBlock/copy preview/AI textarea excluded"
     ],
     "scannedViews": [
       "dashboard",
@@ -212,6 +212,25 @@
       "dialog-gate-b",
       "dialog-cancel-publication",
       "dialog-delete-link"
+    ],
+    "scannedStates": [
+      "state-loading-dashboard",
+      "state-loading-article",
+      "state-empty-dashboard",
+      "state-empty-ideas",
+      "state-empty-pipeline",
+      "state-empty-article-unselected",
+      "state-empty-publish-unselected",
+      "state-empty-channels-no-backups",
+      "state-empty-wechat-copy-unselected",
+      "state-error-dashboard",
+      "state-stale-dashboard",
+      "state-error-publish-action",
+      "toast-success",
+      "toast-copy-wechat",
+      "long-content-article",
+      "long-content-publish",
+      "publish-manual-channel"
     ],
     "hits": [],
     "pass": true

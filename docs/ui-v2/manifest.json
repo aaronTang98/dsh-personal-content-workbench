@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-17T08:17:55.011Z",
-  "commit": "0ee0c8160ec4ea8fe3c3b338898b72a4b72f538d",
+  "generatedAt": "2026-12-17T08:24:03.969Z",
+  "commit": "caa8b3914aa4bddf390921c7ec952d7221e62123",
   "baseline": "a62a57f",
   "fixture": "fixed seed clock (2026-12-18T00:00:00Z) + frozen DB/snapshot timestamps before capture; rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only; http(s) URLs allowed as secondary metadata",
   "items": [
@@ -105,10 +105,10 @@
       ],
       "fixture": "gate-a-publication",
       "smokeStep": "confirm-gate-a",
-      "bytes": 40722,
+      "bytes": 40525,
       "width": 1440,
       "height": 1000,
-      "sha256": "5921a862b923d1971e37b138406fe8b8ae6a86359d0ea32708b5343f9a43754f"
+      "sha256": "c56139df8d0e07c31e4268ba832bcb35d5cd7d7c2dbbec0465a1058dc79d4b58"
     },
     {
       "file": "confirm-gate-a-wide-light.png",
@@ -127,10 +127,10 @@
       ],
       "fixture": "gate-a-publication",
       "smokeStep": "confirm-gate-a",
-      "bytes": 40517,
+      "bytes": 40349,
       "width": 1440,
       "height": 1000,
-      "sha256": "539c111871d1bcaab065fd3af5d2c362b5ed9ee564e28e0ef13c914de7fa35c2"
+      "sha256": "7d1b28ee80c2a09e648298242a4c3d53ac0985384ea16272da0f63f12cea53e0"
     },
     {
       "file": "confirm-gate-b-narrow360-dark.png",
@@ -149,10 +149,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 39993,
+      "bytes": 39929,
       "width": 360,
       "height": 800,
-      "sha256": "aa3b69f81e2442b87ff94ec20131576dc1336343eb5c97e476d8c0394d448963"
+      "sha256": "780a1185f118d669cee5837c8a9ee1560b82e26ff3f6790550423592a4bbdbe0"
     },
     {
       "file": "confirm-gate-b-narrow360-light.png",
@@ -193,10 +193,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 47065,
+      "bytes": 46997,
       "width": 1440,
       "height": 1000,
-      "sha256": "4e2df132a650a54a0de4e6126b939d73cc2cd4f35134976f567a245d335c0ffa"
+      "sha256": "69c3807418f4000845a4012d8c760223532ea8c037dc3568f2980b168630a02e"
     },
     {
       "file": "confirm-gate-b-wide-light.png",
@@ -215,10 +215,10 @@
       ],
       "fixture": "gate-b-publication",
       "smokeStep": "confirm-gate-b",
-      "bytes": 47290,
+      "bytes": 47240,
       "width": 1440,
       "height": 1000,
-      "sha256": "9e4ba01bd5afccba9aee1d4125273ead92c26964be74d2606c8034f17b48e583"
+      "sha256": "ef4f6260465daf102f6623bf2eb135c7db50c73b30afb1a85de48e868ec072b1"
     },
     {
       "file": "meta-detail-en-wide-dark.png",
@@ -1170,10 +1170,10 @@
       ],
       "fixture": "rich-article",
       "smokeStep": "toast-success",
-      "bytes": 182981,
+      "bytes": 182765,
       "width": 1440,
       "height": 1000,
-      "sha256": "b0a0dedb39ebea5f84d8b625349c38a2eda0b15a5355d891c4d789ac20c9902e"
+      "sha256": "4c386b655b18042b759056396d78a3a634f4dfa97108c9c0506d54f9fafd6dc1"
     },
     {
       "file": "toast-success-wide-light.png",
@@ -1191,10 +1191,10 @@
       ],
       "fixture": "rich-article",
       "smokeStep": "toast-success",
-      "bytes": 182276,
+      "bytes": 182061,
       "width": 1440,
       "height": 1000,
-      "sha256": "0fbc24b9e1e43879b0170a5c3e27de6fedad1761672898c30dbd5981ecf8efb1"
+      "sha256": "1caa6505e94b6f8ff44b27d7a43ab815e7e3d510883b85d0067aa30710ce9a2f"
     },
     {
       "file": "view-article-narrow360-dark.png",
