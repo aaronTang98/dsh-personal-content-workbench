@@ -84,6 +84,7 @@ for (const report of ['contrast.json', 'dom-aria.json', 'keyboard.json', 'overfl
     if (report === 'dom-aria.json') {
       if (data.pass !== true) problems.push('dom-aria not pass')
       if (!data.r9VisibleTextScan || data.r9VisibleTextScan.pass !== true || (data.r9VisibleTextScan.hits || []).length !== 0) problems.push('R9 visible text scan not pass')
+      if (!Array.isArray(data.r9VisibleTextScan.scannedStates) || data.r9VisibleTextScan.scannedStates.length < 12) problems.push('R9 runtime state scan coverage incomplete')
       if (!data.dialogs || data.dialogChecksPass !== true) problems.push('dialog ARIA checks not pass')
       if (!data.liveRegions || data.liveRegions.roleStatus < 1 || data.liveRegions.ariaBusyLoadingStateVerified !== true || data.liveRegions.roleAlertErrorStateVerified !== true) problems.push('live region checks incomplete')
     }

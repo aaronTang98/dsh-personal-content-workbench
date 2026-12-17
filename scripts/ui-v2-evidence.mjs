@@ -68,6 +68,13 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   }
 
   const evalJs = (expr) => cdp.evaluate(expr)
+  const r9RuntimeScans = []
+  const scanNow = async (label, rootSelector = '[data-pcw-panel="main"]') => {
+    const visible = await evalJs(`(()=>{const root=document.querySelector(${JSON.stringify(rootSelector)}); if(!root) return null; const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const chunks=[]; while(walker.nextNode()){const n=walker.currentNode; const text=(n.nodeValue||'').trim(); if(!text) continue; let el=n.parentElement; let skip=false; while(el&&el!==root){const tag=el.tagName; if(/^(PRE|CODE|TEXTAREA|SCRIPT|STYLE)$/.test(tag)||el.classList.contains('pcw-copy-preview')||el.classList.contains('pcw-copy-canvas')||el.closest('pre')||el.closest('details')||el.closest('details')){skip=true;break;} el=el.parentElement;} if(!skip) chunks.push(text);} return chunks.join(' | ');})()`)
+    const hits = visible === null ? ['missing-root'] : scanVisibleText(visible)
+    r9RuntimeScans.push({ label, hits })
+    return hits
+  }
   const dismissModals = () => evalJs(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let closed=0; for(let i=0;i<16;i++){let clicked=false; const bypass=[...document.querySelectorAll('button')].find(b=>/^(继续|跳过)$/.test((b.textContent||'').trim())); if(bypass){bypass.click(); clicked=true; closed++; await sleep(200);} const dialogs=[...document.querySelectorAll('[role="dialog"],[class*="modal" i],[class*="Modal"]')]; for(const d of dialogs){const t=d.textContent||''; if(!/预览版说明|开始使用|Get started|Preview/i.test(t)) continue; const b=[...d.querySelectorAll('button')].find(x=>/继续/.test(x.textContent||'')||/关闭|close/i.test(x.getAttribute('aria-label')||'')||/关闭|close/i.test(x.getAttribute('title')||'')); if(b){b.click(); clicked=true; closed++; await sleep(250); break;}} if(!clicked) break;} return closed;})()`)
 
   const clickSidebarWorkbench = () => evalJs(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); for(let i=0;i<80;i++){const els=[...document.querySelectorAll('*')].filter(e=>e.children.length===0 && (e.textContent||'').trim()==='内容工作台'); if(els.length){const el=els[0]; const cl=el.closest('button,[role="button"],a,li,[data-pcw-nav],div')||el; cl.click(); return true;} await sleep(150);} return false;})()`)
@@ -274,6 +281,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await clickSidebarWorkbench()
       const ok = await waitFor(`Boolean(document.querySelector('[data-pcw-panel="main"] [data-pcw-skeleton]') && document.querySelector('[data-pcw-state-phase="loading"]') && !document.querySelector('[data-pcw-empty]'))`, 10000)
       if (!ok) throw new Error('loading dashboard skeleton not visible')
+      await scanNow('state-loading-dashboard')
       await setViewport('wide')
     }
     await setTheme(theme)
@@ -293,6 +301,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await evalJs(`(()=>{const card=[...document.querySelectorAll('[data-pcw-article-card]')].find(b=>b.getAttribute('title')===${JSON.stringify(a1Title)}); if(card) card.click(); return Boolean(card);})()`)
       const ok = await waitFor(`Boolean(document.querySelector('[data-pcw-view="article"] [data-pcw-skeleton]'))`, 8000)
       if (!ok) throw new Error('loading article skeleton not visible')
+      await scanNow('state-loading-article')
     }
     await setTheme(theme)
     await shot(`state-loading-article-wide-${theme}.png`, { viewState: 'loading-article', fixture: 'delayed-article', smokeStep: 'state-loading', assertions: ['article skeleton', 'aria-busy'] })
@@ -319,6 +328,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     if (needsLoad) await loadWithState(data)
     const ok = await proceed()
     if (!ok) throw new Error(`empty state missing: ${name}`)
+    await scanNow('state-empty-' + name)
     for (const theme of THEMES) {
       await setTheme(theme)
       await shot(`state-empty-${name}-wide-${theme}.png`, { viewState: `empty-${name}`, fixture: `empty-${name}`, smokeStep: 'state-empty', assertions: [`data-pcw-empty="${name === 'wechat-copy-unselected' ? 'wechat-copy-unselected' : name === 'channels-no-backups' ? 'channels-backups-empty' : name + '-empty'}"`, 'user guidance no dead end'] })
@@ -338,6 +348,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await clickSidebarWorkbench()
       const ok = await waitFor(`Boolean(document.querySelector('[data-pcw-error-state][role="alert"][data-pcw-error]') && document.querySelector('[data-pcw-retry]'))`, 12000)
       if (!ok) throw new Error('error dashboard state not visible')
+      await scanNow('state-error-dashboard')
     }
     await setTheme(theme)
     await shot(`state-error-dashboard-wide-${theme}.png`, { viewState: 'error-dashboard', fixture: 'injected-500', smokeStep: 'state-error', assertions: ['full page error', 'role=alert', 'retry button'] })
@@ -357,6 +368,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     await enableFetch('*content-api/state*', async (p) => { await fulfill(p, 500, { code: 'internal', message: 'injected poll error' }) })
     const ok = await waitFor(`Boolean(document.querySelector('[data-pcw-panel] [data-pcw-error]') && document.querySelector('[data-pcw-view="dashboard"]'))`, 9000)
     if (!ok) throw new Error('stale state banner not visible')
+    await scanNow('state-stale-dashboard')
   }
   for (const theme of THEMES) {
     await setTheme(theme)
@@ -377,6 +389,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await evalJs(`document.querySelector('[data-pcw-manual-prepare]')?.click()`)
   const errAction = await waitFor(`Boolean(document.querySelector('[data-pcw-error]') && document.querySelector('[data-pcw-publish-manual]'))`, 10000)
   if (!errAction) throw new Error('publish action error not visible')
+  await scanNow('state-error-publish-action')
   for (const theme of THEMES) {
     await setTheme(theme)
     await captureColor('error-banner', '.pcw-alert-danger')
@@ -493,6 +506,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await selectArticle(a1Title)
   const added = await evalJs(`(async()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms)); const panel=document.querySelector('[data-pcw-links-panel]'); const inputs=[...panel.querySelectorAll('input')]; const nameEl=inputs.find(i=>i.getAttribute('aria-label')==='链接名称'); const urlEl=inputs.find(i=>i.getAttribute('aria-label')==='链接地址'); const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; setter.call(nameEl,'证据链接'); nameEl.dispatchEvent(new Event('input',{bubbles:true})); setter.call(urlEl,'https://example.test/evidence'); urlEl.dispatchEvent(new Event('input',{bubbles:true})); await sleep(80); const b=[...panel.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='添加外部链接'); b.click(); for(let i=0;i<80;i++){await sleep(100); if(document.querySelector('[data-pcw-toast]') && panel.textContent.includes('证据链接')) return true;} return false;})()`)
   if (!added) throw new Error('toast success action failed')
+  await scanNow('toast-success')
   for (const theme of THEMES) {
     await setTheme(theme)
     await captureColor('toast', '.pcw-toast')
@@ -507,6 +521,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await scrollTo('[data-pcw-wechat-copy]')
   await evalJs(`document.querySelector('[data-pcw-copy-rich]')?.click()`)
   await waitFor(`Boolean(document.querySelector('[data-pcw-copy-notice]') && document.querySelector('[data-pcw-copy-notice]').textContent.includes('复制'))`, 5000)
+  await scanNow('toast-copy-wechat')
   for (const theme of THEMES) {
     await setTheme(theme)
     await scrollTo('[data-pcw-wechat-copy]')
@@ -517,6 +532,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   // 2.5 long-content article/publish (4)
   const longTitle = seedData.longTitle || startTitle
   await selectArticle(longTitle)
+  await scanNow('long-content-article')
   for (const theme of THEMES) {
     await setTheme(theme)
     await shot(`state-long-content-article-wide-${theme}.png`, { viewState: 'long-content-article', fixture: 'long-content', smokeStep: 'long-content-article', assertions: ['long title/url/hash/comments wrap', 'no horizontal overflow'] })
@@ -524,6 +540,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await openPublishFromDetail()
   await setTheme('light')
   await selectChannel('site-vitepress')
+  await scanNow('long-content-publish')
   for (const theme of THEMES) {
     await setTheme(theme)
     await shot(`state-long-content-publish-wide-${theme}.png`, { viewState: 'long-content-publish', fixture: 'long-content', smokeStep: 'long-content-publish', assertions: ['long error/target/deploy sha wrap', 'no horizontal overflow'] })
@@ -679,6 +696,8 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await clickNav('article')
   await selectArticle(a1Title)
   await openPublishFromDetail()
+  await selectChannel('jianshu')
+  await scanNow('publish-manual-channel')
   await selectChannel('wechat')
   await evalJs(`document.querySelector('[data-pcw-wechat-prepare]')?.click()`)
   await waitFor(`Boolean(document.querySelector('[data-pcw-copy-preview]'))`, 25000)
@@ -826,12 +845,12 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   }
   const dialogOk = (d) => Boolean(d && d.role === 'dialog' && d.modal === 'true' && d.labelledby && d.describedby && d.initialInside)
   const dialogPass = dialogOk(dialogChecks.gateA) && dialogOk(dialogChecks.gateB_wide) && dialogOk(dialogChecks.cancelPublication) && dialogOk(dialogChecks.deleteLink) && checks.gateA.tabStaysInside === true && checks.gateA.closedByEsc === true && checks.gateA.focusReturned === true && checks.gateB_wide.closedByEsc === true
-  const r9Hits = [...domChecks.flatMap((c) => c.visibleForbiddenHits), ...r9Extra.flatMap((c) => c.visibleForbiddenHits)]
+  const r9Hits = [...domChecks.flatMap((c) => c.visibleForbiddenHits), ...r9Extra.flatMap((c) => c.visibleForbiddenHits), ...r9RuntimeScans.flatMap((s) => s.hits)]
   const liveAggregate = { roleStatus: domChecks.reduce((n, c) => n + c.roleStatusCount, 0), roleAlert: domChecks.reduce((n, c) => n + c.roleAlertCount, 0), ariaBusy: domChecks.reduce((n, c) => n + c.ariaBusyCount, 0), ariaPressed: domChecks.reduce((n, c) => n + c.ariaPressedCount, 0), ariaCurrentPage: domChecks.reduce((n, c) => n + c.ariaCurrentPageCount, 0), ariaBusyLoadingStateVerified: checks.loadingDashboard === true && checks.loadingArticle === true, roleAlertErrorStateVerified: checks.errorRetryRecovered === true }
   const domReport = {
     checks: domChecks,
     copyPreviewExempt: 'WechatCopyPage user HTML preview excluded from panel heading/R9 scans (PRD R9 allowlist: user content)',
-    r9VisibleTextScan: { forbiddenPattern: visibleForbidden.source, allowlist: ['http(s) URLs are secondary metadata (PRD R9 allowlist)', 'data/value/id/class/href/title attributes not in visible text', 'pre/code/LogViewer/CodeBlock/copy preview/AI textarea excluded'], scannedViews: domChecks.map((c) => c.view), scannedDialogs: r9Extra.map((c) => c.label), hits: r9Hits, pass: r9Hits.length === 0 },
+    r9VisibleTextScan: { forbiddenPattern: visibleForbidden.source, allowlist: ['http(s) URLs are secondary metadata (PRD R9 allowlist)', 'data/value/id/class/href/title attributes not in visible text', 'pre/code/details/LogViewer/CodeBlock/copy preview/AI textarea excluded'], scannedViews: domChecks.map((c) => c.view), scannedDialogs: r9Extra.map((c) => c.label), scannedStates: r9RuntimeScans.map((s) => s.label), hits: r9Hits, pass: r9Hits.length === 0 },
     liveRegions: liveAggregate,
     dialogs: dialogChecks,
     dialogChecksPass: dialogPass,
@@ -910,7 +929,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
 - 截图矩阵：98 张（核心视图 42 + 状态/交互 42 + 元数据/图标 14）；逐文件映射见 \`manifest.json\`（顶层 {generatedAt,commit,baseline,fixture,items}，items 按 file 排序 98 项，含 view/state/theme/viewport{width,height}/viewportName/assertions/bytes/width/height/sha256 + fixture/smokeStep），机器可读证据见 \`reports/\`。
 - R7/AC-BUG-02：\`npm run probe:dsh-lossless\`（exit 0）通过 Electron Node 加载本机 DSH 0.3.0-rc.3 app.asar 的 \`@deepseek-ai/dsh-util-values\` \`snapshotJsonValue/isJsonValue\` 与 \`@deepseek-ai/dsh-tools\` \`validateJsonSchemaValue\`（记录版本/模块绝对路径/命令/exitCode 0）：旧 baseline \`note: undefined\` snapshotDefined=false/isJsonValue=false/validateViolations=[\"output\" must be a lossless JSON object]；修复后真实 \`content_list_channels\` 输出 snapshot 有值/isJsonValue=true/violations=[]；输出见 \`reports/dsh-lossless-probe.json\`；自写 \`test/helpers/dsh-lossless.mjs\` 仅作 18 工具全扫/回归补充，不冒充 DSH 校验器。
 - R3：src/client 字面 style 双花括号计数 0、无任何动态 style 属性调用点（动态白名单使用集合为空，报告即空表；未引入 cssVars helper 调用，sa 已接受 style=0 严于 PRD ≤5），静态测试断言 + 注入视觉 style 负控红。
-- R9 可见文案：共享扫描器 \`scripts/r9-visible-scan.mjs\`（deny 裸枚举/snake/工具名 + URL/技术区 allowlist）被 evidence DOM 扫描与 \`test/unit/r9-visible-scan.test.mjs\` 共用；运行时扫描 6 视图 + 微信复制页 + Gate A/B/取消发布/删除链接弹窗，\`dom-aria.json.r9VisibleTextScan.hits=[]\`，排除 URL/属性/pre/code/textarea/AI prompt/复制页用户 HTML，扫描与负控（注入 \`manual_done\`/\`wechat.prepare\`/\`site-vitepress\`/\`outcome_unknown\`/\`stale\` 必红，合法例外不误杀）。已修残留：outcome_unknown→结果不明；PublishRun manual_done 标题/副标题→手工完成；ChannelSettings source/configKeys→中文/字段名；IDEA_STATUS 补 writing 删 drafting（未知→未知状态）；ChannelsSettings CLI/接口→用户命令；页头数据版本/未变更计数→title 属性；Dashboard 重复需修订徽标→单徽标/源已更新；job.type/job.status/JobLog/ConfirmDialog/版本/来源/备份等中文化原始值保留 data/title/value；JobLog 折叠。detail A1–A10 + B 建议已按 product-lead 审阅改完（删 P1-01 搜索承诺、平台发布归属、--allow-prod、not_applicable/已过期/结果不明、暂未提供、当前版本中文等），detail 静态禁词扫描通过并交 product-lead 复核。
+- R9 可见文案：共享扫描器 \`scripts/r9-visible-scan.mjs\`（deny 裸枚举/snake/工具名 + URL/技术区 allowlist）被 evidence DOM 扫描与 \`test/unit/r9-visible-scan.test.mjs\` 共用；运行时扫描 6 视图 + 微信复制页 + 手工渠道发布页 + loading/空态/错误/stale/Toast/长内容状态 + Gate A/B/取消发布/删除链接弹窗，\`dom-aria.json.r9VisibleTextScan.hits=[]\`，排除 URL/属性/pre/code/textarea/AI prompt/复制页用户 HTML，扫描与负控（注入 \`manual_done\`/\`wechat.prepare\`/\`site-vitepress\`/\`outcome_unknown\`/\`stale\` 必红，合法例外不误杀）。已修残留：outcome_unknown→结果不明；PublishRun manual_done 标题/副标题→手工完成；ChannelSettings source/configKeys→中文/字段名；IDEA_STATUS 补 writing 删 drafting（未知→未知状态）；ChannelsSettings CLI/接口→用户命令；页头数据版本/未变更计数→title 属性；Dashboard 重复需修订徽标→单徽标/源已更新；job.type/job.status/JobLog/ConfirmDialog/版本/来源/备份等中文化原始值保留 data/title/value；JobLog 折叠。detail A1–A10 + B 建议已按 product-lead 审阅改完（删 P1-01 搜索承诺、平台发布归属、--allow-prod、not_applicable/已过期/结果不明、暂未提供、当前版本中文等），detail 静态禁词扫描通过并交 product-lead 复核。
 - 组件映射（如实）：Button/IconButton → components/Button.jsx、IconButton.jsx（全部视图/弹窗/Toast 关闭，业务 0 裸 button）；Card/Badge/Toast/InlineNotice/Skeleton/EmptyState/ErrorBanner/CodeBlock/LogViewer/DescriptionList/Table/Field/TextInput/Select/Textarea/ConfirmDialog/ActionDialog 均在 ui.jsx 或 components 中实现并被页面/组件直接 import 使用（Table→Ideas；DescriptionList→ArticleDetail/PublishRun/ChannelsSettings；CodeBlock/LogViewer→PublishRun/JobLog；ConfirmDialog/ActionDialog→Gate A/B、取消发布、删除链接；Field/TextInput/Select→外部链接表单、发布渠道/回填表单、AI 只读提示词）；Section/Tag/FormField/Input/ErrorState 为 ui.jsx 兼容别名导出（页面实际使用底层 Card/Badge/Field/TextInput/ErrorBanner 等），未直接 import；静态契约 + smoke 截图覆盖。
 - 自动化命令（本地已验证，退出码均 0）：\`npm test\` 186/186（unit 128 + contract 20 + integration 34 + security 4；suite-guard unchanged）、嵌入 Node 24 全量 186/186、\`npm run test:e2e\` 2/2、\`npm run build:client\`×2 sha256 \`${crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, 'dist/client.js'))).digest('hex')}\` 一致、\`npm run probe:dsh\` 全 true、\`npm run probe:meta\` ok（Node \`createRequire.resolve\` 实际解析 \`./locale/zh.json\`、\`./locale/en.json\`、\`./icon\`、\`./client\`、\`./cordis.patch.yml\`，exportsResolveOk=true；pack 测试解包同样解析）、\`npm run probe:dsh-lossless\` ok、\`npm run check:independence\` / \`npm run test:secret-scan\` 75/0、\`npm pack --dry-run --json\` ${packReport.count} files / ${packReport.bytes} B、\`npm run smoke:ui\` 绿 + \`npm run check:ui-evidence\` ok。
 - 隔离与真实环境零触碰：smoke 使用 \`PCW_SMOKE_ROOT\` 下 fake HOME/DSH_HOME/profile t13probe（link 本 worktree，cordis.patch.yml 含 ui-theme preference=system）、临时 dataDir/blogRepoDir、Chrome user-data-dir；运行前后校验真实 \`~/.dsh/personal-content-workbench\`、真实 profile 元数据与真实 \`vitepress-blog\` 保持不变（真实环境预存内容不被创建/修改/删除）；未 push、未 deploy、未执行真实语雀写。
