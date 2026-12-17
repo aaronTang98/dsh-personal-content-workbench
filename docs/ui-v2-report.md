@@ -1,6 +1,6 @@
 # UI v2 重构与 live bug 修复交付报告（dev）
 
-> 分支：`ui/v2`；基线：main `a62a57f`（T13）；live bug 提交：`5e78ce9`（修复）+ `4e1c3f4`（清理误重复测试）；UI v2 收口提交见最终交付消息（worktree `dsh-personal-content-workbench-ui2`）。未 push、未合并 main、未真实 deploy、未执行真实语雀/微信写。
+> 分支：`ui/v2`；基线：main `a62a57f`（T13）；live bug 提交：`5e78ce9`（修复）+ `4e1c3f4`（清理误重复测试）；UI v2 收口提交 `ab5f1ad`（证据元数据刷新提交见最终 HEAD）（worktree `dsh-personal-content-workbench-ui2`）。未 push、未合并 main、未真实 deploy、未执行真实语雀/微信写。
 > 证据：`docs/ui-v2/`（98 张真实 Chrome 截图 + `manifest.json` + `reports/` 6 份 + `evidence.md`）；负控日志 `/tmp/pcw-ui-v2-negative-controls.log` 与 `/tmp/pcw-t13-smoke/evidence/negative-control*`；各命令日志 `/tmp/pcw-ui2-v-*.log`、`/tmp/pcw-ui2-pack.json`。
 
 ## 1. 交付范围与测试结果
