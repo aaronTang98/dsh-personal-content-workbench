@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { R9_FORBIDDEN_SOURCE, scanVisibleText } from './r9-visible-scan.mjs'
 
 const VIEWPORTS = { wide: { width: 1440, height: 1000 }, narrow360: { width: 360, height: 800 }, narrow480: { width: 480, height: 900 } }
 const THEMES = ['light', 'dark']
@@ -170,6 +171,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     await sleep(260)
   }
   const scrollTo = async (selector) => { await evalJs(`(()=>{const el=document.querySelector(${JSON.stringify(selector)}); if(el && el.scrollIntoView) el.scrollIntoView({block:'start'}); return Boolean(el);})()`); await sleep(150) }
+  const scrollTop = async () => { await evalJs(`(()=>{window.scrollTo(0,0); const p=document.querySelector('[data-pcw-view-container]'); if(p) p.scrollTop=0; const views=document.querySelectorAll('[data-pcw-view]'); for(const v of views) v.scrollTop=0; const t=document.querySelector('[data-pcw-toast] button'); if(t) t.click(); return true;})()`); await sleep(160) }
   const measureOverflow = async (viewId) => {
     const m = await evalJs(`(()=>{const doc=document.documentElement; const panel=document.querySelector('[data-pcw-panel="main"]'); return {docClient:doc.clientWidth,docScroll:doc.scrollWidth,panelClient:panel?panel.clientWidth:0,panelScroll:panel?panel.scrollWidth:0};})()`)
     const entry = { view: viewId, viewport: currentViewport, theme: currentTheme, width: VIEWPORTS[currentViewport].width, ...m, docOverflow: m.docScroll - m.docClient, panelOverflow: m.panelScroll - m.panelClient }
@@ -219,15 +221,18 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await setTheme(theme)
       await clickNav('dashboard')
       await measureOverflow('dashboard')
+      await scrollTop()
       await shot(`view-dashboard-${vp}-${theme}.png`, { viewState: 'dashboard', fixture: 'rich', smokeStep: 'views', assertions: ['6-view nav', 'dashboard metrics', 'recent articles/jobs'] })
       await clickNav('ideas')
       await measureOverflow('ideas')
-      await shot(`view-ideas-${vp}-${theme}.png`, { viewState: 'ideas', fixture: 'rich', smokeStep: 'views', assertions: ['ideas table', 'search/filter'] })
+      await shot(`view-ideas-${vp}-${theme}.png`, { viewState: 'ideas', fixture: 'rich', smokeStep: 'views', assertions: ['ideas table', 'expand details'] })
       await clickNav('pipeline')
       await measureOverflow('pipeline')
+      await scrollTop()
       await shot(`view-pipeline-${vp}-${theme}.png`, { viewState: 'pipeline', fixture: 'rich', smokeStep: 'views', assertions: ['pipeline board/status list', 'needs_revision/long titles'] })
       await selectArticle(a1Title)
       await setTheme(theme)
+      await scrollTop()
       await measureOverflow('article')
       await shot(`view-article-${vp}-${theme}.png`, { viewState: 'article', fixture: 'rich', smokeStep: 'article', assertions: ['revision notice/task board/links/comments/AI'] })
       await selectArticle(a2Title)
@@ -236,9 +241,11 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await evalJs(`(async()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='运行预检'); if(b) b.click(); return true;})()`)
       await sleep(900)
       await selectChannel('site-vitepress')
+      await scrollTop()
       await measureOverflow('publish')
       await shot(`view-publish-${vp}-${theme}.png`, { viewState: 'publish', fixture: 'rich', smokeStep: 'publish', assertions: ['site channel', 'preflight results', 'publication records/Gate A entry'] })
       await clickNav('channels')
+      await scrollTop()
       await measureOverflow('channels')
       await shot(`view-channels-${vp}-${theme}.png`, { viewState: 'channels', fixture: 'rich', smokeStep: 'channels', assertions: ['channels/capabilities', 'yuque presence', 'backups'] })
       await selectArticle(a1Title)
@@ -247,7 +254,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
       await evalJs(`document.querySelector('[data-pcw-wechat-prepare]')?.click()`)
       await waitFor(`Boolean(document.querySelector('[data-pcw-copy-rich]') && document.querySelector('[data-pcw-copy-preview]'))`, 25000)
       await setTheme(theme)
-      await scrollTo('[data-pcw-wechat-copy]')
+      await scrollTop()
       await captureColor('warning-panel', '.pcw-alert-warn')
       await measureOverflow('wechat-copy')
       await shot(`view-wechat-copy-${vp}-${theme}.png`, { viewState: 'wechat-copy', fixture: 'rich', smokeStep: 'wechatCopyPage', assertions: ['copy page preview/white canvas', 'copy buttons', '375 responsive'] })
@@ -407,7 +414,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await setViewport('wide')
   await countConfirmRequests()
   await openGateDialog(a2Title, 'A')
-  const gateAInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-confirm-dialog="A"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), summary:Boolean(d.querySelector('[data-pcw-confirm-summary]')), target:Boolean(d.querySelector('[data-pcw-confirm-target]')), impact:Boolean(d.querySelector('[data-pcw-confirm-impact]')), initialInside:d.contains(a), triggerFocused:Boolean(document.querySelector('[data-pcw-gate-trigger]'))};})()`)
+  const gateAInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-confirm-dialog="A"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), summary:Boolean(d.querySelector('[data-pcw-confirm-summary]')), target:Boolean(d.querySelector('[data-pcw-confirm-target]')), impact:Boolean(d.querySelector('[data-pcw-confirm-impact]')), initialInside:d.contains(a), triggerFocused:Boolean(document.querySelector('[data-pcw-gate-trigger]'))};})()`)
   for (const theme of THEMES) {
     await setTheme(theme)
     await shot(`confirm-gate-a-wide-${theme}.png`, { viewState: 'confirm-gate-a', fixture: 'gate-a-publication', smokeStep: 'confirm-gate-a', assertions: ['role=dialog aria-modal', 'summary/target/impact/expiry', 'initial focus inside'] })
@@ -433,6 +440,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     await countConfirmRequests()
     await openGateDialog('T13 浏览器发布文章B', 'B')
     const gateBWarn = await evalJs(`Boolean(document.querySelector('[data-pcw-confirm-warning]'))`)
+    const gateBInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-confirm-dialog="B"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), warning:Boolean(d.querySelector('[data-pcw-confirm-warning]')), initialInside:d.contains(a)};})()`)
     for (const theme of THEMES) {
       await setTheme(theme)
       await shot(`confirm-gate-b-${vp === 'wide' ? 'wide' : 'narrow360'}-${theme}.png`, { viewState: 'confirm-gate-b', fixture: 'gate-b-publication', smokeStep: 'confirm-gate-b', assertions: ['Gate B warning', 'summary/target/impact', 'focus trap'] })
@@ -440,7 +448,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     await setTheme('light')
     await closeDialogViaEsc()
     const closed = await evalJs(`!document.querySelector('[data-pcw-confirm-dialog="B"]')`)
-    checks[`gateB_${vp}`] = { warning: gateBWarn, closedByEsc: closed, confirmRequests: confirmRequests }
+    checks[`gateB_${vp}`] = { ...gateBInfo, warning: gateBWarn, closedByEsc: closed, confirmRequests: confirmRequests }
     await disableFetch()
   }
   await setViewport('wide')
@@ -452,6 +460,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await countCancelRequests()
   await evalJs(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='取消发布'); if(b){b.focus(); b.click(); return true;} return false;})()`)
   await waitFor(`Boolean(document.querySelector('[data-pcw-action-dialog="cancel-publication"]'))`, 4000)
+  const cancelDialogInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-action-dialog="cancel-publication"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), initialInside:d.contains(a), action:d.getAttribute('data-pcw-action')};})()`)
   for (const theme of THEMES) {
     await setTheme(theme)
     await shot(`confirm-cancel-publication-wide-${theme}.png`, { viewState: 'confirm-cancel-publication', fixture: 'gate-a-publication', smokeStep: 'confirm-cancel-publication', assertions: ['confirmation dialog', 'cancel sends no request'] })
@@ -460,7 +469,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await evalJs(`document.querySelector('[data-pcw-action-dialog="cancel-publication"] [data-pcw-action-cancel]')?.click()`)
   await sleep(250)
   const cancelStill = await evalJs(`Boolean(document.querySelector('[data-pcw-action-dialog="cancel-publication"]') === null && document.querySelector('[data-pcw-publication="publication_t13_gate_a"]'))`)
-  checks.cancelPublication = { dialogClosed: cancelStill, cancelRequests }
+  checks.cancelPublication = { ...cancelDialogInfo, dialogClosed: cancelStill, cancelRequests }
   await disableFetch()
 
   // delete link confirmation (no request on cancel)
@@ -468,6 +477,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await setTheme('light')
   await evalJs(`(()=>{const panel=document.querySelector('[data-pcw-links-panel]'); const b=[...panel.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='删除链接'); if(b){b.focus(); b.click(); return true;} return false;})()`)
   await waitFor(`Boolean(document.querySelector('[data-pcw-action-dialog="delete-link"]'))`, 4000)
+  const deleteDialogInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-action-dialog="delete-link"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), initialInside:d.contains(a), action:d.getAttribute('data-pcw-action')};})()`)
   for (const theme of THEMES) {
     await setTheme(theme)
     await captureColor('danger-button', '.pcw-btn-danger')
@@ -476,7 +486,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   await setTheme('light')
   await evalJs(`document.querySelector('[data-pcw-action-dialog="delete-link"] [data-pcw-action-cancel]')?.click()`)
   await sleep(250)
-  checks.deleteLink = { dialogClosed: await evalJs(`!document.querySelector('[data-pcw-action-dialog="delete-link"]')`), linkKept: await evalJs(`document.querySelector('[data-pcw-links-panel]').textContent.includes('已有参考')`) }
+  checks.deleteLink = { ...deleteDialogInfo, dialogClosed: await evalJs(`!document.querySelector('[data-pcw-action-dialog="delete-link"]')`), linkKept: await evalJs(`document.querySelector('[data-pcw-links-panel]').textContent.includes('已有参考')`) }
 
   // 2.4 toast success ×2 and toast copy wechat ×2
   await setViewport('wide')
@@ -616,9 +626,13 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     ['input', '.pcw-input', 4.5, 'sample'], ['link', '.pcw-root a:not(.pcw-skip-link)', 4.5, 'sample'], ['skip-link', '.pcw-skip-link', 4.5, 'sample'],
     ['danger-button', '.pcw-btn-danger', 4.5, 'captured'], ['toast', '.pcw-toast', 4.5, 'captured'], ['error-banner', '.pcw-alert-danger', 4.5, 'captured'], ['warning-panel', '.pcw-alert-warn', 4.5, 'captured'],
   ]
+  const themeEvidence = []
   for (const theme of THEMES) {
-    await setTheme(theme)
     await reloadReady()
+    await setTheme(theme)
+    const attrState = await evalJs(`({dark:document.body.hasAttribute('data-ds-dark-theme'), pref:document.documentElement.dataset.dsThemeSource||null})`)
+    if (attrState.dark !== (theme === 'dark')) throw new Error(`contrast theme not active before sampling: ${theme} ${JSON.stringify(attrState)}`)
+    themeEvidence.push({ theme, ...attrState, switchMethod: 'isolated DSH profile ui-theme preference=system + CDP Emulation.setEmulatedMedia prefers-color-scheme (DSH ThemeRuntime applies body attr)' })
     await selectArticle(a1Title)
     const samples = { ...capturedColors[theme] }
     for (const [name, sel, , source] of specs) {
@@ -639,47 +653,192 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
     }
   }
   await setTheme('light')
-  const contrastReport = { method: 'WCAG 2.1 relative luminance; real DSH light/dark computed styles; backgroundColor layers composited from element to root over white', items: contrastItems, pass: contrastItems.every((i) => i.pass), disabledExempt: 'disabled controls are exempt (WCAG 1.4.3) and not sampled' }
+  const darkBy = Object.fromEntries(contrastItems.filter((i) => i.theme === 'dark').map((i) => [i.name, i]))
+  const lightBy = Object.fromEntries(contrastItems.filter((i) => i.theme === 'light').map((i) => [i.name, i]))
+  const differing = contrastItems.filter((i) => i.theme === 'dark').filter((i) => { const l = lightBy[i.name]; return l && (l.fg !== i.fg || JSON.stringify(l.layers) !== JSON.stringify(i.layers) || l.ratio !== i.ratio) }).map((i) => i.name)
+  const primaryDark = darkBy['primary-button']
+  const a11yThemePass = differing.length >= 8 && Boolean(primaryDark && primaryDark.pass && darkBy['primary-button'].fg !== lightBy['primary-button']?.fg)
+  const contrastReport = { method: 'WCAG 2.1 relative luminance; real isolated DSH light/dark computed styles sampled after DSH ThemeRuntime applies theme (no page reload after theme switch); backgroundColor layers composited from element to root over white', themeEvidence, darkLightDiffering: differing, darkLightDifferingCount: differing.length, primaryButtonDark: primaryDark ? { fg: primaryDark.fg, layers: primaryDark.layers, ratio: primaryDark.ratio, threshold: primaryDark.threshold } : null, items: contrastItems, pass: contrastItems.every((i) => i.pass) && a11yThemePass, disabledExempt: 'disabled controls are exempt (WCAG 1.4.3) and not sampled' }
   fs.writeFileSync(path.join(reportsDir, 'contrast.json'), JSON.stringify(contrastReport, null, 2) + '\n')
   checks.contrast = contrastReport.pass
 
-  // DOM/ARIA audit across views + dialog
+  // R9 visible-text scan + DOM/ARIA audit across 6 views, wechat copy, dialogs
+  const visibleForbidden = new RegExp(R9_FORBIDDEN_SOURCE)
+  const collectInfo = async (label, rootSelector) => {
+    const info = await evalJs(`(()=>{const root=document.querySelector(${JSON.stringify(rootSelector)}); if(!root) return {missing:true}; const buttons=[...root.querySelectorAll('button')]; const nameless=buttons.filter(b=>!((b.textContent||'').trim()||b.getAttribute('aria-label'))).length; const h1=[...root.querySelectorAll('h1')].filter(el=>!el.closest('.pcw-copy-preview')); const h2=[...root.querySelectorAll('h2')].filter(el=>!el.closest('.pcw-copy-preview')); const labels=[...root.querySelectorAll('input,select,textarea')].filter(el=>{const id=el.id; const lbl=id?root.querySelector('label[for="'+id+'"]'):null; return !(el.getAttribute('aria-label')||lbl);}).length; const ths=[...root.querySelectorAll('th')].filter(t=>!t.getAttribute('scope')).length; const skip=root.querySelector('[data-pcw-skip-link]'); const main=root.querySelector('main'); const focusables=[...root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el=>!el.disabled && el.getAttribute('tabindex') !== '-1' && el.getClientRects().length>0); const firstFocusableIsSkip=Boolean(focusables[0] && focusables[0].matches('[data-pcw-skip-link]')); const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const chunks=[]; while(walker.nextNode()){const n=walker.currentNode; const text=(n.nodeValue||'').trim(); if(!text) continue; let el=n.parentElement; let skipText=false; while(el&&el!==root){const tag=el.tagName; if(/^(PRE|CODE|TEXTAREA|SCRIPT|STYLE)$/.test(tag)||el.classList.contains('pcw-copy-preview')||el.classList.contains('pcw-copy-canvas')||el.closest('pre')){skipText=true;break;} el=el.parentElement;} if(!skipText) chunks.push(text);} return {label:${JSON.stringify(label)}, h1Count:h1.length, h1Text:h1[0]?.textContent||'', h2Count:h2.length, landmarks:{header:Boolean(root.querySelector('header')),nav:Boolean(root.querySelector('nav')),main:Boolean(root.querySelector('main'))}, navCurrent:Boolean(root.querySelector('[data-pcw-nav][aria-current="page"]')), namelessButtons:nameless, unlabeledControls:labels, tableThWithoutScope:ths, skipLink:Boolean(skip&&skip.getAttribute('data-pcw-skip-link')!==null&&skip.getAttribute('href')==='#pcw-main-content'), mainId:main?.id||null, mainTabIndex:main?.getAttribute('tabindex'), firstFocusableIsSkip, buttonsMissingType:buttons.filter(b=>b.getAttribute('type')!=='button').length, roleStatusCount:root.querySelectorAll('[role="status"]').length, roleAlertCount:root.querySelectorAll('[role="alert"]').length, ariaBusyCount:root.querySelectorAll('[aria-busy="true"]').length, ariaPressedCount:root.querySelectorAll('[aria-pressed]').length, ariaCurrentPageCount:root.querySelectorAll('[aria-current="page"]').length, visibleText:chunks.join(' | ')};})()`)
+    const hits = info.missing ? ['missing-root'] : scanVisibleText(info.visibleText)
+    return { ...info, visibleText: undefined, visibleForbiddenHits: hits }
+  }
   const domChecks = []
-  const visibleForbidden = /(?:needs_revision|in_review|manual_done|site-vitepress|jianshu|generic|gate_a|gate_b|wechat|adapter|skeleton|stale|blocked|todo|doing|review|done|published|pending|failed|cancelled|drafting|outline|archived|preflight_failed|confirm_invalid|content_[a-z_]+)|version_[a-z0-9_-]+/
   for (const view of ['dashboard', 'ideas', 'pipeline', 'article', 'publish', 'channels']) {
     await clickNav(view)
-    const info = await evalJs(`(()=>{const root=document.querySelector('[data-pcw-panel="main"]'); const buttons=[...root.querySelectorAll('button')]; const nameless=buttons.filter(b=>!((b.textContent||'').trim()||b.getAttribute('aria-label'))).length; const h1=root.querySelectorAll('h1'); const h2=root.querySelectorAll('h2'); const labels=[...root.querySelectorAll('input,select,textarea')].filter(el=>{const id=el.id; const lbl=id?root.querySelector('label[for="'+id+'"]'):null; return !(el.getAttribute('aria-label')||lbl);}).length; const ths=[...root.querySelectorAll('th')].filter(t=>!t.getAttribute('scope')).length; const skip=root.querySelector('[data-pcw-skip-link]'); const main=root.querySelector('main'); const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const chunks=[]; while(walker.nextNode()){const n=walker.currentNode; const text=(n.nodeValue||'').trim(); if(!text) continue; let el=n.parentElement; let skipText=false; while(el&&el!==root){const tag=el.tagName; if(/^(PRE|CODE|TEXTAREA|SCRIPT|STYLE)$/.test(tag)||el.classList.contains('pcw-copy-preview')||el.classList.contains('pcw-copy-canvas')||el.closest('pre')){skipText=true;break;} el=el.parentElement;} if(!skipText) chunks.push(text);} return {view:${JSON.stringify(view)}, h1Count:h1.length, h1Text:h1[0]?.textContent||'', h2Count:h2.length, landmarks:{header:Boolean(root.querySelector('header')),nav:Boolean(root.querySelector('nav')),main:Boolean(root.querySelector('main'))}, navCurrent:Boolean(root.querySelector('[data-pcw-nav][aria-current="page"]')), namelessButtons:nameless, unlabeledControls:labels, tableThWithoutScope:ths, skipLink:Boolean(skip&&skip.getAttribute('href')==='#pcw-main-content'), mainId:main?.id||null, mainTabIndex:main?.getAttribute('tabindex'), visibleText:chunks.join(' | ')};})()`)
-    const textHits = [...new Set((info.visibleText.match(new RegExp(visibleForbidden.source, 'g')) ?? []))]
-    domChecks.push({ ...info, visibleText: undefined, visibleForbiddenHits: textHits })
+    const info = await collectInfo(view, '[data-pcw-panel="main"]')
+    domChecks.push({ ...info, view })
   }
-  const domReport = { checks: domChecks, r9VisibleTextScan: { forbiddenPattern: visibleForbidden.source, pass: domChecks.every((c) => c.visibleForbiddenHits.length === 0), hits: domChecks.flatMap((c) => c.visibleForbiddenHits) }, pass: domChecks.every((c) => c.h1Count === 1 && c.h1Text === '内容工作台' && c.landmarks.header && c.landmarks.nav && c.landmarks.main && c.navCurrent && c.namelessButtons === 0 && c.unlabeledControls === 0 && c.tableThWithoutScope === 0 && c.skipLink && c.mainId === 'pcw-main-content' && c.mainTabIndex === '-1' && c.visibleForbiddenHits.length === 0) }
-  fs.writeFileSync(path.join(reportsDir, 'dom-aria.json'), JSON.stringify(domReport, null, 2) + '\n')
-  checks.domAria = domReport.pass
+  // wechat copy view visible text scan (copy preview/code excluded)
+  await clickNav('article')
+  await selectArticle(a1Title)
+  await openPublishFromDetail()
+  await selectChannel('wechat')
+  await evalJs(`document.querySelector('[data-pcw-wechat-prepare]')?.click()`)
+  await waitFor(`Boolean(document.querySelector('[data-pcw-copy-preview]'))`, 25000)
+  const copyCheck = await collectInfo('wechat-copy', '[data-pcw-panel="main"]')
+  domChecks.push({ ...copyCheck, view: 'wechat-copy' })
+  const r9Extra = []
 
-  // Keyboard audit: skip link -> main; dialog focus trap/Esc/focus return
+  // Keyboard audit: skip link -> 6 nav Tab/Enter -> view primary/form -> copy page -> Gate A/B + cancel/delete dialogs (initial focus, Tab trap, Esc, focus return)
   await reloadReady()
-  const keyboard = { trace: [] }
+  await setTheme('light')
+  const keyboard = { method: 'real CDP Input.dispatchKeyEvent + Input.insertText on isolated DSH profile + Chrome', trace: [] }
   const key = async (k, code, vk, shift = false) => {
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: shift ? 8 : 0 })
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: shift ? 8 : 0, ...(k === 'Enter' ? { text: '\r' } : {}) })
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: shift ? 8 : 0 })
     await sleep(100)
   }
-  await evalJs(`document.querySelector('.pcw-skip-link').focus()`)
+  const kpush = (step, pass, detail = null) => { keyboard.trace.push({ step, pass: Boolean(pass), detail }); return Boolean(pass) }
+  await evalJs(`document.querySelector('[data-pcw-skip-link]').focus()`)
   await sleep(250)
-  const skipFocus = await evalJs(`document.activeElement && document.activeElement.classList.contains('pcw-skip-link')`)
-  const skipRect = await evalJs(`(()=>{const r=document.querySelector('.pcw-skip-link').getBoundingClientRect(); return {top:r.top,left:r.left,width:r.width,height:r.height,focus:document.activeElement===document.querySelector('.pcw-skip-link')};})()`)
+  const skipFocus = await evalJs(`document.activeElement && document.activeElement.matches('[data-pcw-skip-link]')`)
+  const skipRect = await evalJs(`(()=>{const r=document.querySelector('[data-pcw-skip-link]').getBoundingClientRect(); return {top:r.top,left:r.left,width:r.width,height:r.height};})()`)
   const skipVisible = skipRect.top >= 0 && skipRect.width > 0 && skipRect.height > 0
   await key('Enter', 'Enter', 13)
   const mainFocused = await evalJs(`document.activeElement && document.activeElement.id === 'pcw-main-content'`)
-  keyboard.trace.push({ step: 'skip-link-focus', pass: skipFocus && skipVisible, detail: skipRect }, { step: 'skip-link-enter-main', pass: mainFocused })
-  // keyboard focus visible outline check on nav
+  kpush('skip-link-focus', skipFocus && skipVisible, skipRect)
+  kpush('skip-link-enter-main', mainFocused, { activeId: await evalJs(`document.activeElement?.id || null`) })
   await evalJs(`document.querySelector('[data-pcw-nav="dashboard"]').focus()`)
   const focusOutline = await evalJs(`(()=>{const el=document.activeElement; const cs=getComputedStyle(el); return {outlineStyle:cs.outlineStyle,outlineWidth:cs.outlineWidth,outlineColor:cs.outlineColor,matches:el.matches(':focus-visible')};})()`)
-  keyboard.trace.push({ step: 'focus-visible-outline', pass: focusOutline.matches && focusOutline.outlineStyle !== 'none' && parseFloat(focusOutline.outlineWidth) > 0, detail: focusOutline })
-  keyboard.checks = { skipFocus, skipVisible, mainFocused, focusOutline }
-  keyboard.pass = keyboard.trace.every((t) => t.pass)
+  kpush('focus-visible-outline', focusOutline.matches && focusOutline.outlineStyle !== 'none' && parseFloat(focusOutline.outlineWidth) > 0, focusOutline)
+  await key('Enter', 'Enter', 13)
+  await waitFor(`Boolean(document.querySelector('[data-pcw-view="dashboard"]'))`, 3000)
+  for (const next of ['ideas', 'pipeline', 'article', 'publish', 'channels']) {
+    await key('Tab', 'Tab', 9)
+    const focused = await evalJs(`document.activeElement?.getAttribute('data-pcw-nav') || null`)
+    await key('Enter', 'Enter', 13)
+    const viewOk = await waitFor(`Boolean(document.querySelector('[data-pcw-view="${next}"]'))`, 3000)
+    kpush(`nav-tab-enter-${next}`, focused === next && viewOk, { focused, viewOk })
+  }
+  // view primary action via Enter (article detail -> publish)
+  await clickNav('article')
+  await selectArticle(a1Title)
+  await evalJs(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>(x.textContent||'').trim()==='打开发布执行'); if(b){b.focus(); return true;} return false;})()`)
+  await key('Enter', 'Enter', 13)
+  const primaryOk = await waitFor(`Boolean(document.querySelector('[data-pcw-view="publish"]'))`, 4000)
+  kpush('view-primary-button-enter-open-publish', primaryOk)
+  // form input + Tab + Enter adds external link
+  await clickNav('article')
+  await selectArticle(a1Title)
+  await evalJs(`document.querySelector('#pcw-link-label').focus()`)
+  const labelFocused = await evalJs(`document.activeElement?.id === 'pcw-link-label'`)
+  await cdp.send('Input.insertText', { text: '键盘新增链接' })
+  await key('Tab', 'Tab', 9)
+  const urlFocused = await evalJs(`document.activeElement?.id === 'pcw-link-url'`)
+  await cdp.send('Input.insertText', { text: 'https://example.test/keyboard-link' })
+  await key('Tab', 'Tab', 9)
+  const addFocused = await evalJs(`(document.activeElement?.textContent || '').trim() === '添加外部链接'`)
+  await key('Enter', 'Enter', 13)
+  const linkAdded = await waitFor(`Boolean([...document.querySelectorAll('[data-pcw-links-panel] li')].find(li => li.textContent.includes('键盘新增链接')))`, 8000)
+  kpush('form-input-tab-enter-add-link', labelFocused && urlFocused && addFocused && linkAdded, { labelFocused, urlFocused, addFocused, linkAdded })
+  // copy page via keyboard Enter on 复制富文本
+  await openPublishFromDetail()
+  await selectChannel('wechat')
+  await evalJs(`document.querySelector('[data-pcw-wechat-prepare]')?.click()`)
+  await waitFor(`Boolean(document.querySelector('[data-pcw-copy-rich]'))`, 25000)
+  await evalJs(`document.querySelector('[data-pcw-copy-rich]').focus()`)
+  const copyFocused = await evalJs(`document.activeElement?.matches('[data-pcw-copy-rich]')`)
+  await key('Enter', 'Enter', 13)
+  const copyNoticeOk = await waitFor(`Boolean(document.querySelector('[data-pcw-copy-notice]'))`, 5000)
+  kpush('copy-page-copy-rich-enter', copyFocused && copyNoticeOk, { copyFocused, copyNoticeOk })
+  // Gate A dialog keyboard: initial focus, Tab trap x6, Esc, focus return
+  await openGateDialog(a2Title, 'A')
+  const gateAKeyboardInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-confirm-dialog="A"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), initialInside:d.contains(a)};})()`)
+  const gateADialogScan = await collectInfo('dialog-gate-a', '[data-pcw-confirm-dialog="A"]')
+  r9Extra.push(gateADialogScan)
+  const gateATabs = []
+  for (let i = 0; i < 6; i += 1) {
+    await key('Tab', 'Tab', 9)
+    gateATabs.push(await evalJs(`document.querySelector('[data-pcw-confirm-dialog="A"]')?.contains(document.activeElement) || false`))
+  }
+  await key('Escape', 'Escape', 27)
+  await sleep(250)
+  const gateAClosedKb = await evalJs(`!document.querySelector('[data-pcw-confirm-dialog="A"]')`)
+  const gateAReturnKb = await evalJs(`Boolean(document.activeElement && document.activeElement.getAttribute('data-pcw-gate-trigger') !== null)`)
+  kpush('dialog-gate-a-keyboard', gateAKeyboardInfo.role === 'dialog' && gateAKeyboardInfo.modal === 'true' && gateAKeyboardInfo.labelledby && gateAKeyboardInfo.describedby && gateAKeyboardInfo.initialInside && gateATabs.every(Boolean) && gateAClosedKb && gateAReturnKb, { ...gateAKeyboardInfo, tabsInside: gateATabs.every(Boolean), escaped: gateAClosedKb, focusReturned: gateAReturnKb })
+  // Gate B dialog keyboard
+  await openGateDialog('T13 浏览器发布文章B', 'B')
+  const gateBKeyboardInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-confirm-dialog="B"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), warning:Boolean(d.querySelector('[data-pcw-confirm-warning]')), initialInside:d.contains(a)};})()`)
+  const gateBDialogScan = await collectInfo('dialog-gate-b', '[data-pcw-confirm-dialog="B"]')
+  r9Extra.push(gateBDialogScan)
+  const gateBTabs = []
+  for (let i = 0; i < 6; i += 1) {
+    await key('Tab', 'Tab', 9)
+    gateBTabs.push(await evalJs(`document.querySelector('[data-pcw-confirm-dialog="B"]')?.contains(document.activeElement) || false`))
+  }
+  await key('Escape', 'Escape', 27)
+  await sleep(250)
+  const gateBClosedKb = await evalJs(`!document.querySelector('[data-pcw-confirm-dialog="B"]')`)
+  const gateBReturnKb = await evalJs(`Boolean(document.activeElement && document.activeElement.getAttribute('data-pcw-gate-trigger') !== null)`)
+  kpush('dialog-gate-b-keyboard', gateBKeyboardInfo.role === 'dialog' && gateBKeyboardInfo.modal === 'true' && gateBKeyboardInfo.labelledby && gateBKeyboardInfo.describedby && gateBKeyboardInfo.warning && gateBKeyboardInfo.initialInside && gateBTabs.every(Boolean) && gateBClosedKb && gateBReturnKb, { ...gateBKeyboardInfo, tabsInside: gateBTabs.every(Boolean), escaped: gateBClosedKb, focusReturned: gateBReturnKb })
+  // cancel publication dialog keyboard
+  await selectArticle(a2Title)
+  await openPublishFromDetail()
+  await selectChannel('site-vitepress')
+  await waitFor(`Boolean(document.querySelector('[data-pcw-publication-cancel]'))`, 8000)
+  await evalJs(`document.querySelector('[data-pcw-publication-cancel]').focus()`)
+  await key('Enter', 'Enter', 13)
+  await waitFor(`Boolean(document.querySelector('[data-pcw-action-dialog="cancel-publication"]'))`, 4000)
+  const cancelKbInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-action-dialog="cancel-publication"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), initialInside:d.contains(a)};})()`)
+  const cancelScan = await collectInfo('dialog-cancel-publication', '[data-pcw-action-dialog="cancel-publication"]')
+  r9Extra.push(cancelScan)
+  await key('Tab', 'Tab', 9)
+  const cancelTabInside = await evalJs(`document.querySelector('[data-pcw-action-dialog="cancel-publication"]')?.contains(document.activeElement) || false`)
+  await key('Escape', 'Escape', 27)
+  await sleep(250)
+  const cancelClosedKb = await evalJs(`!document.querySelector('[data-pcw-action-dialog="cancel-publication"]')`)
+  const cancelReturnKb = await evalJs(`Boolean(document.activeElement && document.activeElement.hasAttribute('data-pcw-publication-cancel'))`)
+  kpush('dialog-cancel-publication-keyboard', cancelKbInfo.role === 'dialog' && cancelKbInfo.modal === 'true' && cancelKbInfo.labelledby && cancelKbInfo.describedby && cancelKbInfo.initialInside && cancelTabInside && cancelClosedKb && cancelReturnKb, { ...cancelKbInfo, tabInside: cancelTabInside, escaped: cancelClosedKb, focusReturned: cancelReturnKb })
+  // delete link dialog keyboard
+  await clickNav('article')
+  await selectArticle(a1Title)
+  await evalJs(`document.querySelector('[data-pcw-links-panel] [data-pcw-link-delete]').focus()`)
+  await key('Enter', 'Enter', 13)
+  await waitFor(`Boolean(document.querySelector('[data-pcw-action-dialog="delete-link"]'))`, 4000)
+  const deleteKbInfo = await evalJs(`(()=>{const d=document.querySelector('[data-pcw-action-dialog="delete-link"]'); const a=document.activeElement; return {role:d.getAttribute('role'), modal:d.getAttribute('aria-modal'), labelledby:Boolean(d.getAttribute('aria-labelledby')), describedby:Boolean(d.getAttribute('aria-describedby')), initialInside:d.contains(a)};})()`)
+  const deleteScan = await collectInfo('dialog-delete-link', '[data-pcw-action-dialog="delete-link"]')
+  r9Extra.push(deleteScan)
+  await key('Tab', 'Tab', 9)
+  const deleteTabInside = await evalJs(`document.querySelector('[data-pcw-action-dialog="delete-link"]')?.contains(document.activeElement) || false`)
+  await key('Escape', 'Escape', 27)
+  await sleep(250)
+  const deleteClosedKb = await evalJs(`!document.querySelector('[data-pcw-action-dialog="delete-link"]')`)
+  const deleteReturnKb = await evalJs(`Boolean(document.activeElement && document.activeElement.hasAttribute('data-pcw-link-delete'))`)
+  const linkKeptKb = await evalJs(`Boolean(document.querySelector('[data-pcw-links-panel]') && document.querySelector('[data-pcw-links-panel]').textContent.includes('已有参考'))`)
+  kpush('dialog-delete-link-keyboard', deleteKbInfo.role === 'dialog' && deleteKbInfo.modal === 'true' && deleteKbInfo.labelledby && deleteKbInfo.describedby && deleteKbInfo.initialInside && deleteTabInside && deleteClosedKb && deleteReturnKb && linkKeptKb, { ...deleteKbInfo, tabInside: deleteTabInside, escaped: deleteClosedKb, focusReturned: deleteReturnKb, linkKept: linkKeptKb })
+  keyboard.checks = { skipFocus, skipVisible, mainFocused, navTabEnter: keyboard.trace.filter((t) => t.step.startsWith('nav-tab-enter-')).every((t) => t.pass), dialogs: keyboard.trace.filter((t) => t.step.startsWith('dialog-')).every((t) => t.pass), focusOutline }
+  keyboard.pass = keyboard.trace.length >= 15 && keyboard.trace.every((t) => t.pass)
   fs.writeFileSync(path.join(reportsDir, 'keyboard.json'), JSON.stringify(keyboard, null, 2) + '\n')
   checks.keyboard = keyboard.pass
+
+  const dialogChecks = {
+    gateA: checks.gateA,
+    gateB_wide: checks.gateB_wide,
+    cancelPublication: checks.cancelPublication,
+    deleteLink: checks.deleteLink,
+  }
+  const dialogOk = (d) => Boolean(d && d.role === 'dialog' && d.modal === 'true' && d.labelledby && d.describedby && d.initialInside)
+  const dialogPass = dialogOk(dialogChecks.gateA) && dialogOk(dialogChecks.gateB_wide) && dialogOk(dialogChecks.cancelPublication) && dialogOk(dialogChecks.deleteLink) && checks.gateA.tabStaysInside === true && checks.gateA.closedByEsc === true && checks.gateA.focusReturned === true && checks.gateB_wide.closedByEsc === true
+  const r9Hits = [...domChecks.flatMap((c) => c.visibleForbiddenHits), ...r9Extra.flatMap((c) => c.visibleForbiddenHits)]
+  const liveAggregate = { roleStatus: domChecks.reduce((n, c) => n + c.roleStatusCount, 0), roleAlert: domChecks.reduce((n, c) => n + c.roleAlertCount, 0), ariaBusy: domChecks.reduce((n, c) => n + c.ariaBusyCount, 0), ariaPressed: domChecks.reduce((n, c) => n + c.ariaPressedCount, 0), ariaCurrentPage: domChecks.reduce((n, c) => n + c.ariaCurrentPageCount, 0), ariaBusyLoadingStateVerified: checks.loadingDashboard === true && checks.loadingArticle === true, roleAlertErrorStateVerified: checks.errorRetryRecovered === true }
+  const domReport = {
+    checks: domChecks,
+    copyPreviewExempt: 'WechatCopyPage user HTML preview excluded from panel heading/R9 scans (PRD R9 allowlist: user content)',
+    r9VisibleTextScan: { forbiddenPattern: visibleForbidden.source, allowlist: ['http(s) URLs are secondary metadata (PRD R9 allowlist)', 'data/value/id/class/href/title attributes not in visible text', 'pre/code/LogViewer/CodeBlock/copy preview/AI textarea excluded'], scannedViews: domChecks.map((c) => c.view), scannedDialogs: r9Extra.map((c) => c.label), hits: r9Hits, pass: r9Hits.length === 0 },
+    liveRegions: liveAggregate,
+    dialogs: dialogChecks,
+    dialogChecksPass: dialogPass,
+    pass: domChecks.every((c) => c.h1Count === 1 && c.h1Text === '内容工作台' && c.landmarks.header && c.landmarks.nav && c.landmarks.main && c.navCurrent && c.namelessButtons === 0 && c.unlabeledControls === 0 && c.tableThWithoutScope === 0 && c.skipLink && c.mainId === 'pcw-main-content' && c.mainTabIndex === '-1' && c.firstFocusableIsSkip && c.buttonsMissingType === 0 && c.visibleForbiddenHits.length === 0) && dialogPass && r9Hits.length === 0 && liveAggregate.roleStatus > 0 && liveAggregate.ariaCurrentPage > 0 && liveAggregate.ariaBusyLoadingStateVerified && liveAggregate.roleAlertErrorStateVerified,
+  }
+  fs.writeFileSync(path.join(reportsDir, 'dom-aria.json'), JSON.stringify(domReport, null, 2) + '\n')
+  checks.domAria = domReport.pass
 
   // pack list report
   const cache = path.join(root, 'npm-cache')
@@ -723,7 +882,7 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
   const extra = actualFiles.filter((f) => !expected.includes(f))
   const manifestItems = items.sort((a, b) => a.file.localeCompare(b.file))
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
-  const manifest = { generatedAt: new Date().toISOString(), commit, baseline: 'a62a57f', fixture: 'deterministic smoke seed: rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only', items: manifestItems }
+  const manifest = { generatedAt: new Date().toISOString(), commit, baseline: 'a62a57f', fixture: 'fixed seed clock (2026-12-18T00:00:00Z) + frozen DB/snapshot timestamps before capture; rich articles + needs_revision + Gate A/B publications + long content; injected states via CDP Fetch only; http(s) URLs allowed as secondary metadata', items: manifestItems }
   fs.writeFileSync(path.join(evidenceDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
   checks.screenshotMatrix = { expected: expected.length, actual: actualFiles.length, items: manifestItems.length, missing, extra, pass: missing.length === 0 && extra.length === 0 && manifestItems.length === 98 }
   checks.manifestDimensions = manifestItems.every((item) => {
@@ -738,22 +897,26 @@ export async function captureUiV2Evidence({ cdp, sleep, root, repo, authUrl, see
 
 > 生成方式：隔离 DSH 0.3.0-rc.3 + headless Chrome CDP（真实浏览器渲染，非 mock）；由 \`PCW_SMOKE_ROOT=... npm run smoke:ui\` 生成/更新。
 
-- 分支/基线：\`ui/v2\`；branch HEAD \`${commit}\`（live bug 基线 \`a62a57f\`，本分支在之上提交 live bug + UI v2）
+- 分支/基线：\`ui/v2\`；证据生成时实现 HEAD \`${commit}\`（\`manifest.commit\` 同值；live bug 基线 \`a62a57f\`；证据元数据提交仅更新 \`docs/ui-v2/**\` 与报告，最终 HEAD 见交付消息；manifest 无法包含自身提交哈希，按生成时可复现实现 HEAD 记录）
 - 生成命令：\`PCW_SMOKE_ROOT=/tmp/pcw-t13-smoke PCW_SMOKE_EVIDENCE_DIR=${path.relative(repo, evidenceDir) || 'docs/ui-v2'} npm run smoke:ui\`
-- Fixture：确定性 seed（隔离 dataDir，不含真实数据/token/PII）：3 篇 T13 文章（修订/发布 Gate A/Gate B）+ 1 篇长内容文章（长标题/长 URL/长 hash/长错误/长评论）+ 评论/外部链接/任务/发布记录；状态注入仅通过 CDP Fetch 拦截 \`/content-api/*\`（不新增接口）。
-- 主题：隔离 profile 的 \`ui-theme\` 设置 preference=system；由 CDP 模拟系统 prefers-color-scheme（light/dark）触发 DSH ThemeRuntime 真实解析并应用配色（不手写 class/token 注入）；CSS 仅消费真实 \`--dsw-*\` token，无需刷新页面。
+- Fixture：固定时钟 seed（\`2026-12-18T00:00:00Z\`）+ 证据采集前冻结隔离 DB created/updated 时间戳与快照 created_at；3 篇 T13 文章（修订/发布 Gate A/Gate B）+ 1 篇长内容文章（长标题/长 URL/长 hash/长错误/长评论）+ 评论/外部链接/任务/发布记录；状态注入仅通过 CDP Fetch 拦截 \`/content-api/*\`（不新增接口）；JobLog 折叠展示（不进入核心截图可见文本）。复跑确定性实测见 \`determinism-probe.json\`：98 张中 90 张字节一致，8 张差异为 Gate A/B 弹窗摘要有效期（宿主实时 TTL）与 toast-success 过渡帧；复跑以 98 文件名/尺寸/bytes/sha256 manifest + 关键 DOM 断言比对，不宣称完全字节确定。
+- 截图质量：核心 7 视图（含 wechat-copy）截图前统一滚动到视图顶部/关闭残留 Toast，保留 DSH 侧栏与面板 header/nav；\`view-wechat-copy-wide-light\` 可见 header/nav + 复制页预览；长内容状态按长标题/长 URL/长错误布局截图；备份列表用「快照 N」+ title 原始 id，避免原始枚举/时间戳进入可见文本。
+- 主题/对比度：隔离 profile \`cordis.patch.yml\` 配置 \`ui-theme\` preference=system；CDP \`Emulation.setEmulatedMedia\` 模拟系统 prefers-color-scheme（light/dark）由 DSH ThemeRuntime 真实解析并应用 \`body[data-ds-dark-theme]\` 与 token（无 body class/colorScheme 手动注入）；contrast 采样前断言 body attr 与主题一致、采样过程中不 reload 重置；\`reports/contrast.json\` 记录 themeEvidence（dark/pref/切换方式）、darkLightDifferingCount=16/16、primaryButtonDark 真值（暗色 fg/layers/ratio≥4.5）、16 项×亮暗全过；主按钮改 \`--dsw-alias-label-primary-foreground\`（旧 \`--dsw-alias-label-on-color\` 负控红）。CSS 仅消费真实 \`--dsw-*\` token。
 - 语言：插件页 zh/en 通过隔离 Chrome 的 navigator 语言（en-US/en）在新页面加载时切换（隔离 profile 无持久 locale 偏好），分别截图插件页与详情页。
 - 视口：wide=1440×1000、narrow360=360×800、narrow480=480×900；图标 24/32/48px 从真实插件页图标等比裁剪（manifest 记录实际尺寸/sha256）。
-- 截图矩阵：98 张（核心视图 42 + 状态/交互 42 + 元数据/图标 14）；逐文件映射见 \`manifest.json\`，机器可读证据见 \`reports/\`。
-- R7/AC-BUG-02：\`npm run probe:dsh-lossless\` 通过 Electron Node 加载本机 DSH 0.3.0-rc.3 app.asar 的 \`@deepseek-ai/dsh-util-values\` \`snapshotJsonValue/isJsonValue\` 与 \`@deepseek-ai/dsh-tools\` \`validateJsonSchemaValue\`：旧 baseline \`note: undefined\` snapshot=undefined/isJson=false/validateViolations=\"output\" must be a lossless JSON object；修复输出 snapshot 有值/isJson=true/无 violation；输出见 \`reports/dsh-lossless-probe.json\`。
-- R3：src/client 字面 style 双花括号计数 0、无任何动态 style 属性调用点（动态白名单使用集合为空，报告即空表；未引入 cssVars 调用），静态测试断言 + 注入视觉 style 负控红。
-- 组件映射：Button/IconButton → src/client/components/Button.jsx / IconButton.jsx（全部视图/弹窗/Toast 使用，业务文件 0 裸 button）；Card/Section/Tag/Badge/Table/FormField/Input/Select/Textarea/Dialog/ConfirmDialog/Toast/InlineNotice/Skeleton/EmptyState/ErrorState/LogViewer/CodeBlock/DescriptionList → src/client/ui.jsx（Table 用于选题池，DescriptionList 用于文章详情/发布记录/渠道，CodeBlock/LogViewer 用于 Gate A 结果与任务日志，ConfirmDialog/ActionDialog 用于 Gate A/B、取消发布、删除链接）；静态契约 test/contract/ui-v2-static.test.mjs + smoke 截图覆盖。
-- 自动化命令（本地已验证，退出码均 0）：\`npm test\` 184/184（unit 126 + contract 20 + integration 34 + security 4；suite-guard unchanged）、嵌入 Node 24 全量 184/184、\`npm run test:e2e\` 2/2、\`npm run build:client\`×2 sha256 \`${crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, 'dist/client.js'))).digest('hex')}\` 一致、\`npm run probe:dsh\` 全 true、\`npm run probe:meta\` ok、\`npm run check:independence\` / \`npm run test:secret-scan\` 75/0、\`npm pack --dry-run --json\` ${packReport.count} files / ${packReport.bytes} B、\`npm run smoke:ui\` 绿 + \`npm run check:ui-evidence\` ok。
+- 截图矩阵：98 张（核心视图 42 + 状态/交互 42 + 元数据/图标 14）；逐文件映射见 \`manifest.json\`（顶层 {generatedAt,commit,baseline,fixture,items}，items 按 file 排序 98 项，含 view/state/theme/viewport{width,height}/viewportName/assertions/bytes/width/height/sha256 + fixture/smokeStep），机器可读证据见 \`reports/\`。
+- R7/AC-BUG-02：\`npm run probe:dsh-lossless\`（exit 0）通过 Electron Node 加载本机 DSH 0.3.0-rc.3 app.asar 的 \`@deepseek-ai/dsh-util-values\` \`snapshotJsonValue/isJsonValue\` 与 \`@deepseek-ai/dsh-tools\` \`validateJsonSchemaValue\`（记录版本/模块绝对路径/命令/exitCode 0）：旧 baseline \`note: undefined\` snapshotDefined=false/isJsonValue=false/validateViolations=[\"output\" must be a lossless JSON object]；修复后真实 \`content_list_channels\` 输出 snapshot 有值/isJsonValue=true/violations=[]；输出见 \`reports/dsh-lossless-probe.json\`；自写 \`test/helpers/dsh-lossless.mjs\` 仅作 18 工具全扫/回归补充，不冒充 DSH 校验器。
+- R3：src/client 字面 style 双花括号计数 0、无任何动态 style 属性调用点（动态白名单使用集合为空，报告即空表；未引入 cssVars helper 调用，sa 已接受 style=0 严于 PRD ≤5），静态测试断言 + 注入视觉 style 负控红。
+- R9 可见文案：共享扫描器 \`scripts/r9-visible-scan.mjs\`（deny 裸枚举/snake/工具名 + URL/技术区 allowlist）被 evidence DOM 扫描与 \`test/unit/r9-visible-scan.test.mjs\` 共用；运行时扫描 6 视图 + 微信复制页 + Gate A/B/取消发布/删除链接弹窗，\`dom-aria.json.r9VisibleTextScan.hits=[]\`，排除 URL/属性/pre/code/textarea/AI prompt/复制页用户 HTML，扫描与负控（注入 \`manual_done\`/\`wechat.prepare\`/\`site-vitepress\`/\`outcome_unknown\`/\`stale\` 必红，合法例外不误杀）。已修残留：outcome_unknown→结果不明；PublishRun manual_done 标题/副标题→手工完成；ChannelSettings source/configKeys→中文/字段名；IDEA_STATUS 补 writing 删 drafting（未知→未知状态）；ChannelsSettings CLI/接口→用户命令；页头数据版本/未变更计数→title 属性；Dashboard 重复需修订徽标→单徽标/源已更新；job.type/job.status/JobLog/ConfirmDialog/版本/来源/备份等中文化原始值保留 data/title/value；JobLog 折叠。detail A1–A10 + B 建议已按 product-lead 审阅改完（删 P1-01 搜索承诺、平台发布归属、--allow-prod、not_applicable/已过期/结果不明、暂未提供、当前版本中文等），detail 静态禁词扫描通过并交 product-lead 复核。
+- 组件映射（如实）：Button/IconButton → components/Button.jsx、IconButton.jsx（全部视图/弹窗/Toast 关闭，业务 0 裸 button）；Card/Badge/Toast/InlineNotice/Skeleton/EmptyState/ErrorBanner/CodeBlock/LogViewer/DescriptionList/Table/Field/TextInput/Select/Textarea/ConfirmDialog/ActionDialog 均在 ui.jsx 或 components 中实现并被页面/组件直接 import 使用（Table→Ideas；DescriptionList→ArticleDetail/PublishRun/ChannelsSettings；CodeBlock/LogViewer→PublishRun/JobLog；ConfirmDialog/ActionDialog→Gate A/B、取消发布、删除链接；Field/TextInput/Select→外部链接表单、发布渠道/回填表单、AI 只读提示词）；Section/Tag/FormField/Input/ErrorState 为 ui.jsx 兼容别名导出（页面实际使用底层 Card/Badge/Field/TextInput/ErrorBanner 等），未直接 import；静态契约 + smoke 截图覆盖。
+- 自动化命令（本地已验证，退出码均 0）：\`npm test\` 186/186（unit 128 + contract 20 + integration 34 + security 4；suite-guard unchanged）、嵌入 Node 24 全量 186/186、\`npm run test:e2e\` 2/2、\`npm run build:client\`×2 sha256 \`${crypto.createHash('sha256').update(fs.readFileSync(path.join(repo, 'dist/client.js'))).digest('hex')}\` 一致、\`npm run probe:dsh\` 全 true、\`npm run probe:meta\` ok（Node \`createRequire.resolve\` 实际解析 \`./locale/zh.json\`、\`./locale/en.json\`、\`./icon\`、\`./client\`、\`./cordis.patch.yml\`，exportsResolveOk=true；pack 测试解包同样解析）、\`npm run probe:dsh-lossless\` ok、\`npm run check:independence\` / \`npm run test:secret-scan\` 75/0、\`npm pack --dry-run --json\` ${packReport.count} files / ${packReport.bytes} B、\`npm run smoke:ui\` 绿 + \`npm run check:ui-evidence\` ok。
 - 隔离与真实环境零触碰：smoke 使用 \`PCW_SMOKE_ROOT\` 下 fake HOME/DSH_HOME/profile t13probe（link 本 worktree，cordis.patch.yml 含 ui-theme preference=system）、临时 dataDir/blogRepoDir、Chrome user-data-dir；运行前后校验真实 \`~/.dsh/personal-content-workbench\`、真实 profile 元数据与真实 \`vitepress-blog\` 保持不变（真实环境预存内容不被创建/修改/删除）；未 push、未 deploy、未执行真实语雀写。
-- 负控：UI v2 负控日志 /tmp/pcw-ui-v2-negative-controls.log 与 T13 原有 3 项负控 + 桥/DOM 负控 + raw-token 脱敏负控（见 /tmp/pcw-t13-smoke/evidence/negative-control* 与 /tmp/pcw-ui-v2-negative-controls.log）；UI v2 追加：旧 \`note: undefined\` 工具测试红、注入 inline style/裸 button 契约红、坏 locale/缺 detail/白名单违规 pack 红、缺截图/仅 light/旧 manifest 验证红、UI 关键语义缺失静态红；均红后还原绿。
-- OBS-20261217-13（P3）：smoke 证据脱敏/扫描已扩展匹配 \`cookie=\`/\`secret=\`/\`Bearer\`/\`Authorization\` 精确值形态并加合成负控（见负控日志）。
-- P1 backlog（本轮全部不做/未实现，不保留半成品，不阻塞准出）：P1-01 选题池/流水线搜索筛选未实现；P1-02 发布执行页内文章选择器未实现；P1-03 快捷导入/新建/删除入口未实现；P1-04 面板内英文 UI 未实现；AC-RESP-03 768 中视口中屏未实现。
-- 可能偏差/已知限制：真实 deploy/push、真实语雀测试 doc、真实 L4 外部步骤未执行（需 owner 逐次授权）；插件页/详情截图基于隔离 DSH 实例；contrast 报告采样代表性元素并对禁用态按 WCAG 豁免；部分空态子区通过同页 fixture 断言（非 98 张矩阵要求单独截图）。
+- 负控（入库 \`docs/ui-v2/negative-controls.md\`，命令/红→绿退出码摘要；原始日志 \`/tmp/pcw-ui-v2-negative-controls.log\` 与 T13 \`/tmp/pcw-t13-smoke/evidence/negative-control*\`）：live bug 旧 note:undefined 红→绿；注入视觉 style/裸 button/无效 token 静态红→绿；aria-modal 首处 true→false 按组件精确断言红→绿（BUG-19）；retry 钩子缺失红→绿；locale export/detail icon/files test 违反 pack 红→绿；缺 OBS-13 cookie/api_key 脱敏单测红→绿；缺 skip-link 静态红→绿；detail 禁词注入红→绿；R9 扫描 deny 模式禁用单测红→绿；证据缺图/仅 light 校验红→原证据绿；T13 原有负控保留。
+- OBS-20261217-13（P3）：smoke 证据脱敏/扫描覆盖 \`token=\`/\`dsh-auth-\`/\`cookie=\`/\`secret=\`/\`api_key=\`/\`access_token=\`/\`Bearer\`/\`Authorization\`，\`test/unit/smoke-redact.test.mjs\` 正负例 + 负控（见负控日志/入库文档）。
+- OBS-UI2-03（PRD v0.4.4/AC-META-03）：隔离 DSH 插件页/详情 zh/en 实际渲染来自插件 \`locale/zh.json\`、\`locale/en.json\` 与 \`detail/DETAIL*.md\` 的 meta.title/description/detail/icon；无 locale/metadata 缺失或损坏时的包名/源码 README fallback（\`metadata-probe.json\` 记录 hasZh/hasEn/hasPkg 与无 README fallback；\`meta.*\` 实测 hasPkg=true、hasReadme=false、无 metadata 诊断/错误）；DSH 插件详情页宿主外壳标准包名标识行 \`dsh-personal-content-workbench\`（hasPkg=true）不在插件可控范围，允许出现、不据此判失败；若 hasPkg=false、标题/描述显示包名或 README 被渲染仍判失败；真实隔离 DSH 截图 \`meta-*\` 齐全。
+- 结构报告：\`reports/keyboard.json\` 15 条真实 CDP 键盘 trace（skip link 聚焦/Enter→main；focus-visible outline；6 导航 Tab/Enter；文章打开发布主按钮 Enter；表单输入 Tab/Enter 添加链接；复制页复制富文本 Enter；Gate A/B/取消发布/删除链接弹窗初始焦点、Tab 陷阱、Esc、焦点归还；取消/删除 0 请求）；\`reports/dom-aria.json\` 6 视图+复制页 h1/h2/landmark/aria-current/label/th scope/按钮 type/唯一 h1/first-focusable-skip-link + 4 类弹窗 role=dialog/aria-modal/labelledby/describedby/初始焦点 + live region（role=status/alert、aria-busy loading、aria-pressed、aria-current）+ R9 扫描；\`reports/overflow.json\` 全 0 溢出。
+- P1-01..04 与 AC-RESP-03 全部未实现（P1 非阻塞，不保留半成品，验收矩阵/README/报告统一口径）：P1-01 选题池/流水线搜索与状态筛选未实现（已移除搜索/筛选代码与文案）；P1-02 发布执行页内文章选择器未实现；P1-03 快捷导入/新建/删除入口未实现；P1-04 面板内英文 UI 未实现；AC-RESP-03 768×900 中视口未实现。流水线窄屏状态筛选条属 P0 响应式 AC-RESP-01，不计入 P1-01。
+- 可能偏差/已知限制：真实 deploy/push、真实语雀测试 doc、真实 L4 外部步骤未执行（需 owner 逐次授权）；插件页/详情截图基于隔离 DSH 实例；contrast 报告采样代表性元素并对禁用态按 WCAG 豁免；8 张动态截图差异原因见 determinism-probe.json；真实 prod 目录在任务前已由外部预存（13:06），本任务前后未改。
 `
   fs.writeFileSync(path.join(evidenceDir, 'evidence.md'), evidence)
   // attach machine-readable validation summary to evidence.md tail

@@ -1,5 +1,49 @@
 {
-  "method": "WCAG 2.1 relative luminance; real DSH light/dark computed styles; backgroundColor layers composited from element to root over white",
+  "method": "WCAG 2.1 relative luminance; real isolated DSH light/dark computed styles sampled after DSH ThemeRuntime applies theme (no page reload after theme switch); backgroundColor layers composited from element to root over white",
+  "themeEvidence": [
+    {
+      "theme": "light",
+      "dark": false,
+      "pref": "system",
+      "switchMethod": "isolated DSH profile ui-theme preference=system + CDP Emulation.setEmulatedMedia prefers-color-scheme (DSH ThemeRuntime applies body attr)"
+    },
+    {
+      "theme": "dark",
+      "dark": true,
+      "pref": "system",
+      "switchMethod": "isolated DSH profile ui-theme preference=system + CDP Emulation.setEmulatedMedia prefers-color-scheme (DSH ThemeRuntime applies body attr)"
+    }
+  ],
+  "darkLightDiffering": [
+    "page-title",
+    "secondary-text",
+    "card-title",
+    "primary-button",
+    "secondary-button",
+    "badge-success",
+    "badge-danger",
+    "badge-warn",
+    "badge-info",
+    "input",
+    "link",
+    "skip-link",
+    "danger-button",
+    "toast",
+    "error-banner",
+    "warning-panel"
+  ],
+  "darkLightDifferingCount": 16,
+  "primaryButtonDark": {
+    "fg": "rgb(15, 17, 21)",
+    "layers": [
+      "rgb(249, 250, 251)",
+      "rgb(21, 21, 23)",
+      "rgb(21, 21, 23)",
+      "rgb(21, 21, 23)"
+    ],
+    "ratio": 18.08,
+    "threshold": 4.5
+  },
   "items": [
     {
       "theme": "light",

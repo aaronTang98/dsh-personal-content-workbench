@@ -89,7 +89,7 @@ export function Dashboard({ state, onRefresh, onOpenArticle, onOpenPublish }) {
                       <div className="pcw-row-between">
                         <Button variant="raw" className="pcw-link-btn" onClick={() => onOpenArticle?.(article.id)}>{article.title}</Button>
                         <div className="pcw-row">
-                          {(article.sourceUpdated || article.status === 'needs_revision') && <Badge tone="danger" dot>需修订</Badge>}
+                          {article.sourceUpdated && article.status !== 'needs_revision' && <Badge tone="danger" dot>源已更新</Badge>}
                           <StatusBadge value={article.status} label={articleStatusLabel(article.status)} />
                         </div>
                       </div>

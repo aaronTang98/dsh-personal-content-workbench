@@ -192,7 +192,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
         </div>
       )}
       {(channelId === 'jianshu' || channelId === 'generic') && (
-        <Card data-pcw-publish-manual="" title="手工渠道导出" subtitle="生成导出包后在平台后台人工粘贴/发布，再回填最终文章 URL（状态 manual_done）；界面不提供平台账号/Cookie/密钥。">
+        <Card data-pcw-publish-manual="" title="手工渠道导出（手工完成）" subtitle="生成导出包后在平台后台人工粘贴/发布，再回填最终文章 URL；回填后记录为手工完成。界面不提供平台账号/Cookie/密钥。">
           <div className="pcw-row">
             <Button variant="primary" disabled={busy || !articleId} loading={busy} onClick={prepareManual} data-pcw-manual-prepare="">生成手工导出包</Button>
             {busy && <Spinner label="正在生成导出包…" />}
@@ -218,7 +218,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
         </Card>
       )}
       {article && channelId !== 'site-vitepress' && (
-        <Card data-pcw-publish-mark="" title="发布后回填链接（manual_done）" subtitle="人工在平台发布后，把最终文章 URL 回填到此处；仅接受 http/https 链接，不写入任何账号/密钥。">
+        <Card data-pcw-publish-mark="" title="发布后回填链接（手工完成）" subtitle="人工在平台发布后，把最终文章 URL 回填到此处；仅接受 http/https 链接，不写入任何账号/密钥。">
           <div className="pcw-form-grid">
             <Field label="已发布文章 URL" htmlFor="pcw-mark-url" hint="必填，以 http:// 或 https:// 开头">
               <TextInput id="pcw-mark-url" type="url" placeholder="https://..." value={markUrl} onChange={(event) => setMarkUrl(event.target.value)} data-pcw-mark-url="" />
@@ -269,7 +269,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                       <dt>更新时间</dt><dd>{formatTime(publication.updatedAt)}</dd>
                     </dl>
                     {publication.error && <InlineNotice tone="danger" role="alert">错误：{publication.error}</InlineNotice>}
-                    {publication.outcomeUnknown && <InlineNotice tone="warn">结果不明（outcome_unknown）：请核对目标实际状态后再重试。</InlineNotice>}
+                    {publication.outcomeUnknown && <InlineNotice tone="warn">结果不明：请核对目标实际状态后再重试。</InlineNotice>}
                     <div className="pcw-row">
                       {publication.gateAChallengeAvailable && (
                         <Button variant="primary" size="sm" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); setDialogGate('A') }}>Gate A 确认</Button>
@@ -277,7 +277,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                       {publication.gateBChallengeAvailable && (
                         <Button variant="primary" size="sm" disabled={busy} onClick={() => { onSelectPublication?.(publication.id); setDialogGate('B') }}>Gate B 确认</Button>
                       )}
-                      {['pending', 'failed'].includes(publication.status) && pendingCancelId !== publication.id && (
+                      {['pending', 'failed'].includes(publication.status) && (
                         <Button size="sm" variant="danger" disabled={busy} data-pcw-publication-cancel="" onClick={() => setPendingCancelId(publication.id)}>取消发布</Button>
                       )}
                       <Button size="sm" variant="ghost" onClick={() => onSelectPublication?.(publication.id)}>选择</Button>
@@ -288,7 +288,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
                         <CodeBlock>{JSON.stringify(publication.gateAResult, null, 2)}</CodeBlock>
                       </details>
                     )}
-                    {publication.latestJobId && <JobLog api={api} jobId={publication.latestJobId} />}
+                    {publication.latestJobId && <details data-pcw-job-log-details=""><summary>查看任务日志</summary><JobLog api={api} jobId={publication.latestJobId} /></details>}
                   </div>
                 )
               })}
@@ -312,7 +312,7 @@ export function PublishRun({ api, state, articleId, publicationId, onSelectPubli
           />
         )
       })()}
-      {activeJobId && <JobLog api={api} jobId={activeJobId} />}
+      {activeJobId && <details data-pcw-job-log-details=""><summary>查看任务日志</summary><JobLog api={api} jobId={activeJobId} /></details>}
       {dialogGate && selectedPublication && (
         <ConfirmDialog
           api={api}

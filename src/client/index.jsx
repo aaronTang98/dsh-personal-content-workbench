@@ -45,7 +45,7 @@ function phaseText(state) {
   if (state.phase === 'loading') return '正在加载状态…'
   if (state.phase === 'error') return '状态加载失败'
   if (state.phase === 'stale') return '刷新失败，展示上次数据'
-  return state.notModifiedCount > 0 ? `已同步（数据未变更 ${state.notModifiedCount} 次）` : '已同步'
+  return '已同步'
 }
 
 export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 2500, fetchImpl } = {}) {
@@ -128,8 +128,8 @@ export function WorkbenchPanel({ initialView = 'dashboard', pollIntervalMs = 250
           </div>
           <div className="pcw-shell-status">
             <a className="pcw-skip-link" href="#pcw-main-content" data-pcw-skip-link="">跳到主要内容</a>
-            <span className="pcw-phase" data-pcw-state-phase={state.phase}>
-              {phaseText(state)}{state.phase === 'ready' && state.data?.revision !== undefined ? ` · 数据版本 ${state.data.revision}` : ''}
+            <span className="pcw-phase" data-pcw-state-phase={state.phase} title={state.phase === 'ready' ? `数据版本 ${state.data?.revision ?? '—'} · 未变更 ${state.notModifiedCount} 次` : undefined}>
+              {phaseText(state)}
             </span>
             <Button variant="secondary" data-pcw-refresh="" onClick={refresh}>刷新状态</Button>
           </div>

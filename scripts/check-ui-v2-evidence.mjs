@@ -35,6 +35,9 @@ let manifest = null
 try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) } catch (error) { problems.push(`manifest unreadable: ${error.message}`) }
 if (manifest) {
   for (const top of ['generatedAt', 'commit', 'baseline', 'fixture', 'items']) if (!(top in manifest)) problems.push(`manifest missing top-level ${top}`)
+  if (!/^[0-9a-f]{40}$/.test(String(manifest.commit || ''))) problems.push('manifest commit must be 40-hex')
+  else { const anc = spawnSync('git', ['merge-base', '--is-ancestor', manifest.commit, 'HEAD'], { cwd: path.resolve(dir, '../..') }); if (anc.status !== 0) problems.push(`manifest commit ${manifest.commit} is not an ancestor of HEAD`) }
+  if (!fs.existsSync(path.join(dir, 'determinism-probe.json'))) problems.push('missing determinism-probe.json')
   if (!Array.isArray(manifest.items) || manifest.items.length !== 98) problems.push(`manifest items != 98 (${manifest.items?.length})`)
   const seen = new Set()
   const sortedFiles = (manifest.items ?? []).map((i) => i.file)
@@ -68,11 +71,31 @@ for (const report of ['contrast.json', 'dom-aria.json', 'keyboard.json', 'overfl
     if (report === 'keyboard.json' && data.pass !== true) problems.push('keyboard report not pass')
     if (report === 'overflow.json' && data.allNoOverflow !== true) problems.push('overflow report not pass')
     if (report === 'pack-list.json' && data.pass !== true) problems.push('pack-list report not pass')
-    if (report === 'metadata-probe.json' && data.ok !== true) problems.push('metadata-probe not ok')
-    if (report === 'dom-aria.json' && data.r9VisibleTextScan && data.r9VisibleTextScan.pass !== true) problems.push('R9 visible text scan not pass')
+    if (report === 'metadata-probe.json') {
+      if (data.ok !== true) problems.push('metadata-probe not ok')
+      if (!data.locales || !data.locales.zh || !data.locales.en) problems.push('metadata-probe locales missing')
+      if (data.checks?.exportsResolveOk !== true) problems.push('metadata-probe Node exports resolve not verified')
+    }
+    if (report === 'dom-aria.json') {
+      if (data.pass !== true) problems.push('dom-aria not pass')
+      if (!data.r9VisibleTextScan || data.r9VisibleTextScan.pass !== true || (data.r9VisibleTextScan.hits || []).length !== 0) problems.push('R9 visible text scan not pass')
+      if (!data.dialogs || data.dialogChecksPass !== true) problems.push('dialog ARIA checks not pass')
+      if (!data.liveRegions || data.liveRegions.roleStatus < 1 || data.liveRegions.ariaBusyLoadingStateVerified !== true || data.liveRegions.roleAlertErrorStateVerified !== true) problems.push('live region checks incomplete')
+    }
+    if (report === 'keyboard.json') {
+      if (!Array.isArray(data.trace) || data.trace.length < 15 || data.pass !== true) problems.push('keyboard trace incomplete')
+      for (const requiredStep of ['skip-link-focus', 'skip-link-enter-main', 'nav-tab-enter-ideas', 'nav-tab-enter-pipeline', 'nav-tab-enter-article', 'nav-tab-enter-publish', 'nav-tab-enter-channels', 'view-primary-button-enter-open-publish', 'form-input-tab-enter-add-link', 'copy-page-copy-rich-enter', 'dialog-gate-a-keyboard', 'dialog-gate-b-keyboard', 'dialog-cancel-publication-keyboard', 'dialog-delete-link-keyboard']) if (!(data.trace || []).some((t) => t.step === requiredStep && t.pass === true)) problems.push(`keyboard missing pass step ${requiredStep}`)
+    }
+    if (report === 'contrast.json') {
+      if (data.pass !== true) problems.push('contrast not pass')
+      if (!Array.isArray(data.themeEvidence) || data.themeEvidence.length !== 2) problems.push('contrast themeEvidence missing')
+      if (!(data.darkLightDifferingCount >= 8)) problems.push('contrast dark/light values must differ')
+      if (!data.primaryButtonDark || data.primaryButtonDark.pass === false || !(data.primaryButtonDark.ratio >= 4.5)) problems.push('contrast dark primary button not verified')
+    }
   } catch (error) { problems.push(`report invalid JSON ${report}: ${error.message}`) }
 }
 if (!fs.existsSync(path.join(dir, 'evidence.md'))) problems.push('missing evidence.md')
+if (!fs.existsSync(path.join(dir, 'negative-controls.md'))) problems.push('missing negative-controls.md')
 const losslessReport = path.join(dir, 'reports', 'dsh-lossless-probe.json')
 if (fs.existsSync(losslessReport)) { try { const d = JSON.parse(fs.readFileSync(losslessReport, 'utf8')); if (d.ok !== true) problems.push('dsh-lossless-probe not ok') } catch (e) { problems.push('dsh-lossless-probe invalid JSON') } } else problems.push('missing reports/dsh-lossless-probe.json')
 const textFiles = []

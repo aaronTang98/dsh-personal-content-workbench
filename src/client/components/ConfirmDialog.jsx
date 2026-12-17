@@ -12,7 +12,12 @@ export function ActionDialog({ action = 'action', title, message, confirmLabel =
     const node = dialogRef.current
     const first = node ? node.querySelector('button') : null
     if (first && typeof first.focus === 'function') first.focus()
+    return () => { const prev = previousFocus.current; if (prev && typeof prev.focus === 'function') prev.focus() }
+  }, [])
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return undefined
     const onKeyDown = (event) => {
+      const node = dialogRef.current
       if (event.key === 'Escape' && !busy) { event.preventDefault(); if (typeof onCancel === 'function') onCancel(); return }
       if (event.key !== 'Tab' || !node) return
       const items = [...node.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((item) => !item.disabled)
@@ -23,15 +28,16 @@ export function ActionDialog({ action = 'action', title, message, confirmLabel =
       else if (!event.shiftKey && document.activeElement === lastItem) { event.preventDefault(); firstItem.focus() }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('keydown', onKeyDown); const prev = previousFocus.current; if (prev && typeof prev.focus === 'function') prev.focus() }
+    return () => { document.removeEventListener('keydown', onKeyDown) }
   }, [busy, onCancel])
   if (!title) return null
   const titleId = 'pcw-action-dialog-title'
+  const descId = 'pcw-action-dialog-desc'
   return (
     <div className="pcw-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy && typeof onCancel === 'function') onCancel() }}>
-      <div className="pcw-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} data-pcw-action-dialog={action} data-pcw-action={action} ref={dialogRef}>
+      <div className="pcw-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={message ? descId : undefined} data-pcw-action-dialog={action} data-pcw-action={action} ref={dialogRef}>
         <h2 className="pcw-dialog-title" id={titleId}>{title}</h2>
-        {message && <div className="pcw-muted" id="pcw-action-dialog-desc">{message}</div>}
+        {message && <div className="pcw-muted" id={descId}>{message}</div>}
         <div className="pcw-dialog-actions">
           <Button variant="ghost" data-pcw-action-cancel="" disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
           <Button variant={danger ? 'danger' : 'primary'} data-pcw-action-confirm="" loading={busy} onClick={onConfirm}>{confirmLabel}</Button>

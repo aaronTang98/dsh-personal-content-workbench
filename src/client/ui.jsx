@@ -7,8 +7,8 @@ export { Button, IconButton }
 export const PcwUiContext = React.createContext({ notify: () => {} })
 export function usePcwUi() { return React.useContext(PcwUiContext) }
 
-import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel } from './ui-helpers.js'
-export { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel }
+import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel, credentialSourceLabel, configFieldLabel } from './ui-helpers.js'
+export { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, IDEA_STATUS, TIER_LABEL, CHANNEL_LABEL, GATE_LABEL, LINK_KIND_LABEL, SEVERITY_LABEL, labelOf, articleStatusLabel, taskStatusLabel, publicationStatusLabel, ideaStatusLabel, tierLabel, channelLabel, linkKindLabel, severityLabel, statusTone, formatTime, formatBytes, shortHash, sourceLabel, jobTypeLabel, jobStatusLabel, backupReasonLabel, snapshotFormatLabel, authorLabel, credentialSourceLabel, configFieldLabel }
 
 export function Badge({ tone = 'neutral', children, dot = false, className = '', ...rest }) {
   return (

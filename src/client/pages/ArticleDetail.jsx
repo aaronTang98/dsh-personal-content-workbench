@@ -212,7 +212,7 @@ export function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) 
                       Gate A：{publication.gateAConfirmedAt ? '已确认' : '未确认'} / Gate B：{publication.gateBConfirmedAt ? '已确认' : '未确认'}
                       {publication.deploySha ? ` · 部署 sha ${shortHash(publication.deploySha)}` : ''}
                       {publication.error ? ` · 错误：${publication.error}` : ''}
-                      {publication.outcomeUnknown ? ' · 结果不明（outcome_unknown）' : ''}
+                      {publication.outcomeUnknown ? ' · 结果不明，请核对目标实际状态后再重试' : ''}
                     </div>
                   </li>
                 ))}

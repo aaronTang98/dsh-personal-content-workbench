@@ -1,0 +1,21 @@
+{
+  "method": "two consecutive isolated smoke runs (run1 vs run2) compared by sha256 over 98 PNGs",
+  "total": 98,
+  "identical": 90,
+  "differing": 8,
+  "differingFiles": [
+    "confirm-gate-a-wide-dark.png",
+    "confirm-gate-a-wide-light.png",
+    "confirm-gate-b-narrow360-dark.png",
+    "confirm-gate-b-narrow360-light.png",
+    "confirm-gate-b-wide-dark.png",
+    "confirm-gate-b-wide-light.png",
+    "toast-success-wide-dark.png",
+    "toast-success-wide-light.png"
+  ],
+  "reasons": {
+    "confirm-gate-a/b dialogs": "dialog summary expiry timestamp comes from real host confirmation TTL (host real clock)",
+    "toast-success": "transient toast render frame timing"
+  },
+  "comparisonMethod": "compare by 98 filenames + width/height/bytes/sha256 in manifest + key DOM assertions in reports; not claiming fully byte-identical"
+}

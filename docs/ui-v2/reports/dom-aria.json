@@ -1,7 +1,7 @@
 {
   "checks": [
     {
-      "view": "dashboard",
+      "label": "dashboard",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -17,10 +17,18 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "dashboard"
     },
     {
-      "view": "ideas",
+      "label": "ideas",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -36,10 +44,18 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "ideas"
     },
     {
-      "view": "pipeline",
+      "label": "pipeline",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -55,10 +71,18 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 9,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "pipeline"
     },
     {
-      "view": "article",
+      "label": "article",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -74,10 +98,18 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "article"
     },
     {
-      "view": "publish",
+      "label": "publish",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -93,10 +125,18 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "publish"
     },
     {
-      "view": "channels",
+      "label": "channels",
       "h1Count": 1,
       "h1Text": "内容工作台",
       "h2Count": 1,
@@ -112,13 +152,126 @@
       "skipLink": true,
       "mainId": "pcw-main-content",
       "mainTabIndex": "-1",
-      "visibleForbiddenHits": []
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 0,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "channels"
+    },
+    {
+      "label": "wechat-copy",
+      "h1Count": 1,
+      "h1Text": "内容工作台",
+      "h2Count": 1,
+      "landmarks": {
+        "header": true,
+        "nav": true,
+        "main": true
+      },
+      "navCurrent": true,
+      "namelessButtons": 0,
+      "unlabeledControls": 0,
+      "tableThWithoutScope": 0,
+      "skipLink": true,
+      "mainId": "pcw-main-content",
+      "mainTabIndex": "-1",
+      "firstFocusableIsSkip": true,
+      "buttonsMissingType": 0,
+      "roleStatusCount": 2,
+      "roleAlertCount": 0,
+      "ariaBusyCount": 0,
+      "ariaPressedCount": 0,
+      "ariaCurrentPageCount": 1,
+      "visibleForbiddenHits": [],
+      "view": "wechat-copy"
     }
   ],
+  "copyPreviewExempt": "WechatCopyPage user HTML preview excluded from panel heading/R9 scans (PRD R9 allowlist: user content)",
   "r9VisibleTextScan": {
-    "forbiddenPattern": "\b(?:needs_revision|in_review|manual_done|site-vitepress|jianshu|generic|gate_a|gate_b|wechat|adapter|skeleton|stale|blocked|todo|doing|review|done|published|pending|failed|cancelled|drafting|outline|archived|preflight_failed|confirm_invalid|content_[a-z_]+)\b|version_[a-z0-9_-]+",
-    "pass": true,
-    "hits": []
+    "forbiddenPattern": "\\b(?:idea|outline|drafting|in_review|ready|publishing|published|needs_revision|archived|writing|dropped|pending|queued|draft_pushed|failed|stale|not_applicable|manual_done|cancelled|todo|doing|blocked|review|done|revise|content|site|export|manual|draft_push|site-vitepress|wechat|jianshu|generic|manual-export|auto|draft|wechat\\.prepare|manual-export\\.prepare|site\\.preview_build|site\\.sync_build|site\\.deploy|yuque\\.refresh|running|succeeded|interrupted|external|requirement|engineering|block|warn|info|dsh|file|legacy-file|none|preset|outcome_unknown|outcomeUnknown|sourceUpdated|staleChannels|version_[a-z0-9_-]+|content_[a-z_]+)\\b",
+    "allowlist": [
+      "http(s) URLs are secondary metadata (PRD R9 allowlist)",
+      "data/value/id/class/href/title attributes not in visible text",
+      "pre/code/LogViewer/CodeBlock/copy preview/AI textarea excluded"
+    ],
+    "scannedViews": [
+      "dashboard",
+      "ideas",
+      "pipeline",
+      "article",
+      "publish",
+      "channels",
+      "wechat-copy"
+    ],
+    "scannedDialogs": [
+      "dialog-gate-a",
+      "dialog-gate-b",
+      "dialog-cancel-publication",
+      "dialog-delete-link"
+    ],
+    "hits": [],
+    "pass": true
   },
+  "liveRegions": {
+    "roleStatus": 2,
+    "roleAlert": 0,
+    "ariaBusy": 0,
+    "ariaPressed": 9,
+    "ariaCurrentPage": 7,
+    "ariaBusyLoadingStateVerified": true,
+    "roleAlertErrorStateVerified": true
+  },
+  "dialogs": {
+    "gateA": {
+      "role": "dialog",
+      "modal": "true",
+      "labelledby": true,
+      "describedby": true,
+      "summary": true,
+      "target": true,
+      "impact": true,
+      "initialInside": true,
+      "triggerFocused": true,
+      "tabStaysInside": true,
+      "closedByEsc": true,
+      "focusReturned": true,
+      "confirmRequests": 0
+    },
+    "gateB_wide": {
+      "role": "dialog",
+      "modal": "true",
+      "labelledby": true,
+      "describedby": true,
+      "warning": true,
+      "initialInside": true,
+      "closedByEsc": true,
+      "confirmRequests": 0
+    },
+    "cancelPublication": {
+      "role": "dialog",
+      "modal": "true",
+      "labelledby": true,
+      "describedby": true,
+      "initialInside": true,
+      "action": "cancel-publication",
+      "dialogClosed": true,
+      "cancelRequests": 0
+    },
+    "deleteLink": {
+      "role": "dialog",
+      "modal": "true",
+      "labelledby": true,
+      "describedby": true,
+      "initialInside": true,
+      "action": "delete-link",
+      "dialogClosed": true,
+      "linkKept": true
+    }
+  },
+  "dialogChecksPass": true,
   "pass": true
 }

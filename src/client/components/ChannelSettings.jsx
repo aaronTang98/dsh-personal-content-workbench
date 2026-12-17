@@ -1,10 +1,10 @@
 import * as React from 'react'
-import { Badge, Card, StatusBadge, channelLabel, tierLabel } from '../ui.jsx'
+import { Badge, Card, StatusBadge, channelLabel, configFieldLabel, credentialSourceLabel, tierLabel } from '../ui.jsx'
 
 function PresenceBadge({ configured, source }) {
   return (
-    <Badge tone={configured ? 'success' : 'warn'} dot data-pcw-credential-presence={configured ? 'configured' : 'missing'}>
-      语雀凭证：{configured ? '已配置' : '未配置'}{source && source !== 'none' ? `（来源：${source}）` : ''}
+    <Badge tone={configured ? 'success' : 'warn'} dot data-pcw-credential-presence={configured ? 'configured' : 'missing'} title={source || 'none'}>
+      语雀凭证：{configured ? '已配置' : '未配置'}{configured && source ? `（来源：${credentialSourceLabel(source)}）` : ''}
     </Badge>
   )
 }
@@ -27,6 +27,7 @@ export function ChannelSettings({ channels = [], credentials = {} }) {
             const tier = channel.tier || channel.capabilities?.tier || ''
             const canPublish = Boolean(channel.capabilities?.canPublish)
             const configKeys = Object.keys(channel.config ?? {})
+            const configLabels = [...new Set(configKeys.map((key) => configFieldLabel(key)))]
             return (
               <Card key={channel.id} title={channelLabel(channel.id)} subtitle={channel.name || channelLabel(channel.id)} data-pcw-channel={channel.id} data-channel-id={channel.id}>
                 <div className="pcw-row">
@@ -38,7 +39,7 @@ export function ChannelSettings({ channels = [], credentials = {} }) {
                   <div className="pcw-muted">公众号仅支持本地导出与人工粘贴发布；无凭证录入，无草稿推送按钮（草稿推送能力后置）。</div>
                 ) : (
                   <div className="pcw-muted">
-                    能力：{canPublish ? '可发布' : '仅导出'}；配置字段：{configKeys.length > 0 ? configKeys.join('、') : '默认配置'}
+                    能力：{canPublish ? '可发布' : '仅导出'}；配置字段：{configKeys.length > 0 ? `${configLabels.join('、')}（${configKeys.length} 项）` : '默认配置'}
                   </div>
                 )}
               </Card>

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { wrapClient } from '../../scripts/build-client.mjs'
-import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, GATE_LABEL, TIER_LABEL, CHANNEL_LABEL, articleStatusLabel, ideaStatusLabel, taskStatusLabel, channelLabel, statusTone, formatTime, formatBytes, shortHash } from '../../src/client/ui-helpers.js'
+import { ARTICLE_STATUS, TASK_STATUS, PUBLICATION_STATUS, GATE_LABEL, TIER_LABEL, CHANNEL_LABEL, articleStatusLabel, ideaStatusLabel, taskStatusLabel, channelLabel, jobTypeLabel, jobStatusLabel, statusTone, formatTime, formatBytes, shortHash } from '../../src/client/ui-helpers.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CLIENT = path.join(ROOT, 'src', 'client')
@@ -117,7 +117,12 @@ test('UI v2 hooks/components: empty states, skeleton/error/retry/busy/toast/conf
   assert.ok(all.includes('<h1 className="pcw-shell-title">内容工作台</h1>'))
   assert.ok(!/<h1\b/.test(clientFiles.filter((f) => f.rel.includes('/pages/')).map((f) => f.text).join('\n')), 'view titles must be h2')
   assert.ok(all.includes('aria-current'))
-  assert.ok(all.includes('aria-modal="true"'))
+  const dialogSrc = read('src/client/components/ConfirmDialog.jsx')
+  assert.equal((dialogSrc.match(/aria-modal="true"/g) || []).length, 2, 'ActionDialog and ConfirmDialog must each have aria-modal=true')
+  assert.ok(!/aria-modal="false"/.test(all), 'no aria-modal=false anywhere')
+  assert.equal((dialogSrc.match(/role="dialog"/g) || []).length, 2)
+  assert.equal((dialogSrc.match(/aria-labelledby=/g) || []).length, 2)
+  assert.equal((dialogSrc.match(/aria-describedby=/g) || []).length, 2)
   assert.ok(all.includes('aria-labelledby'))
   assert.ok(all.includes('role="alert"'))
   assert.ok(all.includes('role="status"'))
@@ -157,6 +162,11 @@ test('UI v2 helpers: Chinese labels/tone/format/lossless presentation and no sna
   assert.equal(channelLabel('jianshu'), '简书')
   assert.equal(channelLabel('generic'), '通用渠道')
   assert.equal(ideaStatusLabel('idea'), '想法')
+  assert.equal(ideaStatusLabel('writing'), '写作中')
+  assert.equal(ideaStatusLabel('drafting'), '未知状态')
+  assert.equal(channelLabel('unknown-channel'), '未知渠道')
+  assert.equal(jobTypeLabel('mystery.job'), '后台任务')
+  assert.equal(jobStatusLabel('mystery'), '未知状态')
   assert.equal(statusTone('needs_revision'), 'danger')
   assert.equal(statusTone('published'), 'success')
   assert.equal(statusTone('pending'), 'warn')

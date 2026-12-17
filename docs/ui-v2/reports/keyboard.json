@@ -1,19 +1,22 @@
 {
+  "method": "real CDP Input.dispatchKeyEvent + Input.insertText on isolated DSH profile + Chrome",
   "trace": [
     {
       "step": "skip-link-focus",
       "pass": true,
       "detail": {
         "top": 27.25,
-        "left": 1139.359375,
+        "left": 1209,
         "width": 80,
-        "height": 22.5,
-        "focus": true
+        "height": 22.5
       }
     },
     {
       "step": "skip-link-enter-main",
-      "pass": true
+      "pass": true,
+      "detail": {
+        "activeId": "pcw-main-content"
+      }
     },
     {
       "step": "focus-visible-outline",
@@ -24,12 +27,135 @@
         "outlineColor": "rgb(65, 118, 230)",
         "matches": true
       }
+    },
+    {
+      "step": "nav-tab-enter-ideas",
+      "pass": true,
+      "detail": {
+        "focused": "ideas",
+        "viewOk": true
+      }
+    },
+    {
+      "step": "nav-tab-enter-pipeline",
+      "pass": true,
+      "detail": {
+        "focused": "pipeline",
+        "viewOk": true
+      }
+    },
+    {
+      "step": "nav-tab-enter-article",
+      "pass": true,
+      "detail": {
+        "focused": "article",
+        "viewOk": true
+      }
+    },
+    {
+      "step": "nav-tab-enter-publish",
+      "pass": true,
+      "detail": {
+        "focused": "publish",
+        "viewOk": true
+      }
+    },
+    {
+      "step": "nav-tab-enter-channels",
+      "pass": true,
+      "detail": {
+        "focused": "channels",
+        "viewOk": true
+      }
+    },
+    {
+      "step": "view-primary-button-enter-open-publish",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "step": "form-input-tab-enter-add-link",
+      "pass": true,
+      "detail": {
+        "labelFocused": true,
+        "urlFocused": true,
+        "addFocused": true,
+        "linkAdded": true
+      }
+    },
+    {
+      "step": "copy-page-copy-rich-enter",
+      "pass": true,
+      "detail": {
+        "copyFocused": true,
+        "copyNoticeOk": true
+      }
+    },
+    {
+      "step": "dialog-gate-a-keyboard",
+      "pass": true,
+      "detail": {
+        "role": "dialog",
+        "modal": "true",
+        "labelledby": true,
+        "describedby": true,
+        "initialInside": true,
+        "tabsInside": true,
+        "escaped": true,
+        "focusReturned": true
+      }
+    },
+    {
+      "step": "dialog-gate-b-keyboard",
+      "pass": true,
+      "detail": {
+        "role": "dialog",
+        "modal": "true",
+        "labelledby": true,
+        "describedby": true,
+        "warning": true,
+        "initialInside": true,
+        "tabsInside": true,
+        "escaped": true,
+        "focusReturned": true
+      }
+    },
+    {
+      "step": "dialog-cancel-publication-keyboard",
+      "pass": true,
+      "detail": {
+        "role": "dialog",
+        "modal": "true",
+        "labelledby": true,
+        "describedby": true,
+        "initialInside": true,
+        "tabInside": true,
+        "escaped": true,
+        "focusReturned": true
+      }
+    },
+    {
+      "step": "dialog-delete-link-keyboard",
+      "pass": true,
+      "detail": {
+        "role": "dialog",
+        "modal": "true",
+        "labelledby": true,
+        "describedby": true,
+        "initialInside": true,
+        "tabInside": true,
+        "escaped": true,
+        "focusReturned": true,
+        "linkKept": true
+      }
     }
   ],
   "checks": {
     "skipFocus": true,
     "skipVisible": true,
     "mainFocused": true,
+    "navTabEnter": true,
+    "dialogs": true,
     "focusOutline": {
       "outlineStyle": "solid",
       "outlineWidth": "2px",

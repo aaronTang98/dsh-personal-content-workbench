@@ -5,7 +5,14 @@
   "enginesDsh": ">=0.3.0-rc.3 <0.4.0-0",
   "exports": {
     "locale": "./locale/*.json",
-    "icon": "./icon.svg"
+    "icon": "./icon.svg",
+    "resolved": {
+      "localeZh": "locale/zh.json",
+      "localeEn": "locale/en.json",
+      "icon": "icon.svg",
+      "client": "dist/client.js",
+      "patch": "cordis.patch.yml"
+    }
   },
   "icon": {
     "field": "./icon.svg",
@@ -23,7 +30,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 12580
+      "detailBytes": 12784
     },
     "en": {
       "file": "locale/en.json",
@@ -34,7 +41,7 @@
       "titleOk": true,
       "descriptionOk": true,
       "detailOk": true,
-      "detailBytes": 13671
+      "detailBytes": 14090
     }
   },
   "files": {
@@ -74,6 +81,7 @@
   "checks": {
     "localeExportOk": true,
     "iconExportOk": true,
+    "exportsResolveOk": true,
     "engineOk": true,
     "filesWhitelistOk": true
   },

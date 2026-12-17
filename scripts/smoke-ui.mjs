@@ -39,11 +39,12 @@ function parseJsonSafe(value, fallback = null) { try { return JSON.parse(value) 
 async function seed(dataDir, blogRepoDir) {
   process.env.NODE_ENV = 'test'
   const { createWorkbench } = await import(pathToFileURL(path.join(REPO, 'src/host/app.js')).href)
-  const wb = createWorkbench({ config: { dataDir, blogRepoDir, siteBaseUrl: 'https://example.test' } })
+  const FIXED_NOW = 1766025600000
+  const wb = createWorkbench({ config: { dataDir, blogRepoDir, siteBaseUrl: 'https://example.test' }, clock: { now: () => FIXED_NOW, nowIso: () => new Date(FIXED_NOW).toISOString() } })
   await wb.ready
   const s = wb.services
   const actor = { type: 'ui', id: 'ui:local' }
-  const now = Date.now()
+  const now = 1766025600000
   const gitSmoke = (args) => spawnSync('git', args, { cwd: blogRepoDir, encoding: 'utf8' })
   gitSmoke(['init'])
   gitSmoke(['config', 'user.email', 'smoke@example.test'])
@@ -150,6 +151,42 @@ class CDP {
     const res = await this.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: clip.scale ?? 1 } } : {}) })
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, Buffer.from(res.data, 'base64'))
+  }
+}
+
+async function freezeFixtureTimes(dataDir) {
+  const FIXED_ISO = '2026-12-18T00:00:00.000Z'
+  const dbPath = path.join(dataDir, 'workbench.db')
+  if (fs.existsSync(dbPath)) {
+    const { DatabaseSync } = await import('node:sqlite')
+    const db = new DatabaseSync(dbPath)
+    try {
+      db.exec('PRAGMA busy_timeout = 4000')
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name)
+      for (const table of tables) {
+        if (!/^[a-z_]+$/.test(table)) continue
+        const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((r) => r.name)
+        for (const col of ['created_at', 'updated_at', 'started_at', 'finished_at']) {
+          if (!cols.includes(col)) continue
+          if (table === 'confirmations') continue
+          db.prepare(`UPDATE ${table} SET ${col} = ? WHERE ${col} IS NOT NULL`).run(FIXED_ISO)
+        }
+      }
+    } finally { db.close() }
+  }
+  const snapDir = path.join(dataDir, 'snapshots')
+  if (fs.existsSync(snapDir)) {
+    for (const name of fs.readdirSync(snapDir)) {
+      if (!name.endsWith('.json')) continue
+      const full = path.join(snapDir, name)
+      try {
+        const obj = JSON.parse(fs.readFileSync(full, 'utf8'))
+        if (obj && typeof obj === 'object' && 'created_at' in obj) {
+          obj.created_at = FIXED_ISO
+          fs.writeFileSync(full, JSON.stringify(obj, null, 2) + '\n')
+        }
+      } catch { /* ignore */ }
+    }
   }
 }
 
@@ -317,6 +354,7 @@ async function main() {
     if (!gateB.ok || !gateB.visible) throw new Error('Gate B entry not visible')
     await cdp.screenshot(path.join(screenshotDir, '06-publish-gates.png'))
     result.screenshots = fs.readdirSync(screenshotDir).map((n) => path.join(screenshotDir, n))
+    await freezeFixtureTimes(dataDir)
     const v2 = await captureUiV2Evidence({ cdp, sleep, root: ROOT, repo: REPO, authUrl, seedData: seeded })
     result.uiV2Evidence = v2
     console.log('[t13-ui-smoke] uiV2Evidence=' + JSON.stringify({ screenshots: v2.screenshots, failedChecks: v2.failedChecks, checks: Object.keys(v2.checks) }))

@@ -475,9 +475,9 @@ var PUBLICATION_STATUS = {
   stale: "已过期",
   not_applicable: "不适用",
   manual_done: "手工完成",
-  cancelled: "已取消"
+  cancelled: "不适用"
 };
-var IDEA_STATUS = { idea: "想法", drafting: "写作中", ready: "可发布", published: "已发布", dropped: "放弃" };
+var IDEA_STATUS = { idea: "想法", writing: "写作中", ready: "可发布", published: "已发布", dropped: "放弃" };
 var TIER_LABEL = { auto: "自动发布", draft: "草稿", export: "导出", manual: "手工" };
 var CHANNEL_LABEL = { "site-vitepress": "站点 VitePress", wechat: "微信公众号", jianshu: "简书", generic: "通用渠道" };
 var GATE_LABEL = { site: "站点", export: "导出", manual: "人工", draft_push: "草稿推送（后置）" };
@@ -485,7 +485,7 @@ var LINK_KIND_LABEL = { external: "外部链接", requirement: "需求", enginee
 var SEVERITY_LABEL = { block: "阻断", warn: "提醒", info: "信息" };
 function labelOf(map, value, fallback = "未知") {
   if (value === null || value === void 0 || value === "") return fallback;
-  return map[value] ?? String(value);
+  return map[value] ?? (fallback === void 0 ? "其他" : fallback);
 }
 function articleStatusLabel(value) {
   return labelOf(ARTICLE_STATUS, value);
@@ -497,16 +497,16 @@ function publicationStatusLabel(value) {
   return labelOf(PUBLICATION_STATUS, value);
 }
 function ideaStatusLabel(value) {
-  return labelOf(IDEA_STATUS, value);
+  return labelOf(IDEA_STATUS, value, "未知状态");
 }
 function tierLabel(value) {
   return labelOf(TIER_LABEL, value, "—");
 }
 function channelLabel(value) {
-  return labelOf(CHANNEL_LABEL, value, value || "未知渠道");
+  return labelOf(CHANNEL_LABEL, value, "未知渠道");
 }
 function linkKindLabel(value) {
-  return labelOf(LINK_KIND_LABEL, value, value || "其他");
+  return labelOf(LINK_KIND_LABEL, value, "其他");
 }
 function severityLabel(value) {
   return labelOf(SEVERITY_LABEL, value, "信息");
@@ -541,19 +541,27 @@ var JOB_TYPE_LABEL = { "wechat.prepare": "公众号导出", "manual-export.prepa
 var JOB_STATUS_LABEL = { queued: "排队中", running: "运行中", succeeded: "已完成", failed: "失败", cancelled: "已取消", interrupted: "已中断" };
 var BACKUP_REASON_LABEL = { startup: "启动备份", "pre-migrate": "迁移前备份", manual: "手动快照", "pre-restore": "恢复前快照" };
 function sourceLabel(value) {
-  return labelOf(VERSION_SOURCE_LABEL, value, value || "—");
+  return labelOf(VERSION_SOURCE_LABEL, value, "—");
 }
 function jobTypeLabel(value) {
   return labelOf(JOB_TYPE_LABEL, value, "后台任务");
 }
 function jobStatusLabel(value) {
-  return labelOf(JOB_STATUS_LABEL, value, value || "未知");
+  return labelOf(JOB_STATUS_LABEL, value, "未知状态");
 }
 function backupReasonLabel(value) {
-  return labelOf(BACKUP_REASON_LABEL, value, value || "手动快照");
+  return labelOf(BACKUP_REASON_LABEL, value, "手动快照");
 }
-function snapshotFormatLabel(value) {
-  return value ? "本地快照" : "—";
+function snapshotFormatLabel() {
+  return "本地快照";
+}
+var CREDENTIAL_SOURCE_LABEL = { dsh: "DSH 凭证服务", file: "本地凭证文件", "legacy-file": "本地凭证文件", legacy: "本地凭证文件", none: "无", env: "环境变量" };
+var CONFIG_FIELD_LABEL = { preset: "预设", blogRepoDir: "站点仓库目录", siteBaseUrl: "站点基础地址", pagesRepoUrl: "发布仓库地址", branch: "分支", theme: "主题", template: "模板", coverTemplate: "封面模板" };
+function credentialSourceLabel(value) {
+  return labelOf(CREDENTIAL_SOURCE_LABEL, value, value ? "其他来源" : "无");
+}
+function configFieldLabel(key) {
+  return CONFIG_FIELD_LABEL[key] ?? "其他配置";
 }
 function authorLabel(value) {
   return !value || value === "ui:local" ? "本地用户" : String(value);
@@ -791,7 +799,7 @@ function Dashboard({ state, onRefresh, onOpenArticle, onOpenPublish }) {
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "pcw-row-between", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Button, { variant: "raw", className: "pcw-link-btn", onClick: () => onOpenArticle?.(article.id), children: article.title }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "pcw-row", children: [
-              (article.sourceUpdated || article.status === "needs_revision") && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Badge, { tone: "danger", dot: true, children: "需修订" }),
+              article.sourceUpdated && article.status !== "needs_revision" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Badge, { tone: "danger", dot: true, children: "源已更新" }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(StatusBadge, { value: article.status, label: articleStatusLabel(article.status) })
             ] })
           ] }),
@@ -1160,7 +1168,15 @@ function ActionDialog({ action = "action", title, message, confirmLabel = "确�
     const node = dialogRef.current;
     const first = node ? node.querySelector("button") : null;
     if (first && typeof first.focus === "function") first.focus();
+    return () => {
+      const prev = previousFocus.current;
+      if (prev && typeof prev.focus === "function") prev.focus();
+    };
+  }, []);
+  React9.useEffect(() => {
+    if (typeof document === "undefined") return void 0;
     const onKeyDown = (event) => {
+      const node = dialogRef.current;
       if (event.key === "Escape" && !busy) {
         event.preventDefault();
         if (typeof onCancel === "function") onCancel();
@@ -1182,17 +1198,16 @@ function ActionDialog({ action = "action", title, message, confirmLabel = "确�
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      const prev = previousFocus.current;
-      if (prev && typeof prev.focus === "function") prev.focus();
     };
   }, [busy, onCancel]);
   if (!title) return null;
   const titleId = "pcw-action-dialog-title";
+  const descId = "pcw-action-dialog-desc";
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "pcw-dialog-backdrop", onMouseDown: (event) => {
     if (event.target === event.currentTarget && !busy && typeof onCancel === "function") onCancel();
-  }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "pcw-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, "data-pcw-action-dialog": action, "data-pcw-action": action, ref: dialogRef, children: [
+  }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "pcw-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId, "aria-describedby": message ? descId : void 0, "data-pcw-action-dialog": action, "data-pcw-action": action, ref: dialogRef, children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { className: "pcw-dialog-title", id: titleId, children: title }),
-    message && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "pcw-muted", id: "pcw-action-dialog-desc", children: message }),
+    message && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "pcw-muted", id: descId, children: message }),
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "pcw-dialog-actions", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "ghost", "data-pcw-action-cancel": "", disabled: busy, onClick: onCancel, children: cancelLabel }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: danger ? "danger" : "primary", "data-pcw-action-confirm": "", loading: busy, onClick: onConfirm, children: confirmLabel })
@@ -1581,7 +1596,7 @@ function ArticleDetail({ api, state, articleId, onBack, onOpenPublish }) {
             publication2.gateBConfirmedAt ? "已确认" : "未确认",
             publication2.deploySha ? ` · 部署 sha ${shortHash(publication2.deploySha)}` : "",
             publication2.error ? ` · 错误：${publication2.error}` : "",
-            publication2.outcomeUnknown ? " · 结果不明（outcome_unknown）" : ""
+            publication2.outcomeUnknown ? " · 结果不明，请核对目标实际状态后再重试" : ""
           ] })
         ] }, publication2.id)) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Card, { title: `修订任务与内容任务（${tasks.length}）`, subtitle: "看板分组展示；流转成功会提示并刷新", "data-pcw-task-board": "", children: [
@@ -2074,7 +2089,7 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "pcw-muted", children: "发布记录进入待确认后，按顺序完成 Gate A 与 Gate B 人工确认，才会执行发布任务。" })
       ] })
     ] }),
-    (channelId === "jianshu" || channelId === "generic") && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Card, { "data-pcw-publish-manual": "", title: "手工渠道导出", subtitle: "生成导出包后在平台后台人工粘贴/发布，再回填最终文章 URL（状态 manual_done）；界面不提供平台账号/Cookie/密钥。", children: [
+    (channelId === "jianshu" || channelId === "generic") && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Card, { "data-pcw-publish-manual": "", title: "手工渠道导出（手工完成）", subtitle: "生成导出包后在平台后台人工粘贴/发布，再回填最终文章 URL；回填后记录为手工完成。界面不提供平台账号/Cookie/密钥。", children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "pcw-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { variant: "primary", disabled: busy || !articleId, loading: busy, onClick: prepareManual, "data-pcw-manual-prepare": "", children: "生成手工导出包" }),
         busy && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Spinner, { label: "正在生成导出包…" })
@@ -2102,7 +2117,7 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(WechatCopyPage, { data: wechatCopyPage })
     ] }),
-    article && channelId !== "site-vitepress" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Card, { "data-pcw-publish-mark": "", title: "发布后回填链接（manual_done）", subtitle: "人工在平台发布后，把最终文章 URL 回填到此处；仅接受 http/https 链接，不写入任何账号/密钥。", children: [
+    article && channelId !== "site-vitepress" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Card, { "data-pcw-publish-mark": "", title: "发布后回填链接（手工完成）", subtitle: "人工在平台发布后，把最终文章 URL 回填到此处；仅接受 http/https 链接，不写入任何账号/密钥。", children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "pcw-form-grid", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Field, { label: "已发布文章 URL", htmlFor: "pcw-mark-url", hint: "必填，以 http:// 或 https:// 开头", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextInput, { id: "pcw-mark-url", type: "url", placeholder: "https://...", value: markUrl, onChange: (event) => setMarkUrl(event.target.value), "data-pcw-mark-url": "" }) }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Field, { label: "备注（可选）", htmlFor: "pcw-mark-note", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TextInput, { id: "pcw-mark-note", placeholder: "备注（可选）", value: markNote, onChange: (event) => setMarkNote(event.target.value), "data-pcw-mark-note": "" }) }),
@@ -2161,7 +2176,7 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
           "错误：",
           publication2.error
         ] }),
-        publication2.outcomeUnknown && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(InlineNotice, { tone: "warn", children: "结果不明（outcome_unknown）：请核对目标实际状态后再重试。" }),
+        publication2.outcomeUnknown && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(InlineNotice, { tone: "warn", children: "结果不明：请核对目标实际状态后再重试。" }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "pcw-row", children: [
           publication2.gateAChallengeAvailable && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { variant: "primary", size: "sm", disabled: busy, onClick: () => {
             onSelectPublication?.(publication2.id);
@@ -2171,14 +2186,17 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
             onSelectPublication?.(publication2.id);
             setDialogGate("B");
           }, children: "Gate B 确认" }),
-          ["pending", "failed"].includes(publication2.status) && pendingCancelId !== publication2.id && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { size: "sm", variant: "danger", disabled: busy, "data-pcw-publication-cancel": "", onClick: () => setPendingCancelId(publication2.id), children: "取消发布" }),
+          ["pending", "failed"].includes(publication2.status) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { size: "sm", variant: "danger", disabled: busy, "data-pcw-publication-cancel": "", onClick: () => setPendingCancelId(publication2.id), children: "取消发布" }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { size: "sm", variant: "ghost", onClick: () => onSelectPublication?.(publication2.id), children: "选择" })
         ] }),
         publication2.gateAResult && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { className: "pcw-details", children: [
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("summary", { children: "Gate A 结果摘要" }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CodeBlock, { children: JSON.stringify(publication2.gateAResult, null, 2) })
         ] }),
-        publication2.latestJobId && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JobLog, { api, jobId: publication2.latestJobId })
+        publication2.latestJobId && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { "data-pcw-job-log-details": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("summary", { children: "查看任务日志" }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JobLog, { api, jobId: publication2.latestJobId })
+        ] })
       ] }, publication2.id);
     }) }) }),
     pendingCancelId && (() => {
@@ -2198,7 +2216,10 @@ function PublishRun({ api, state, articleId, publicationId, onSelectPublication,
         }
       );
     })(),
-    activeJobId && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JobLog, { api, jobId: activeJobId }),
+    activeJobId && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { "data-pcw-job-log-details": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("summary", { children: "查看任务日志" }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JobLog, { api, jobId: activeJobId })
+    ] }),
     dialogGate && selectedPublication && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       ConfirmDialog,
       {
@@ -2226,10 +2247,10 @@ var React15 = __toESM(require("react"), 1);
 var React14 = __toESM(require("react"), 1);
 var import_jsx_runtime14 = require("react/jsx-runtime");
 function PresenceBadge({ configured, source }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Badge, { tone: configured ? "success" : "warn", dot: true, "data-pcw-credential-presence": configured ? "configured" : "missing", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Badge, { tone: configured ? "success" : "warn", dot: true, "data-pcw-credential-presence": configured ? "configured" : "missing", title: source || "none", children: [
     "语雀凭证：",
     configured ? "已配置" : "未配置",
-    source && source !== "none" ? `（来源：${source}）` : ""
+    configured && source ? `（来源：${credentialSourceLabel(source)}）` : ""
   ] });
 }
 function ChannelSettings({ channels = [], credentials = {} }) {
@@ -2243,6 +2264,7 @@ function ChannelSettings({ channels = [], credentials = {} }) {
       const tier = channel.tier || channel.capabilities?.tier || "";
       const canPublish = Boolean(channel.capabilities?.canPublish);
       const configKeys = Object.keys(channel.config ?? {});
+      const configLabels = [...new Set(configKeys.map((key) => configFieldLabel(key)))];
       return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Card, { title: channelLabel(channel.id), subtitle: channel.name || channelLabel(channel.id), "data-pcw-channel": channel.id, "data-channel-id": channel.id, children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "pcw-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Badge, { tone: "info", children: [
@@ -2256,7 +2278,7 @@ function ChannelSettings({ channels = [], credentials = {} }) {
           "能力：",
           canPublish ? "可发布" : "仅导出",
           "；配置字段：",
-          configKeys.length > 0 ? configKeys.join("、") : "默认配置"
+          configKeys.length > 0 ? `${configLabels.join("、")}（${configKeys.length} 项）` : "默认配置"
         ] })
       ] }, channel.id);
     }) })
@@ -2279,10 +2301,13 @@ function ChannelsSettings({ state, onRefresh }) {
       }
     ),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ChannelSettings, { channels, credentials }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Card, { title: `备份快照（${backups.length}）`, subtitle: "自动备份保留最近 10 份；恢复操作走 CLI / 接口并需确认", "data-pcw-backups": "", children: backups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(EmptyState, { name: "channels-backups-empty", title: "暂无快照", description: "备份导出后会在数据目录生成快照；此页只读展示，不提供恢复按钮。", icon: "○" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("ul", { className: "pcw-list pcw-backup-list", children: backups.slice(0, 10).map((backup) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { className: "pcw-list-item", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Card, { title: `备份快照（${backups.length}）`, subtitle: "自动备份保留最近 10 份；恢复请使用用户命令并确认，本页不提供恢复按钮", "data-pcw-backups": "", children: backups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(EmptyState, { name: "channels-backups-empty", title: "暂无快照", description: "备份导出后会在数据目录生成快照；此页只读展示，不提供恢复按钮。", icon: "○" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("ul", { className: "pcw-list pcw-backup-list", children: backups.slice(0, 10).map((backup, index) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { className: "pcw-list-item", "data-pcw-backup-id": backup.id, children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "pcw-row-between", children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "pcw-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Badge, { tone: "neutral", title: backup.id, children: shortHash(backup.id, 22) }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Badge, { tone: "neutral", title: backup.id, children: [
+            "快照 ",
+            index + 1
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("strong", { children: backupReasonLabel(backup.reason) })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "pcw-caption", children: formatTime(backup.createdAt) })
@@ -2333,7 +2358,7 @@ function phaseText(state) {
   if (state.phase === "loading") return "正在加载状态…";
   if (state.phase === "error") return "状态加载失败";
   if (state.phase === "stale") return "刷新失败，展示上次数据";
-  return state.notModifiedCount > 0 ? `已同步（数据未变更 ${state.notModifiedCount} 次）` : "已同步";
+  return "已同步";
 }
 function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetchImpl } = {}) {
   const api = React16.useMemo(() => createContentApi({ fetchImpl }), [fetchImpl]);
@@ -2410,10 +2435,7 @@ function WorkbenchPanel({ initialView = "dashboard", pollIntervalMs = 2500, fetc
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "pcw-shell-status", children: [
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("a", { className: "pcw-skip-link", href: "#pcw-main-content", "data-pcw-skip-link": "", children: "跳到主要内容" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "pcw-phase", "data-pcw-state-phase": state.phase, children: [
-          phaseText(state),
-          state.phase === "ready" && state.data?.revision !== void 0 ? ` · 数据版本 ${state.data.revision}` : ""
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "pcw-phase", "data-pcw-state-phase": state.phase, title: state.phase === "ready" ? `数据版本 ${state.data?.revision ?? "—"} · 未变更 ${state.notModifiedCount} 次` : void 0, children: phaseText(state) }),
         /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button, { variant: "secondary", "data-pcw-refresh": "", onClick: refresh, children: "刷新状态" })
       ] })
     ] }),

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -39,6 +40,11 @@ test('UI v2 pack: exact files whitelist contains required runtime/metadata/docs 
     const root = path.join(extract, 'package')
     const packedPkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     for (const rel of ['.', './client', './icon', './cordis.patch.yml', './locale/*.json', './package.json']) assert.ok(typeof packedPkg.exports[rel] === 'string', `missing export ${rel}`)
+    const packRequire = createRequire(path.join(root, 'package.json'))
+    for (const id of ['dsh-personal-content-workbench/locale/zh.json', 'dsh-personal-content-workbench/locale/en.json', 'dsh-personal-content-workbench/icon', 'dsh-personal-content-workbench/client', 'dsh-personal-content-workbench/cordis.patch.yml']) {
+      const resolved = packRequire.resolve(id)
+      assert.ok(fs.existsSync(resolved), `unpacked Node exports resolve failed: ${id}`)
+    }
     const zh = JSON.parse(fs.readFileSync(path.join(root, 'locale/zh.json'), 'utf8'))
     const en = JSON.parse(fs.readFileSync(path.join(root, 'locale/en.json'), 'utf8'))
     assert.ok(fs.existsSync(path.join(root, zh.meta.detail)))

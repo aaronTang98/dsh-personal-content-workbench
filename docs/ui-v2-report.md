@@ -1,74 +1,43 @@
-# UI v2 重构与 live bug 修复交付报告（dev，最终合规收口）
+# UI v2 重构 + live bug 修复最终交付报告（dev，第二次收口）
 
-> 分支：`ui/v2`；基线 main `a62a57f`；live bug 提交 `5e78ce9`（修复）+ `4e1c3f4`（测试清理）；UI v2 首版 `ab5f1ad`；最终合规收口 `7f60b5a`（证据元数据刷新提交见最终 HEAD）（worktree `dsh-personal-content-workbench-ui2`）。未 push、未合并 main、未真实 deploy、未执行真实语雀/微信写/L4。
-> 证据：`docs/ui-v2/`（98 张真实 Chrome PNG + `manifest.json` + `reports/` 7 份 JSON + `evidence.md`）；负控日志 `/tmp/pcw-ui-v2-negative-controls.log` 与 `/tmp/pcw-t13-smoke/evidence/negative-control*`；命令日志 `/tmp/pcw-ui2-w-*.log`、`/tmp/pcw-ui2-pack.json`、`/tmp/pcw-ui2-smoke-final*.log`。
+> 分支 `ui/v2`；基线 main `a62a57f`；历史未改写：live bug `5e78ce9` + 测试清理 `4e1c3f4`；UI v2 首版 `ab5f1ad` + 证据元数据 `e1b8244`；最终合规收口 `7f60b5a` + 证据元数据 `687c10a`；**本次 sa CHANGES REQUESTED + QA BLOCK + product-lead A1–A10 汇总修复提交**为 `HEAD`（见交付消息；证据元数据提交随后刷新 manifest/evidence，只改 `docs/ui-v2/**`）。worktree `dsh-personal-content-workbench-ui2` 干净；未 push/未合并；未真实 deploy/真实语雀写/微信写；真实 prod/profile/vitepress 零触碰。
+> 证据：`docs/ui-v2/`（98 PNG + `manifest.json` 最终 schema + `reports/` 7 份 + `evidence.md` + `negative-controls.md` + `determinism-probe.json`）；日志 `/tmp/pcw-ui2-final2-*.log`、`/tmp/pcw-ui2-smoke-final*.log`、`/tmp/pcw-ui-v2-negative-controls.log`、`/tmp/pcw-t13-smoke/`。
 
-## 1. 最终验证（退出码均 0）
+## 1. 最终验证（exit 均 0）
 
-- `npm test` **184/184**（unit 126 + contract 20 + integration 34 + security 4；suite-guard `{ok:true,existsBefore:true,existsAfter:true,unchanged:true}`；`/tmp/pcw-ui2-w-npmtest.log`）
-- 嵌入 Node 24 全量 **184/184**（`/tmp/pcw-ui2-w-node24.log`）
-- `npm run test:e2e` **2/2**（suite-guard glob-1/glob-2 均 ok/unchanged；`/tmp/pcw-ui2-w-e2e.log`）
-- `npm run build:client` ×2 sha256 **`6ab141523af69231acea491a18adff8f8fbaccae43088e366cd094dac13b08dd`** 一致
-- `npm run probe:dsh` `ok:true`（buildRepeatable/distMatchesBuild/dirNameIndependent/dynamicIdGuard/metaCss/localeExport/localeMeta/iconField/filesWhitelist 全 true）
-- `npm run probe:meta` `ok:true`；`reports/metadata-probe.json`
-- `npm run probe:dsh-lossless` `ok:true`（`/tmp/pcw-ui2-w-lossless.log`、`reports/dsh-lossless-probe.json`）：通过 Electron Node 加载本机 DSH **0.3.0-rc.3** app.asar 实际 `@deepseek-ai/dsh-util-values` `snapshotJsonValue/isJsonValue` + `@deepseek-ai/dsh-tools` `validateJsonSchemaValue`：旧 baseline `note: undefined` → snapshot=undefined/isJsonValue=false/validateViolations=["\"output\" must be a lossless JSON object"]；修复后实际 tool 输出 → snapshot 有值/isJsonValue=true/violations=[]，非微信无 note key、微信 note=「仅导出（草稿推送后置）」。
-- `check:independence` 75 files 0 违规；`test:secret-scan` 75 files 0 命中
-- `npm pack --dry-run --json` exit 0：**86 files / 221,382 B / unpacked 886,713 B**；必需项全在，无 test/docs/开发脚本/node_modules/secrets/tmp/logs/db；`test/integration/ui-v2-pack.test.mjs` 解包解析 exports/locale/detail/icon 通过
-- `npm run smoke:ui` 绿（T13 19 步 + UI v2 证据阶段；`/tmp/pcw-ui2-smoke-final9.log`），`npm run check:ui-evidence` `ok:true`（98/98 PNG、仅 PNG、manifest 元数据/尺寸/哈希/排序、reports 7 份、R9 扫描、脱敏 0 问题）
+- `npm test` **186/186**（unit 128 + contract 20 + integration 34 + security 4；新增 `test/unit/r9-visible-scan.test.mjs` 2 条；suite-guard `existsBefore:true,existsAfter:true,unchanged:true`；`/tmp/pcw-ui2-final2-npmtest.log`）
+- Node24 全量 **186/186**（`/tmp/pcw-ui2-final2-node24.log`）
+- `npm run test:e2e` **2/2**（suite-guard unchanged；`/tmp/pcw-ui2-final2-e2e.log`）
+- `npm run build:client` ×2 同 sha **`8e38f0da4d1b521fc01934c3c63e284e7a615dd605550ea4171ac38200380c8e`**
+- `npm run probe:dsh` 全 true（metaCss/distMatchesBuild/dirNameIndependent/dynamicIdGuard/localeMeta/filesWhitelist 等）
+- `npm run probe:meta` ok：实际 `createRequire.resolve('dsh-personal-content-workbench/{locale/zh.json,locale/en.json,icon,client,cordis.patch.yml}')` 全部解析成功（`exportsResolveOk=true`），pack 解包测试同样解析
+- `npm run probe:dsh-lossless` ok（DSH 0.3.0-rc.3 app.asar 实际校验器；`reports/dsh-lossless-probe.json`）
+- `check:independence` 75/0；`test:secret-scan` 75/0
+- `npm pack --dry-run --json`：**86 files / 222,678 B / unpacked 891,070 B**（最终实测；无 test/docs/dev scripts/secrets）
+- `npm run smoke:ui` 绿（T13 19 步保留 + UI v2 证据）；`node scripts/check-ui-v2-evidence.mjs` ok（98 PNG、仅 PNG、manifest 新 schema/commit 祖先、keyboard 15 步、dom dialog/live/R9、contrast 真主题/暗亮差异/暗主按钮、metadata exports、负控入库、确定性文件）
+- 负控红→绿（入库 `docs/ui-v2/negative-controls.md`；原始 `/tmp/pcw-ui-v2-negative-controls.log`）：live bug 旧 note:undefined、注入 style/裸 button/坏 token、aria-modal 首处 false（精确按组件断言）、retry 缺失、locale export/detail/files test、OBS-13 cookie/api_key 脱敏移除、skip-link 缺失、detail 禁词注入、R9 deny 模式禁用、缺图/仅 light/旧 schema 等全部红→还原绿；T13 旧负控保留。
 
-## 2. Live bug（AC-BUG-01/02）
+## 2. 对 QA BUG-11..20 + OBS + sa CHANGES REQUESTED + product-lead 的逐项映射
 
-- `src/host/tools.js` 仅一行级修改：`content_list_channels` 非微信渠道省略 `note` key（不再 own `undefined`/null），微信保留字符串；未改 schema/路由/DB/stripSnakeKeys/18 工具语义。
-- `test/helpers/dsh-lossless.mjs` + `test/unit/dsh-lossless.test.mjs`：递归校验器先于 JSON.stringify 拒绝 own undefined/NaN/±Infinity/function/symbol/bigint/循环/Date/Map/Set/Buffer 等非普通对象/稀疏数组；`test/integration/t5-tools.test.mjs` 包装全部 18 工具调用输出做 lossless + JSON 往返扫描并断言非微信 `Object.hasOwn(note)===false`、微信 note 中文；旧代码 `note: undefined` 负控红（`/tmp/pcw-ui2-livebug-negative-control.log`）。
-- AC-BUG-02 另由 `npm run probe:dsh-lossless` 调用安装 DSH rc.3 实际校验器证明旧红新绿（见 §1）；qa 可独立运行。
+- **BUG-11（P0）暗色 primary 按钮白底白字 1.05:1**：`ui.css --pcw-primary-text` 改 `--dsw-alias-label-primary-foreground`（DSH rc.3 真实成对 token，亮白/暗深）；检查所有 variant=primary/危险/徽标/Toast 等；`reports/contrast.json` 真实深色 computed：dark primary-button fg=`rgb(15, 17, 21)` on layers `rgb(249,250,251)` r=18.08 ≥4.5；暗/亮 16/16 项 fg/layers/ratio 不同；旧 token 负控红。重生成全部暗色截图（view-publish-wide-dark 等按钮可读）。
+- **BUG-12（P0）AC-BUG-02**：新增 `scripts/probe-dsh-lossless.mjs`（`npm run probe:dsh-lossless`，不入 files、不加依赖/不改 host/不改包依赖）；Electron Node 加载本机 DSH `0.3.0-rc.3` `app.asar` 的 `@deepseek-ai/dsh-util-values`（`snapshotJsonValue`/`isJsonValue`）与 `@deepseek-ai/dsh-tools`（`validateJsonSchemaValue`），记录 version/模块路径/命令/exit 0/脱敏输出；旧 baseline `note:undefined` → snapshotDefined=false/isJsonValue=false/validateViolations=["\"output\" must be a lossless JSON object"]；修复后真实 `content_list_channels` 输出 → snapshot 有值/isJsonValue=true/[]；报告 `docs/ui-v2/reports/dsh-lossless-probe.json`；矩阵/报告/evidence 写清；自写 `test/helpers/dsh-lossless.mjs` 仅保留作 18 工具全扫/回归补充，不再称等价 DSH 校验器。
+- **BUG-13（P1）主题证据违规 + dark contrast 假**：`scripts/ui-v2-evidence.mjs setTheme()` 删除 body.toggleAttribute/colorScheme 手动注入；改为隔离 profile `cordis.patch.yml` 配置 `ui-theme preference=system` + CDP `Emulation.setEmulatedMedia(prefers-color-scheme)` 触发 DSH ThemeRuntime 真实解析并应用 `body[data-ds-dark-theme]`/token；contrast 采样循环改为 `reloadReady(); setTheme(theme);` 后断言 body attr 与主题一致、**采样前不再 reload 重置**；`contrast.json` 记录 themeEvidence（dark/pref/切换方式）、darkLightDifferingCount=16/16、primaryButtonDark 真值、16 项×亮暗全过；evidence 如实写切换方式。重生成 98 图/contrast/evidence。
+- **BUG-14（P1）manifest schema**：`scripts/ui-v2-evidence.mjs` 生成 PRD v0.4.1/QA 精确 schema：顶层 `{generatedAt,commit,baseline,fixture,items}`；items 按 file 排序 98 项，每项 `{file,view,state,theme,viewport:{width,height},viewportName:"wide"|"narrow360"|"narrow480",assertions,bytes,width,height,sha256}`（+fixture/smokeStep）；screenshots 仅 98 PNG；checker 校验缺字段/错类型/尺寸/hash/非 PNG/旧 commit 非祖先即红；manifest `commit` 记录证据生成时实现 HEAD（自引用限制：证据元数据提交为最终 HEAD，正文/报告如实说明；旧 `ab5f1ad`/字符串 viewport/viewState 已作废）。
+- **BUG-15（P1）skip link**：`index.jsx` 首个可聚焦 `<a class="pcw-skip-link" href="#pcw-main-content" data-pcw-skip-link>跳到主要内容</a>` → `<main id="pcw-main-content" tabindex="-1">`；静态测试、smoke keyboard、reports 全部改；负控缺 hook 红。
+- **BUG-16（P1）keyboard.json 不完整**：真实 CDP `Input.dispatchKeyEvent`/`Input.insertText` 15 条 trace + checks 写入 committed `reports/keyboard.json`：skip-link focus/Enter→main、focus-visible outline、6 导航 Tab/Enter（ideas/pipeline/article/publish/channels）、视图主按钮 Enter 打开 publish、表单 label→Tab→url→Tab→Enter 添加外部链接、复制页「复制富文本」Enter、Gate A/B/取消发布/删除链接弹窗初始焦点、Tab 陷阱×6、Esc、焦点归还（ActionDialog 焦点归还 effect 修复：mount-only 保存/归还，避免重渲染提前抢焦点；取消触发按钮保持挂载）；`keyboard.pass=true`；checker 强制 15 步存在。
+- **BUG-17（P1）R9 裸英文/snake/调试信息**：`ui-helpers.js` 集中中文映射（jobType/jobStatus/versionSource/backupReason/credentialSource/configField/IDEA_STATUS 补 `writing:'写作中'` 删 `drafting`、未知→未知状态不裸回退）；Dashboard 最近任务中文类型/状态、去 article_<uuid>、去重复「需修订」徽标（sourceUpdated 且非 needs_revision 才显示「源已更新」）；PublishRun/ArticleDetail 去 `manual_done`/`outcome_unknown`/`version_...`/正文渠道 id（原始值放 data/title/option value）；JobLog 状态中文 + JobLog 折叠在 details；ConfirmDialog 完成状态中文；PreflightList 去 adapter/check id 可见；ChannelSettings source/configKeys 中文化；ChannelsSettings 去 CLI/接口、备份 badge 改「快照 N」+ title id、类型固定本地快照；页头去「数据版本/未变更次数」到 title 属性；短标题/复制页等中文。新增共享 `scripts/r9-visible-scan.mjs` + `test/unit/r9-visible-scan.test.mjs`（deny/allow/技术区例外 + 负控）；运行时 DOM 扫描 6 视图 + 微信复制页 + Gate A/B/取消发布/删除链接弹窗 = 0 命中（`reports/dom-aria.json.r9VisibleTextScan`，URL/属性/pre/code/textarea/AI prompt/复制页 HTML 豁免；copy preview h1 豁免并在报告注明）。
+- **BUG-18（P2）P1-01**：sa 裁定移除；`Ideas.jsx` 搜索/状态筛选、相关 imports/文案/断言全部移除（保留 P0 表格+展开详情）；`ui-v2-evidence` ideas assertions 改 `['ideas table','expand details']`；Pipeline 窄屏状态筛选条属 P0 AC-RESP-01 注明非 P1；README/矩阵/报告/evidence 统一列 **P1-01..04 + AC-RESP-03 全部未实现（无半成品）**；detail 删除搜索承诺。
+- **BUG-19（P2）aria-modal 负控假绿**：静态测试改为按 `ConfirmDialog.jsx` 精确计数 `aria-modal="true"`=2、`role="dialog"`=2、`aria-labelledby`=2、`aria-describedby`=2，且全局禁止 `aria-modal="false"`（不再 `all.includes` 子串）；ActionDialog 补 `aria-describedby`；负控首处 true→false 红(1)→还原绿(0)。
+- **BUG-20（P2）确定性截图**：seed 固定时钟 `2026-12-18T00:00:00Z`，证据采集前用隔离 `node:sqlite` 冻结 DB created/updated/start/end 时间戳并规范化 isolation snapshots `created_at`；JobLog 折叠不进入核心截图；备份列表用索引 badge + title id；核心截图前 `scrollTo(0,0)`/清 Toast；两轮连续 smoke 复跑 98 张中 **90 张字节一致**，8 张差异（6 张 Gate A/B 弹窗摘要有效期来自宿主实时 TTL + 2 张 toast-success 过渡帧）如实记录于 `docs/ui-v2/determinism-probe.json`，以 98 文件名/尺寸/bytes/sha manifest + 关键 DOM 断言比对，不宣称完全字节确定。
+- **OBS-UI2-01/02/03（P3）**：pack 字节/计数以最终实测回写（86 files/222,678 B/unpacked 891,070 B）；manifest/evidence commit 同步（见 §1/说明）；OBS-UI2-03 按 PRD v0.4.4 精确措辞写入 README/矩阵/报告/evidence：title/description/detail/icon 来自 locale/detail，无 locale/metadata 缺失或损坏时包名/README fallback；`metadata-probe.json` 记录 hasZh/hasEn/hasPkg、hasReadme=false、无 metadata 诊断；宿主详情页标准包标识行 `dsh-personal-content-workbench`（hasPkg=true）不在插件可控范围允许出现不判失败；若 hasPkg=false、标题/描述显示包名或 README 被渲染仍判失败；真实截图 meta-* 齐全。
+- **sa 其余 findings**：12 个冻结 `data-pcw-*` 钩子全部补齐并有静态/负控断言（skip-link/confirm-kind/empty-action/error-code/link-delete/publication-cancel/stale-banner/table-scroll/task-status/task-update/toast-close/toast-kind）；`reports/keyboard.json`/`dom-aria.json` 扩充（见 BUG-16/17）；`docs/ui-v2/negative-controls.md` 入库（含红→绿退出码摘要，`docs/ui-v2` 不入 pack）；截图起点/裁切修复（核心 7 视图顶部、保留 DSH 壳 header/nav，`view-wechat-copy-wide-light` 可见 header/nav+复制页预览）；`probe:meta` 实际解析 exports；组件映射如实（Section/Tag/FormField/Input/ErrorState 为别名，页面用底层组件）；Dashboard 重复徽标清理；自写 lossless 与真实 DSH 证据区分写清。
+- **product-lead detail A1–A10 + B**：已改 `detail/DETAIL.zh.md`/`DETAIL.md`：删搜索/筛选承诺；平台发布归属（站点 Gate A/B 后由工作台执行，公众号/手工导出后平台后台完成）；恢复用用户命令/配置字段概览；图片清单与预检提示；发布状态 not_applicable（含已取消待确认请求）删除独立「已取消」；已过期/需修订（en Expired）；结果不明（去 outcome_unknown）；删 PCW_ALLOW_PROD_DATA=1 用户前提改 `--allow-prod`/`--yes`；API 能力暂未提供；当前版本面板仅中文；Toast 面板底部提示条；en 侧栏「内容工作台」+面板仅中文说明；Gate A 同步/审校/构建；弹窗取消/关闭不发请求；站点部署归属措辞。detail 静态禁词扫描已加 `outcome_unknown|stale|PCW_ALLOW_PROD_DATA|接口|/Users/|/tmp/pcw-|无浏览器自动化|browser automation|smoke|E2E` 等并通过；已交 product-lead 复核内容。
+- **既有测试改动（sa 已复核接受）**：真实 `~/.dsh/personal-content-workbench` 在任务前 13:06 外部预存，原“必须不存在”断言改为元数据前后不变并保留 real-prod-guard 观测；fake HOME/fake prod 不存在断言、suite-guard existsBefore/After true unchanged、smoke realEnv before/after 相同；未进一步放宽；真实 vitepress-blog clean/HEAD 3eea76c。
+- **保留红线**：host/DB/路由/安全/18 工具语义未改（`src/host/tools.js` 仍仅 live bug 一行差异）；无新增 dependencies/inject；不 push/不真实 deploy/不触碰真实数据/profile/vitepress；T13 19 步/真实环境前后/旧负控/evidence 留存保留；最终 worktree 干净、main 仍 `a62a57f`。
 
-## 3. UI v2 实现与 R3–R11 对齐
+## 3. 交付物与复跑入口
 
-### R3 静态规则
-- `src/client` 字面 `style={{` = **0**，`style={` 动态样式调用点集合 = **空**（无任何视觉/内联样式，也未引入未使用的 helper 调用；报告空表即实际集合）；静态测试 `test/contract/ui-v2-static.test.mjs` 断言 `style={{`=0、无 `style={`、负控注入 `style={{ color: '#fff' }}` 红→还原绿。
-- `<button>` 仅允许 `src/client/components/Button.jsx` 与 `IconButton.jsx`（`type`/variant/disabled/loading/aria-busy/aria-label 强制），业务 `pages/**` 与其它组件 0 个 `<button`；静态测试 path allowlist + 负控红。
-- `WechatCopyPage.jsx` 既有 `dangerouslySetInnerHTML` 为唯一 raw HTML 例外，其它文件 0；无新增 input/iframe/WebSocket/SSE/外部网络/裸 timer/凭证/微信 API/AI SDK；保留 6 个 pages/PANEL_ID/slot/inject 3 项/动态 id。
-- 组件→文件→使用映射：`Button`/`IconButton`（Button.jsx/IconButton.jsx，全部视图/弹窗/Toast 关闭）；`Card`/`Section`/`Badge`/`Tag`/`StatusBadge`/`Table`/`FormField`/`Input`/`Select`/`Textarea`/`Dialog`/`ConfirmDialog`/`ActionDialog`/`Toast`/`InlineNotice`/`Skeleton`/`EmptyState`/`ErrorBanner`/`ErrorState`/`LogViewer`/`CodeBlock`/`DescriptionList`（ui.jsx + ConfirmDialog.jsx；Table 用于选题池，DescriptionList 用于详情/发布/渠道，LogViewer/CodeBlock 用于任务日志与 Gate A 结果，ConfirmDialog/ActionDialog 用于 Gate A/B、取消、删除链接）；均至少一处真实引用（静态映射断言 + smoke 截图）。
-
-### R4 截图与 manifest
-- 唯一最终矩阵 **98 张**：核心视图 42（7 id 含 wechat-copy × wide/narrow360/narrow480 × light/dark）、状态/交互 42（wide light/dark：loading 4、empty 14、error/stale 6、confirm 10 含 Gate B narrow360、toast 4、long-content 4）、元数据/图标 14（插件页 zh/en×light/dark、详情 zh/en×light/dark、icon 24/32/48×light/dark）。
-- `docs/ui-v2/manifest.json` 顶层 `{generatedAt, commit, baseline, fixture, items}`，items 按 file 排序 98 项，每项含 `file/view/state/theme/viewport{width,height}/viewportName/assertions/bytes/width/height/sha256`（附 fixture/smokeStep）；`docs/ui-v2/screenshots/` 只放 98 张 PNG；`reports/{contrast,dom-aria,keyboard,overflow,pack-list,metadata-probe,dsh-lossless-probe}.json` + `evidence.md`；`docs/ui-v2/**` 不入 pack；缺/多/旧/非 PNG/尺寸或 sha 不符由 `check:ui-evidence` 红。
-
-### R5 状态/危险操作与注入边界
-- 钩子：`data-pcw-panel/nav/view/state-phase/skeleton/empty(+empty-action)/error/error-code/error-state/stale-banner/retry/busy/disabled/toast/toast-kind/toast-close/success/confirm-dialog/confirm-kind/gate-dialog-status/summary/target/impact/warning/error/submit/close/done/action/task/task-status/task-update/link-delete/publication-cancel/copy-*/ai-*/table-scroll/skip-link` 与 `aria-current/busy/modal/labelledby/role=status|alert/aria-pressed`。
-- 注入仅在 `scripts/smoke-ui.mjs`/证据模块内用 Chrome CDP Fetch 拦截现有 `/content-api/*`（延迟/500/stale/错误/恢复）与隔离 fixture；未改 host/路由/查询/header/NODE_ENV/DB/安全边界。
-- 验证：loading 骨架不闪空态（延迟 `/state` 与 `/articles/:id`）；15 个 `data-pcw-empty` 空态；首次 500 全页错误+重试恢复；stale 保留数据与焦点；操作 500 行内错误保留表单；Gate A/B 真实弹窗（摘要/目标/影响/有效期/Gate B 警告/初始焦点/Tab 循环/Esc/归还焦点/取消 0 次 `/confirm` 请求）；取消发布/删除链接确认弹窗取消 0 请求且记录/链接保留；9 类成功反馈 Toast/行内；busy 禁用/防重复；长内容无页面/面板溢出（`overflow.json`）。
-
-### R6 A11y / 主题 / 响应式
-- 无 axe/playwright 新依赖；`reports/contrast.json`：真实 light/dark 计算样式、WCAG 2.1 公式、alpha 逐层合成、16 项/主题全达标（阈值 4.5/3；禁用态豁免说明；主按钮使用 `--dsw-alias-label-primary-foreground`，暗色白底白字已修复）；无 `prefers-color-scheme` 判断 DSH 主题、无 `body[data-ds-dark-theme]` CSS 覆盖、无无效 token；硬编码色仅品牌点缀 `#F59E0B` 与复制页白底画布 `#fff/#111`。
-- 主题切换：隔离 profile `cordis.patch.yml` 配置 `ui-theme` `preference: system`；smoke 用 CDP 模拟系统配色（light/dark）触发 DSH ThemeRuntime 真实解析并应用（不手写 class/token 注入；如需渲染帧会以截图触发帧后断言 `body[data-ds-dark-theme]` 与主题一致）。
-- Skip link：插件内首个可聚焦 `<a class="pcw-skip-link" href="#pcw-main-content" data-pcw-skip-link>跳到主要内容</a>` → `<main id="pcw-main-content" tabindex="-1">`，Enter 移焦 main；面板唯一 h1「内容工作台」、视图 h2、分组 h3、表格 th scope、表单 label、dialog ARIA、role=status/alert、aria-current/pressed/busy；`keyboard.json`、`dom-aria.json`、`overflow.json`（360×800/480×900/1440×1000 全 0 溢出）全过。
-
-### R7/R8/R9/R10/R11
-- R7：见 §2 + `probe:dsh-lossless` 实际 DSH 校验器证据。
-- R8：`files` 精确白名单：`package.json, src/**, dist/client.js, locale/zh.json, locale/en.json, detail/DETAIL.zh.md, detail/DETAIL.md, icon.svg, cordis.patch.yml, README.md, LICENSE, scripts/snapshot-export.mjs, scripts/snapshot-restore.mjs`；排除 test/开发脚本/内部 docs/acceptance-matrix/docs/ui-v2/tmp/logs/db/secrets；README 明确用户 snapshot CLI（包内）与 build/test/probe/smoke/check（仅源码仓库）；`engines.dsh = ">=0.3.0-rc.3 <0.4.0-0"`、`exports["./locale/*.json"]`、顶层 `icon`；t13 package contract 断言 exports/deps/devDeps/inject/engines/files/locale schema/detail 八节与禁词/icon SVG/pack 必需禁止；`ui-v2-pack.test.mjs` 解包验证。
-- R9：主界面可见文本扫描（树遍历排除 pre/code/textarea/复制页正文/折叠 JSON）0 命中；清理渠道/任务/版本/来源/job/备份/回填/检查项/评论作者等原始枚举为中文（原始值保留在 data/title/option value）；§3.3 空态改用户语言（无 `content_*` 工具名）；用户文档删除“无浏览器自动化”措辞改为用户能力边界；detail 禁词（包名/仓库目录/content-api/ideas-import/npm test 等开发命令/AC-/Txx/PRD-/OBS-/BUG-/内部报告路径/smoke/E2E/browser automation）由契约扫描。
-- R10：P1-01..04 与 AC-RESP-03 **全部未实现/无半成品**：Ideas 搜索/筛选已移除（保留 P0 表格与展开详情）；无发布页内文章选择器；无快捷导入/新建入口；无面板英文 UI；无 768 中视口。P1 清单已在报告中列明。
-- R11/OBS-13（P3 已收口）：`scripts/smoke-redact.mjs` 脱敏/扫描覆盖 `token=`/`dsh-auth-`/`cookie=`/`secret=`/`api_key=`/`access_token=`/`Bearer`/`Authorization`，保留 `[REDACTED]` 信任；`test/unit/smoke-redact.test.mjs` 正负例；负控移除 cookie 脱敏红→还原绿；T13 既有 19 步语义/真实环境前后/evidence 保留/negative-control 保留/旧负控全保留，未重开 T13。
-
-## 4. 负控记录（红→还原绿；日志 `/tmp/pcw-ui-v2-negative-controls.log`）
-
-- live bug 旧 `note: undefined` → `t5-tools` 红（`root.channels[0].note must not be undefined`）；修复绿；`probe:dsh-lossless` 旧 baseline 红/修复绿。
-- 注入 `style={{ color: '#fff' }}` → UI 静态测试红；还原绿。
-- 业务文件注入 `<button>` → 原语 allowlist 红；还原绿。
-- `ui.css` 注入不存在的 `--dsw-alias-bg-primary` → token 审计红；还原绿。
-- ConfirmDialog 两处 `aria-modal="true"` 改 false → 静态语义红；还原绿。
-- `ui.jsx` 去掉 `data-pcw-retry` → 状态钩子红；还原绿。
-- `package.json` 删除 `./locale/*.json` 导出 → 包契约红；还原绿。
-- `locale/zh.json` 指向缺失 detail → 包契约红；还原绿。
-- `files` 加入 `test/**` → pack 测试红；还原绿。
-- 移除 OBS-13 cookie 脱敏 → 脱敏单测红；还原绿。
-- 证据副本删除一张 dark 截图 / 删除全部 dark 截图 → `check:ui-evidence` 红；原证据绿。
-- T13 原有负控（raw-token/bridge/OBS-11/备份写快照等）保持（`/tmp/pcw-t13-smoke/evidence/negative-control*`）。
-
-## 5. 偏差、真实环境与 L4/遗留
-
-- **真实环境事实**：本机真实 `~/.dsh/personal-content-workbench` 在 UI v2 任务前（13:06）已由外部存在，真实桌面 profile `cordis.patch.yml` 12:56 已存在；本任务零触碰，smoke before/after 真实 prod 存在性与 profile 元数据一致，suite-guard `existsBefore/After:true,unchanged:true`；原测试“真实 prod 必须不存在”改为“元数据前后不变”，隔离/安全断言未放宽；真实 `vitepress-blog` clean/HEAD `3eea76c` 未变。
-- **未执行外部 L4（owner 逐次授权）**：真实 deploy/push、真实语雀测试 doc、真实公众号草稿/API/凭证（M5 后置）、真实外部 CDN/浏览器扩展/非 headless 跨浏览器操作。
-- **P1 backlog（本轮全部未实现，不阻塞）**：P1-01 选题池/流水线搜索筛选；P1-02 发布执行页内文章选择器；P1-03 快捷导入/新建/删除入口；P1-04 面板英文 UI；AC-RESP-03 768 中视口。
-- **QA 独立复跑入口**：`npm test`、Node24、`npm run test:e2e`、`npm run build:client`×2、`npm run probe:dsh`、`npm run probe:meta`、`npm run probe:dsh-lossless`、`npm run check:independence`、`npm run test:secret-scan`、`npm pack --dry-run --json`、`PCW_SMOKE_ROOT=/tmp/qa-ui-v2-smoke npm run smoke:ui`、`npm run check:ui-evidence`。
+- 代码：`src/client/**`、`src/host/tools.js`（仅 live bug）、`scripts/{probe-dsh-lossless,r9-visible-scan,ui-v2-evidence,smoke-ui,smoke-redact,probe-meta,check-ui-v2-evidence,build-client}.mjs`、`test/**`、`dist/client.js`、`locale/**`、`detail/**`、`package.json`、`README.md`、`docs/acceptance-matrix.md`、`docs/ui-v2-report.md`。
+- 证据：`docs/ui-v2/screenshots/` 98 PNG；`docs/ui-v2/manifest.json`；`docs/ui-v2/reports/{contrast,dom-aria,keyboard,overflow,pack-list,metadata-probe,dsh-lossless-probe}.json`；`docs/ui-v2/evidence.md`；`docs/ui-v2/negative-controls.md`；`docs/ui-v2/determinism-probe.json`。
+- QA 复跑：`npm test`；Node24 全量；`npm run test:e2e`；`npm run build:client`×2；`npm run probe:dsh`；`npm run probe:meta`；`npm run probe:dsh-lossless`；`npm run check:independence`；`npm run test:secret-scan`；`npm pack --dry-run --json`；`PCW_SMOKE_ROOT=/tmp/qa-ui-v2-smoke npm run smoke:ui`；`npm run check:ui-evidence`。
+- 未执行 L4：真实 deploy/push、真实语雀测试 doc、真实公众号草稿/API/凭证、真实外部 CDN/浏览器扩展（owner 逐次授权）；P1-01..04/AC-RESP-03 全部未实现（不阻塞）。

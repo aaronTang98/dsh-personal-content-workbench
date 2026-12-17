@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -66,6 +67,13 @@ const localeExportOk = pkg.exports?.['./locale/*.json'] === './locale/*.json'
 if (!localeExportOk) problems.push('missing ./locale/*.json export')
 const iconExportOk = pkg.exports?.['./icon'] === './icon.svg' && pkg.icon === './icon.svg'
 if (!iconExportOk) problems.push('missing ./icon export or top-level icon')
+const req = createRequire(path.join(ROOT, 'package.json'))
+const exportSpecs = { localeZh: 'dsh-personal-content-workbench/locale/zh.json', localeEn: 'dsh-personal-content-workbench/locale/en.json', icon: 'dsh-personal-content-workbench/icon', client: 'dsh-personal-content-workbench/client', patch: 'dsh-personal-content-workbench/cordis.patch.yml' }
+const resolvedExports = {}
+for (const [key, id] of Object.entries(exportSpecs)) {
+  try { const resolved = req.resolve(id); resolvedExports[key] = path.relative(ROOT, resolved) } catch (error) { resolvedExports[key] = null; problems.push(`Node exports resolve failed for ${id}: ${error.code || error.message}`) }
+}
+const exportsResolveOk = Object.values(resolvedExports).every((v) => typeof v === 'string' && fs.existsSync(path.join(ROOT, v)))
 const engineOk = pkg.engines?.dsh === '>=0.3.0-rc.3 <0.4.0-0'
 if (!engineOk) problems.push(`engines.dsh expected >=0.3.0-rc.3 <0.4.0-0, got ${pkg.engines?.dsh}`)
 const result = {
@@ -73,11 +81,11 @@ const result = {
   dshTarget: '0.3.0-rc.3',
   package: pkg.name,
   enginesDsh: pkg.engines?.dsh ?? null,
-  exports: { locale: pkg.exports?.['./locale/*.json'] ?? null, icon: pkg.exports?.['./icon'] ?? null },
+  exports: { locale: pkg.exports?.['./locale/*.json'] ?? null, icon: pkg.exports?.['./icon'] ?? null, resolved: resolvedExports },
   icon: { field: pkg.icon ?? null, exists: iconExists, bytes: iconBytes, ok: iconOk },
   locales,
   files: { declared: files, required: requiredFiles, missing: missingFiles, forbidden: forbiddenInFiles },
-  checks: { localeExportOk, iconExportOk, engineOk, filesWhitelistOk: missingFiles.length === 0 && forbiddenInFiles.length === 0 },
+  checks: { localeExportOk, iconExportOk, exportsResolveOk, engineOk, filesWhitelistOk: missingFiles.length === 0 && forbiddenInFiles.length === 0 },
   problems,
 }
 const text = JSON.stringify(result, null, 2) + '\n'
