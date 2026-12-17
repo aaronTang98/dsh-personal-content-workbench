@@ -2,7 +2,7 @@
 
 > 生成方式：隔离 DSH 0.3.0-rc.3 + headless Chrome CDP（真实浏览器渲染，非 mock）；由 `PCW_SMOKE_ROOT=... npm run smoke:ui` 生成/更新。
 
-- 分支/基线：`ui/v2`；**codeCommit=`fde1ec5d51708430081d6b6b3de747c0bc383d1d`**（`manifest.commit` 同值；证据生成时的实现/证据生成提交；live bug 基线 `a62a57f`）；**finalHead = ui/v2 HEAD**（证据元数据提交；实际 SHA 由交付消息给出，QA 以 `git rev-parse ui/v2` 核对；相对 codeCommit 的实际 diff 以 `git diff --name-only codeCommit..finalHead` 为准：`docs/ui-v2/**`、`docs/ui-v2-report.md`、`docs/acceptance-matrix.md`；`src/`、`dist/`、`package.json`、`files` 打包项、README、detail、locale 与 codeCommit 相同、pack 字节不变；自引用不可写入自身 SHA 已明确说明）
+- 分支/基线：`ui/v2`；**codeCommit=`fde1ec5d51708430081d6b6b3de747c0bc383d1d`**（`manifest.commit` 同值；证据生成时的实现/证据生成提交；live bug 基线 `a62a57f`）；**evidenceCommit = 本证据元数据提交**（实际 SHA 由交付消息给出；相对 codeCommit 实际 diff=`docs/ui-v2/**`：9 张 PNG（confirm-gate-a-wide-dark/light、confirm-gate-b-narrow360-dark、confirm-gate-b-wide-dark/light、meta-detail-zh-wide-dark/light、toast-success-wide-dark/light）+ `docs/ui-v2/{evidence.md,manifest.json,determinism-probe.json,negative-controls.md,negative-controls.json}` + `reports/{metadata-probe,pack-list}.json`；代码树/src/dist/package/README/detail/locale 与 codeCommit 相同；98 截图/manifest 以 evidenceCommit 为准）；**finalHead = ui/v2 HEAD**（docs-only 口径提交，仅改 `docs/ui-v2-report.md`、`docs/acceptance-matrix.md`、`docs/ui-v2/evidence.md`；实际 SHA 由交付消息给出，QA 以 `git rev-parse ui/v2` 核对；相对 evidenceCommit 代码树/src/dist/package/98 截图相同、pack 字节不变；自引用不可写入自身 SHA 已明确说明）
 - 生成命令：`PCW_SMOKE_ROOT=/tmp/pcw-t13-smoke PCW_SMOKE_EVIDENCE_DIR=docs/ui-v2 npm run smoke:ui`
 - Fixture：固定时钟 seed（`2026-12-18T00:00:00Z`）+ 证据采集前冻结隔离 DB created/updated 时间戳与快照 created_at；标注 `outcome_unknown=1` 的长内容发布记录用于覆盖「结果不明」运行时状态；插件页详情宿主的本地代码来源路径在截图前脱敏为 `<workbench>`/`<workbench-path>`（避免真实路径/克隆路径导致截图差异与泄漏）；3 篇 T13 文章（修订/发布 Gate A/Gate B）+ 1 篇长内容文章（长标题/长 URL/长 hash/长错误/长评论）+ 评论/外部链接/任务/发布记录；状态注入仅通过 CDP Fetch 拦截 `/content-api/*`（不新增接口）；JobLog 折叠展示（不进入核心截图可见文本）。复跑确定性实测见 `determinism-probe.json`（以最终 HEAD 两轮实际比对记录为准）：允许动态差异集合为 Gate A/B 弹窗摘要有效期（宿主实时 TTL 6 张）与 toast-success 过渡帧（2 张）；宿主插件详情页代码来源路径已脱敏，避免克隆路径造成差异；QA 复验按该允许集合：集合内允许 sha 差异但须尺寸/bytes/有效 PNG/状态/DOM 断言一致，集合外差异或额外随机值进入可见文本即退回；不宣称完全字节确定。
 - 截图质量：核心 7 视图（含 wechat-copy）截图前统一滚动到视图顶部/关闭残留 Toast，保留 DSH 侧栏与面板 header/nav；`view-wechat-copy-wide-light` 可见 header/nav + 复制页预览；长内容状态按长标题/长 URL/长错误布局截图；备份列表用「快照 N」+ title 原始 id，避免原始枚举/时间戳进入可见文本。
@@ -22,6 +22,13 @@
 - 结构报告：`reports/keyboard.json` 15 条真实 CDP 键盘 trace（skip link 聚焦/Enter→main；focus-visible outline；6 导航 Tab/Enter；文章打开发布主按钮 Enter；表单输入 Tab/Enter 添加链接；复制页复制富文本 Enter；Gate A/B/取消发布/删除链接弹窗初始焦点、Tab 陷阱、Esc、焦点归还；取消/删除 0 请求）；`reports/dom-aria.json` 6 视图+复制页 h1/h2/landmark/aria-current/label/th scope/按钮 type/唯一 h1/first-focusable-skip-link + 4 类弹窗 role=dialog/aria-modal/labelledby/describedby/初始焦点 + live region（role=status/alert、aria-busy loading、aria-pressed、aria-current）+ R9 扫描；`reports/overflow.json` 全 0 溢出。
 - P1-01..04 与 AC-RESP-03 全部未实现（P1 非阻塞，不保留半成品，验收矩阵/README/报告统一口径）：P1-01 选题池/流水线搜索与状态筛选未实现（已移除搜索/筛选代码与文案）；P1-02 发布执行页内文章选择器未实现；P1-03 快捷导入/新建/删除入口未实现；P1-04 面板内英文 UI 未实现；AC-RESP-03 768×900 中视口未实现。流水线窄屏状态筛选条属 P0 响应式 AC-RESP-01，不计入 P1-01。
 - 可能偏差/已知限制：真实 deploy/push、真实语雀测试 doc、真实 L4 外部步骤未执行（需 owner 逐次授权）；插件页/详情截图基于隔离 DSH 实例；contrast 报告采样代表性元素并对禁用态按 WCAG 豁免；8 张动态截图差异原因见 determinism-probe.json；真实 prod 目录在任务前已由外部预存（13:06），本任务前后未改。
+
+## 最终补充说明
+
+- determinism：两轮连续 smoke 实测 98 张中 90 张字节一致，8 张允许动态清单（confirm-gate-a/b 6 张宿主 TTL + toast-success 2 张过渡帧）见 `determinism-probe.json`；3784188 时 QA 额外观察到 meta-detail-zh-wide-dark/light 差异，原因是宿主插件详情页展示本地源码链接路径随克隆路径变化，现已在截图前脱敏为 `<workbench>`/`<workbench-path>`，两轮复跑 meta-detail-zh/en 已字节一致、允许清单仍为 8 张；不宣称完全字节确定，QA 按 90 字节一致/8 张按文件名+尺寸+有效 PNG+bytes+DOM 断言核对，清单外差异退回。
+- R9 运行时扫描覆盖：7 视图（含 wechat-copy）+17 状态（loading×2、empty×7、error×2、stale、toast×2、long-content×2 含 outcome_unknown=1 的「结果不明」发布记录、publish-manual-channel（简书））+4 弹窗；`dom-aria.json.r9VisibleTextScan.scannedStates` 列出实际清单，hits=[]；generic 渠道卡片与 jianshu 同走 `PublishRun` manual-export 分支（同一 `publish-manual-channel` 扫描覆盖；`ChannelSettings` 配置字段/凭证来源中文映射另有 helper 单测）；负控注入 manual_done/wechat.prepare/site-vitepress/outcome_unknown/stale 必红。
+- metadata-probe.json：`rendered.zh/en {hasZh,hasEn,hasPkg:true,hasReadme:false,sourcePathMasked:true}` + `verdict{accepted:true,rule,...}`；evidence 机器摘要输出真实元数据对象（非 `"object"`）。
+- 实际 pack：`npm pack --dry-run --json` = 86 files / 222,926 B / unpacked 891,607 B（命令环境：Node v26，npm pack --dry-run --json --cache /tmp/pcw-ui2-npm-cache；DETAIL.md 修复后重新实测，与 pack-list.json/报告一致）。
 
 ## 机器校验摘要
 
