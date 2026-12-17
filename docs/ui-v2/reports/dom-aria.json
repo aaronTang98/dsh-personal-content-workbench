@@ -192,7 +192,7 @@
   ],
   "copyPreviewExempt": "WechatCopyPage user HTML preview excluded from panel heading/R9 scans (PRD R9 allowlist: user content)",
   "r9VisibleTextScan": {
-    "forbiddenPattern": "\\b(?:idea|outline|drafting|in_review|ready|publishing|published|needs_revision|archived|writing|dropped|pending|queued|draft_pushed|failed|stale|not_applicable|manual_done|cancelled|todo|doing|blocked|review|done|revise|content|site|export|manual|draft_push|site-vitepress|wechat|jianshu|generic|manual-export|auto|draft|wechat\\.prepare|manual-export\\.prepare|site\\.preview_build|site\\.sync_build|site\\.deploy|yuque\\.refresh|running|succeeded|interrupted|external|requirement|engineering|block|warn|info|dsh|file|legacy-file|none|preset|outcome_unknown|outcomeUnknown|sourceUpdated|staleChannels|version_[a-z0-9_-]+|content_[a-z_]+)\\b",
+    "forbiddenPattern": "\\b(?:idea|outline|drafting|in_review|ready|publishing|published|needs_revision|archived|writing|dropped|pending|queued|draft_pushed|failed|stale|not_applicable|manual_done|cancelled|todo|doing|blocked|review|done|revise|content|site|export|manual|draft_push|site-vitepress|wechat|jianshu|generic|manual-export|auto|draft|wechat\\.prepare|manual-export\\.prepare|site\\.preview_build|site\\.sync_build|site\\.deploy|yuque\\.refresh|running|succeeded|interrupted|external|requirement|engineering|block|warn|info|dsh|file|legacy-file|none|preset|gate_a|gate_b|preflight_failed|confirm_invalid|adapter|skeleton|article_[a-z0-9_-]+|outcome_unknown|outcomeUnknown|sourceUpdated|staleChannels|version_[a-z0-9_-]+|content_[a-z_]+)\\b",
     "allowlist": [
       "http(s) URLs are secondary metadata (PRD R9 allowlist)",
       "data/value/id/class/href/title attributes not in visible text",
